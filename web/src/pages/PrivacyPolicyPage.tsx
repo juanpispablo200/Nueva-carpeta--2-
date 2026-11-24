@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
             <span className="text-white font-bold text-xl">Jagoo</span>
           </div>
           <h1 className="text-2xl font-bold text-white">Política de Privacidad</h1>
-          <p className="text-green-200 text-sm mt-1">Última actualización: enero de 2025</p>
+          <p className="text-green-200 text-sm mt-1">Última actualización: noviembre de 2026</p>
         </div>
       </div>
 
@@ -41,7 +41,8 @@ export default function PrivacyPolicyPage() {
               <li>Número de teléfono (opcional, para coordinar entregas)</li>
               <li>Dirección de entrega (para procesar pedidos)</li>
               <li>Comprobantes de pago (imágenes de transferencias bancarias)</li>
-              <li><strong>Fecha de nacimiento</strong> (solo si pides productos para mayores de 18): se registra una sola vez y se usa únicamente para comprobar que eres mayor de edad.</li>
+              <li><strong>Fecha de nacimiento</strong> (solo si pides productos para mayores de 18): se registra una sola vez y se usa únicamente para comprobar que eres mayor de edad. El repartidor verifica tu cédula en persona sin fotografiarla ni guardarla.</li>
+              <li><strong>Medicamentos y recetas (farmacias):</strong> la categoría Farmacia ofrece únicamente productos de venta libre sin receta médica; la plataforma bloquea productos que exijan receta, por lo que actualmente no se solicitan ni almacenan recetas ni diagnósticos de salud.</li>
               <li>Monto con el que pagas en efectivo (para preparar el cambio)</li>
             </ul>
           </SubSection>

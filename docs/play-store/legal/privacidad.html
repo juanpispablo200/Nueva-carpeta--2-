@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad — Jagoo</title>
+  <style>
+    :root { --brand: #1A6B3C; --accent: #F5C842; --ink: #1F2937; --muted: #4B5563; --border: #E5E7EB; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: #fff; line-height: 1.6; }
+    header { background: var(--brand); color: #fff; padding: 2.25rem 1rem; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--brand); font-weight: 800; display: grid; place-items: center; font-size: 1.15rem; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .subtitle { margin: .25rem 0 0; color: #D1FAE5; font-size: .9rem; }
+    main { padding: 2rem 1rem 3rem; font-size: .95rem; }
+    h2 { font-size: 1.05rem; margin: 1.75rem 0 .6rem; color: #111827; }
+    h3 { font-size: .95rem; margin: 1rem 0 .4rem; color: #1F2937; }
+    ul { padding-left: 1.25rem; margin: .4rem 0; }
+    li { margin-bottom: .35rem; }
+    a { color: var(--brand); }
+    footer { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 2rem; font-size: .8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo">J</div>
+        <strong style="font-size:1.25rem">Jagoo</strong>
+      </div>
+      <h1>Política de Privacidad</h1>
+      <p class="subtitle">Última actualización: noviembre de 2026</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p>
+      Jagoo ("nosotros", "nuestra aplicación") es una plataforma de delivery que conecta clientes con negocios locales
+      (restaurantes, tiendas, farmacias y licorerías) y repartidores independientes mediante las aplicaciones
+      <strong>Jagoo</strong> (cliente) y <strong>Jagoo Driver</strong> (repartidor), así como el panel web. Esta política
+      explica qué datos recopilamos, cómo los usamos, por cuánto tiempo los conservamos y cómo puedes ejercer tus derechos.
+    </p>
+
+    <h2>1. Información que recopilamos</h2>
+    <h3>1.1 Datos proporcionados directamente por ti</h3>
+    <ul>
+      <li><strong>Cuenta y contacto:</strong> nombre completo, correo electrónico, contraseña cifrada y número de teléfono (opcional, para coordinar entregas).</li>
+      <li><strong>Direcciones de entrega:</strong> dirección completa y etiqueta (casa, trabajo, etc.).</li>
+      <li><strong>Pagos en efectivo o transferencia bancaria:</strong> monto con el que pagas en efectivo (para llevar cambio) e imagen/referencia del comprobante de transferencia bancaria. Jagoo no solicita ni almacena tarjetas de crédito o débito.</li>
+      <li><strong>Verificación de edad (licorerías, +18):</strong> fecha de nacimiento registrada una sola vez para comprobar que eres mayor de 18 años. El repartidor verifica tu cédula en persona al entregar, sin fotografiar ni almacenar tu número o imagen de cédula.</li>
+      <li><strong>Medicamentos y recetas (farmacias):</strong> en la categoría Farmacia/Medicamentos únicamente se ofrecen productos de venta libre sin receta médica; el sistema bloquea la venta de productos con receta, por lo que actualmente no se solicitan ni almacenan recetas médicas ni diagnósticos de salud. Si en una actualización futura se habilitara revisión de recetas, se informará y requerirá tu consentimiento previo en el envío de la imagen.</li>
+      <li><strong>Contenido generado por usuarios:</strong> calificaciones en estrellas y comentarios opcionales sobre negocios y entregas.</li>
+    </ul>
+
+    <h3>1.2 Datos recopilados automáticamente</h3>
+    <ul>
+      <li><strong>Historial de pedidos:</strong> productos, importes, estado y negocio asociado.</li>
+      <li><strong>Notificaciones push:</strong> token del dispositivo (Firebase Cloud Messaging) para avisar sobre el estado de pedidos o nuevas ofertas de entrega.</li>
+      <li><strong>Ubicación GPS (solo en Jagoo Driver):</strong> ubicación precisa y aproximada recopilada únicamente mientras el repartidor tiene una entrega activa, mediante un servicio en primer plano con notificación visible. La app cliente no recopila la ubicación GPS del cliente.</li>
+      <li><strong>Estabilidad y diagnóstico:</strong> registros de fallos y diagnósticos técnicos en versiones de producción mediante Firebase Crashlytics.</li>
+    </ul>
+
+    <h2>2. Cómo usamos tu información</h2>
+    <ul>
+      <li>Procesar, preparar y entregar tus pedidos (solo efectivo o transferencia bancaria).</li>
+      <li>Enviar notificaciones push sobre confirmaciones, preparación, entrega, verificación de pagos o disponibilidad de pedidos para repartidores.</li>
+      <li>Validar comprobantes de transferencia en almacenamiento privado mediante enlaces temporales.</li>
+      <li>Verificar la mayoría de edad en pedidos con bebidas alcohólicas y exigir confirmación de entrega presencial por el repartidor.</li>
+      <li>Mostrar al cliente en tiempo real la ubicación del repartidor mientras el pedido está en camino.</li>
+      <li>Detectar fallos técnicos, prevenir fraudes y mejorar el servicio.</li>
+    </ul>
+
+    <h2>3. Ubicación en primer plano (Jagoo Driver)</h2>
+    <p>
+      <strong>Jagoo Driver</strong> no solicita acceso a ubicación en segundo plano permanente (<code>ACCESS_BACKGROUND_LOCATION</code>).
+      La ubicación se recopila solo mediante un servicio en primer plano (<code>FOREGROUND_SERVICE_LOCATION</code>) con
+      notificación persistente mientras existe un pedido en estado activo de entrega, y <strong>se detiene automáticamente</strong>
+      al marcar el pedido como entregado.
+    </p>
+
+    <h2>4. Notificaciones push</h2>
+    <p>
+      Utilizamos Firebase Cloud Messaging (FCM) para enviarte alertas operativas del pedido o de nuevas entregas disponibles.
+      Puedes desactivar los permisos de notificación en cualquier momento desde los ajustes de Android sin impedir el uso básico de la app.
+    </p>
+
+    <h2>5. Compartir información con terceros</h2>
+    <p>Jagoo <strong>no vende</strong> tus datos personales. Solo compartimos la información estrictamente necesaria:</p>
+    <ul>
+      <li><strong>Negocios aliados:</strong> nombre y detalles del pedido para su preparación.</li>
+      <li><strong>Repartidores:</strong> nombre, teléfono (solo durante entrega activa y enmascarado tras finalizar) y dirección de entrega.</li>
+      <li><strong>Proveedores tecnológicos:</strong> Supabase (base de datos, autenticación y almacenamiento privado en AWS), Google Firebase (FCM y Crashlytics) y Google Maps (visualización del mapa).</li>
+    </ul>
+
+    <h2>6. Seguridad</h2>
+    <ul>
+      <li>Cifrado en tránsito mediante HTTPS/TLS en todas las comunicaciones (sin tráfico HTTP en claro en producción).</li>
+      <li>Control de acceso por roles en base de datos (Row Level Security) y archivos de comprobantes en bucket privado con URLs firmadas temporales.</li>
+    </ul>
+
+    <h2>7. Retención y eliminación de datos</h2>
+    <ul>
+      <li><strong>Comprobantes de transferencia:</strong> se eliminan automáticamente a los 365 días.</li>
+      <li><strong>Datos personales en pedidos:</strong> se anonimizan automáticamente a los 730 días (2 años).</li>
+      <li><strong>Historial de notificaciones:</strong> se elimina a los 90 días.</li>
+      <li><strong>Última ubicación conocida del repartidor:</strong> se conserva por un máximo de 24 horas.</li>
+      <li><strong>Eliminación de cuenta:</strong> puedes eliminar tu cuenta de forma inmediata desde la app (<em>Perfil → Eliminar mi cuenta</em>) o solicitarlo vía web en <a href="/delete-account">/delete-account</a>. Se borran tu perfil, fecha de nacimiento, direcciones, favoritos, comprobantes y tokens push; los registros contables de pedidos pasados se conservan anonimizados.</li>
+    </ul>
+
+    <h2>8. Menores de edad</h2>
+    <p>
+      Jagoo no está dirigido a menores de 13 años. La compra de bebidas alcohólicas está estrictamente restringida a mayores de 18 años.
+    </p>
+
+    <h2>9. Contacto</h2>
+    <p>
+      Para consultas de privacidad o solicitudes sobre tus datos personales, escríbenos a:
+      <a href="mailto:[REVISAR_CORREO_SOPORTE]">[REVISAR_CORREO_SOPORTE]</a> (respuesta en un plazo máximo de 30 días hábiles).
+    </p>
+
+    <footer>
+      Consulta también nuestros <a href="./terminos.html">Términos y Condiciones</a>. &copy; 2026 Jagoo.
+    </footer>
+  </main>
+</body>
+</html>
