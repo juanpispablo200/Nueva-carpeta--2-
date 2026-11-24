@@ -7,8 +7,8 @@ import com.jagoo.app.data.Category
 import com.jagoo.app.data.Dish
 import com.jagoo.app.data.Restaurant
 import com.jagoo.app.data.RestaurantData
+import com.jagoo.app.data.network.ConnectivityObserver
 import com.jagoo.app.data.remote.SupabaseClient
-import com.jagoo.app.data.remote.toRestaurant
 import com.jagoo.app.data.repository.AddressItem
 import com.jagoo.app.data.repository.LocalJagooRepository
 import com.jagoo.app.data.repository.SupabaseJagooRepository
@@ -29,13 +29,19 @@ import kotlinx.serialization.json.put
 
 class ProductViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val localRepo    = LocalJagooRepository(application)
-    private val supabaseRepo = SupabaseJagooRepository(localRepo)
+    private val localRepo            = LocalJagooRepository(application)
+    private val supabaseRepo         = SupabaseJagooRepository(localRepo)
+    private val connectivityObserver = ConnectivityObserver(application)
+
+    val isOnline: StateFlow<Boolean> = connectivityObserver.isOnline
+
+    private val _isOfflineCache = MutableStateFlow(false)
+    val isOfflineCache: StateFlow<Boolean> = _isOfflineCache.asStateFlow()
 
     private val _categories = MutableStateFlow<List<Category>>(RestaurantData.categories)
     val categories: StateFlow<List<Category>> = _categories.asStateFlow()
 
-    private val _restaurants = MutableStateFlow<List<Restaurant>>(RestaurantData.restaurants)
+    private val _restaurants = MutableStateFlow<List<Restaurant>>(localRepo.getRestaurants())
     val restaurants: StateFlow<List<Restaurant>> = _restaurants.asStateFlow()
 
     private val _dishes = MutableStateFlow<List<Dish>>(emptyList())
@@ -84,13 +90,31 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     private val _addresses = MutableStateFlow<List<AddressItem>>(localRepo.getAddresses())
     val addresses: StateFlow<List<AddressItem>> = _addresses.asStateFlow()
 
-    // ── Al iniciar: carga datos desde Supabase, cae a mock si falla ──────────
+    // ── Al iniciar: carga datos desde Supabase, cae a caché local y re-sincroniza al reconectar
     init {
         loadRestaurantsFromSupabase()
         loadAddressesFromSupabase()
         loadFavoritesFromSupabase()
         loadPromotions()
         setupSearchDebounce()
+        observeConnectivityChanges()
+    }
+
+    private fun observeConnectivityChanges() {
+        viewModelScope.launch {
+            var wasOnline = isOnline.value
+            isOnline.collect { nowOnline ->
+                if (!wasOnline && nowOnline) {
+                    retryLoad()
+                }
+                wasOnline = nowOnline
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        connectivityObserver.close()
     }
 
     @OptIn(FlowPreview::class)
@@ -103,24 +127,8 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** true cuando la lista viene del servidor (no del ejemplo local). */
+    /** true cuando la lista viene del servidor (no del caché local). */
     private var loadedFromServer = false
-
-    private val cachePrefs by lazy { getApplication<Application>().getSharedPreferences("jagoo_cache", android.content.Context.MODE_PRIVATE) }
-    private val cacheJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-
-    private fun saveRestaurantsCache(dtos: List<com.jagoo.app.data.remote.RestaurantDto>) {
-        try {
-            cachePrefs.edit().putString("restaurants", cacheJson.encodeToString(dtos)).apply()
-        } catch (_: Exception) { /* la caché es opcional */ }
-    }
-
-    private fun loadRestaurantsCache(): List<Restaurant>? = try {
-        cachePrefs.getString("restaurants", null)
-            ?.let { cacheJson.decodeFromString<List<com.jagoo.app.data.remote.RestaurantDto>>(it) }
-            ?.takeIf { it.isNotEmpty() }
-            ?.map { it.toRestaurant() }
-    } catch (_: Exception) { null }
 
     private fun loadRestaurantsFromSupabase() {
         viewModelScope.launch {
@@ -131,11 +139,16 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                 val result = kotlinx.coroutines.withTimeout(15_000L) { supabaseRepo.getRestaurantsOrThrow() }
                 _restaurants.value = result
                 loadedFromServer = true
+                _isOfflineCache.value = false
             } catch (e: Exception) {
+                _isOfflineCache.value = true
+                if (!loadedFromServer) {
+                    _restaurants.value = localRepo.getRestaurants()
+                }
                 _loadError.value =
-                    if (loadedFromServer) "Conexión lenta o sin internet. Mostrando la última lista que cargó."
-                    else "Sin conexión. Mostrando datos de ejemplo."
-                // Se conserva la última lista buena (o el ejemplo local si nunca cargó)
+                    if (!isOnline.value) "Sin conexión · Mostrando catálogo guardado"
+                    else if (loadedFromServer) "Conexión lenta · Mostrando la última lista cargada"
+                    else "Sin conexión · Mostrando catálogo local"
             } finally {
                 _isLoading.value = false
             }

@@ -61,6 +61,7 @@ fun HomeScreen(
     val addresses by productViewModel.addresses.collectAsState()
     val loadError by productViewModel.loadError.collectAsState()
     val isLoading by productViewModel.isLoading.collectAsState()
+    val isOnline by productViewModel.isOnline.collectAsState()
 
     val primaryAddress = addresses.find { it.isPrimary }?.fullAddress ?: "Agrega tu dirección de entrega"
     val offerRestaurants = restaurants.filter { it.isOffer }
@@ -79,6 +80,24 @@ fun HomeScreen(
             placeholderText = "¿Qué se te antoja hoy?",
             onSearchQueryChange = { productViewModel.updateSearchQuery(it) }
         )
+
+        // Banner de modo sin conexión (si aún no hay error explícito arriba)
+        if (!isOnline && loadError == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Color(0xFFFFF8E1))
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "Sin conexión · Mostrando catálogo guardado",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = androidx.compose.ui.graphics.Color(0xFF795548)
+                )
+            }
+        }
 
         // Banner de error con retry
         if (loadError != null) {

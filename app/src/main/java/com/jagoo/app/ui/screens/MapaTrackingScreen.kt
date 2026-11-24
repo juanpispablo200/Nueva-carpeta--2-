@@ -1,39 +1,58 @@
 package com.jagoo.app.ui.screens
 
+import android.location.Location
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -41,11 +60,9 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberMarkerState
 import com.jagoo.app.data.remote.SupabaseClient
-import com.jagoo.app.ui.theme.JagooBackground
-import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
@@ -57,12 +74,15 @@ import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.math.roundToInt
 
 @Serializable
 data class DriverLocationDto(
@@ -73,8 +93,8 @@ data class DriverLocationDto(
 )
 
 /**
- * MapaTrackingScreen — muestra el mapa con la posición del repartidor en tiempo real.
- * Se embebe dentro de OrderTrackingScreen cuando el pedido está en estado "on_the_way".
+ * MapaTrackingScreen — muestra el mapa con la posición del repartidor en tiempo real,
+ * ritmo de desplazamiento, indicador de señal viva y botón para centrar cámara.
  */
 @Composable
 fun MapaTrackingScreen(
@@ -85,17 +105,57 @@ fun MapaTrackingScreen(
     val orderId = activeOrder?.id
 
     var driverLatLng by remember { mutableStateOf<LatLng?>(null) }
-    var courierName  by remember { mutableStateOf("") }
-    var loading      by remember { mutableStateOf(true) }
+    var previousPos by remember { mutableStateOf<LatLng?>(null) }
+    var previousPingMs by remember { mutableStateOf<Long?>(null) }
+    var lastPingMs by remember { mutableStateOf<Long?>(null) }
+    var speedKmh by remember { mutableStateOf<Int?>(null) }
+    var signalAgeSeconds by remember { mutableIntStateOf(0) }
+    var courierName by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
 
     val cameraState = rememberCameraPositionState()
+    val markerState = rememberMarkerState()
+    val scope = rememberCoroutineScope()
+
+    fun applyLocationUpdate(newPos: LatLng) {
+        val now = System.currentTimeMillis()
+        val prev = previousPos
+        val prevMs = previousPingMs
+        if (prev != null && prevMs != null && now > prevMs) {
+            val res = FloatArray(1)
+            Location.distanceBetween(
+                prev.latitude, prev.longitude,
+                newPos.latitude, newPos.longitude,
+                res
+            )
+            val dtSec = (now - prevMs) / 1000.0
+            if (dtSec in 1.0..120.0) {
+                val kmh = ((res[0] / dtSec) * 3.6).roundToInt()
+                speedKmh = kmh.coerceIn(0, 110)
+            }
+        }
+        previousPos = newPos
+        previousPingMs = now
+        lastPingMs = now
+        signalAgeSeconds = 0
+        driverLatLng = newPos
+        markerState.position = newPos
+    }
+
+    // Reloj para mostrar antigüedad del último ping GPS
+    LaunchedEffect(lastPingMs) {
+        val pingAt = lastPingMs ?: return@LaunchedEffect
+        while (true) {
+            signalAgeSeconds = ((System.currentTimeMillis() - pingAt) / 1000L).toInt().coerceAtLeast(0)
+            delay(5_000L)
+        }
+    }
 
     // Cargar ubicación inicial y suscribirse a cambios via Realtime
     LaunchedEffect(orderId) {
         if (orderId == null) return@LaunchedEffect
         val supabase = SupabaseClient.client
 
-        // Carga inicial via RPC
         try {
             val result = supabase.postgrest
                 .rpc("get_driver_location", buildJsonObject {
@@ -105,15 +165,15 @@ fun MapaTrackingScreen(
 
             result.firstOrNull()?.let { loc ->
                 if (loc.lat != null && loc.lng != null) {
-                    driverLatLng = LatLng(loc.lat, loc.lng)
-                    courierName  = loc.courierName ?: ""
-                    cameraState.position = CameraPosition.fromLatLngZoom(driverLatLng!!, 15f)
+                    val pos = LatLng(loc.lat, loc.lng)
+                    courierName = loc.courierName ?: ""
+                    applyLocationUpdate(pos)
+                    cameraState.position = CameraPosition.fromLatLngZoom(pos, 15.5f)
                 }
             }
         } catch (_: Exception) {}
         loading = false
-        // Suscribirse a cambios en profiles del repartidor via Realtime
-        // Escucha cambios en la tabla profiles filtrando por el courier del pedido
+
         val channel = supabase.realtime.channel("driver-location-$orderId")
         channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
             table = "profiles"
@@ -122,30 +182,50 @@ fun MapaTrackingScreen(
             val lng = update.record["current_lng"]?.toString()?.toDoubleOrNull()
             if (lat != null && lng != null) {
                 val newPos = LatLng(lat, lng)
-                driverLatLng = newPos
-                // Seguir suavemente al repartidor
-                cameraState.position = CameraPosition.fromLatLngZoom(newPos, 15f)
+                applyLocationUpdate(newPos)
+                cameraState.position = CameraPosition.fromLatLngZoom(newPos, 15.5f)
             }
         }.launchIn(this)
 
         channel.subscribe()
     }
 
+    val pulseTransition = rememberInfiniteTransition(label = "gpsPulse")
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseAlpha"
+    )
+
+    val movementLabel = when {
+        driverLatLng == null -> "Esperando GPS"
+        signalAgeSeconds >= 45 -> "Señal hace ${signalAgeSeconds / 60} min"
+        speedKmh != null && speedKmh!! >= 3 -> "En movimiento · ~${speedKmh} km/h"
+        speedKmh != null -> "En parada o tráfico"
+        else -> "GPS en vivo"
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
-        // Mini card encima del mapa
+        // Cabecera superior con estado predictivo y señal viva
         Card(
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             colors = CardDefaults.cardColors(containerColor = JagooGreen),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                androidx.compose.foundation.layout.Row(
-                    verticalAlignment = Alignment.CenterVertically
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.Default.TwoWheeler,
@@ -153,18 +233,52 @@ fun MapaTrackingScreen(
                         tint = JagooYellow,
                         modifier = Modifier.size(20.dp)
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = if (courierName.isNotBlank())
-                            "$courierName está en camino"
-                        else
-                            "Repartidor en camino",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color.White,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = if (courierName.isNotBlank())
+                                "$courierName está en camino"
+                            else
+                                "Repartidor en camino",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color.White,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = movementLabel,
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                    }
+                }
+
+                if (driverLatLng != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .alpha(if (signalAgeSeconds < 45) pulseAlpha else 1f)
+                                .background(if (signalAgeSeconds < 45) JagooYellow else Color(0xFFFFB74D))
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = if (signalAgeSeconds < 45) "EN VIVO" else "PAUSADO",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color.White
+                        )
+                    }
                 }
             }
         }
@@ -186,8 +300,12 @@ fun MapaTrackingScreen(
                     CircularProgressIndicator(color = JagooGreen, modifier = Modifier.size(32.dp))
                 }
             } else if (driverLatLng == null) {
-                Box(Modifier.fillMaxSize().background(Color.LightGray.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.LightGray.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🛵", fontSize = 36.sp, modifier = Modifier.clearAndSetSemantics {})
                         Spacer(modifier = Modifier.height(8.dp))
@@ -196,7 +314,7 @@ fun MapaTrackingScreen(
                             fontFamily = PoppinsFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextMuted,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -213,15 +331,52 @@ fun MapaTrackingScreen(
                         zoomGesturesEnabled = true
                     )
                 ) {
-                    driverLatLng?.let { pos ->
-                        Marker(
-                            state = MarkerState(position = pos),
-                            title = courierName.ifBlank { "Repartidor" },
-                            snippet = "En camino a tu dirección",
-                            icon = BitmapDescriptorFactory.defaultMarker(
-                                BitmapDescriptorFactory.HUE_GREEN
-                            )
+                    Marker(
+                        state = markerState,
+                        title = courierName.ifBlank { "Repartidor" },
+                        snippet = movementLabel,
+                        icon = BitmapDescriptorFactory.defaultMarker(
+                            BitmapDescriptorFactory.HUE_GREEN
                         )
+                    )
+                }
+
+                // Botón flotante para volver a centrar en el repartidor
+                driverLatLng?.let { pos ->
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .clickable {
+                                scope.launch {
+                                    cameraState.animate(
+                                        CameraUpdateFactory.newLatLngZoom(pos, 15.5f)
+                                    )
+                                }
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MyLocation,
+                                contentDescription = "Centrar mapa en repartidor",
+                                tint = JagooGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Centrar",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = JagooTextPrimary
+                            )
+                        }
                     }
                 }
             }

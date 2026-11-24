@@ -74,6 +74,14 @@ class LocalJagooRepository(context: Context) : JagooRepository {
         dbHelper.updateRestaurantStatus(restaurantId, isOpen)
     }
 
+    fun cacheRestaurants(restaurants: List<Restaurant>) {
+        dbHelper.cacheRestaurants(restaurants)
+    }
+
+    fun cacheDishes(restaurantId: String, dishes: List<Dish>) {
+        dbHelper.cacheDishes(restaurantId, dishes)
+    }
+
     override fun saveOrder(order: ActiveOrder) {
         dbHelper.insertOrder(order)
     }
@@ -126,17 +134,17 @@ class SupabaseJagooRepository(
         localRepo.getRestaurants()
 
     /** Igual que getRestaurantsSuspend, pero lanza si no hay conexión (para no mostrar datos de ejemplo como si fueran reales). */
-    suspend fun getRestaurantsOrThrow(): List<com.jagoo.app.data.Restaurant> =
-        supabase.from("restaurants")
+    suspend fun getRestaurantsOrThrow(): List<com.jagoo.app.data.Restaurant> {
+        val list = supabase.from("restaurants")
             .select()
             .decodeList<com.jagoo.app.data.remote.RestaurantDto>()
             .map { it.toRestaurant() }
+        localRepo.cacheRestaurants(list)
+        return list
+    }
 
     suspend fun getRestaurantsSuspend(): List<com.jagoo.app.data.Restaurant> = try {
-        supabase.from("restaurants")
-            .select()
-            .decodeList<com.jagoo.app.data.remote.RestaurantDto>()
-            .map { it.toRestaurant() }
+        getRestaurantsOrThrow()
     } catch (e: Exception) { localRepo.getRestaurants() }
 
     // ── Platos ────────────────────────────────────────────────
@@ -145,10 +153,12 @@ class SupabaseJagooRepository(
         localRepo.getDishesForRestaurant(restaurantId)
 
     suspend fun getDishesSuspend(restaurantId: String): List<com.jagoo.app.data.Dish> = try {
-        supabase.from("dishes")
+        val list = supabase.from("dishes")
             .select { filter { eq("restaurant_id", restaurantId) } }
             .decodeList<com.jagoo.app.data.remote.DishDto>()
             .map { it.toDish() }
+        localRepo.cacheDishes(restaurantId, list)
+        list
     } catch (e: Exception) { localRepo.getDishesForRestaurant(restaurantId) }
 
     override fun saveDish(dish: com.jagoo.app.data.Dish) = localRepo.saveDish(dish)

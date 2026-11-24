@@ -395,6 +395,73 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
         db.update("restaurants", cv, "id = ?", arrayOf(restaurantId))
     }
 
+    /** Sincroniza el catálogo de negocios reales en SQLite para uso sin conexión. */
+    fun cacheRestaurants(restaurants: List<Restaurant>) {
+        if (restaurants.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("restaurants", null, null)
+            restaurants.forEach { r ->
+                val cv = ContentValues().apply {
+                    put("id", r.id)
+                    put("name", r.name)
+                    put("category", r.category)
+                    put("description", r.description)
+                    put("logo_url", r.logoUrl)
+                    put("cover_url", r.coverUrl)
+                    put("brand_color", r.brandColorHex)
+                    put("rating", r.rating)
+                    put("review_count", r.reviewCount)
+                    put("delivery_time", r.deliveryTime)
+                    put("delivery_fee", r.deliveryFee)
+                    put("min_order", r.minOrder)
+                    put("is_open", if (r.isOpen) 1 else 0)
+                    put("is_featured", if (r.isFeatured) 1 else 0)
+                    put("is_offer", if (r.isOffer) 1 else 0)
+                    put("offer_text", r.offerText)
+                    put("business_type", r.businessType)
+                    put("is_active", if (r.isActive) 1 else 0)
+                }
+                db.insertWithOnConflict("restaurants", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Sincroniza los productos de un negocio en SQLite para catálogo offline. */
+    fun cacheDishes(restaurantId: String, dishes: List<Dish>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("dishes", "restaurant_id = ?", arrayOf(restaurantId))
+            dishes.forEach { d ->
+                val cv = ContentValues().apply {
+                    put("id", d.id)
+                    put("restaurant_id", d.restaurantId)
+                    put("restaurant_name", d.restaurantName)
+                    put("section_name", d.menuSection)
+                    put("name", d.name)
+                    put("description", d.description)
+                    put("price", d.price)
+                    put("image_url", d.imageUrl)
+                    put("is_available", if (d.isAvailable) 1 else 0)
+                    put("is_popular", if (d.isPopular) 1 else 0)
+                    put("is_offer", if (d.isOffer) 1 else 0)
+                    put("offer_badge", d.offerBadge)
+                    put("is_age_restricted", if (d.isAgeRestricted) 1 else 0)
+                    put("requires_prescription", if (d.requiresPrescription) 1 else 0)
+                }
+                db.insertWithOnConflict("dishes", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun getDishesForRestaurant(restaurantId: String): List<Dish> {
         val list = mutableListOf<Dish>()
         val db = readableDatabase

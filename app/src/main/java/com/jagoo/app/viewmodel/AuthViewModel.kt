@@ -245,7 +245,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             _state.value = when (profile.role) {
-                UserRole.CUSTOMER -> AuthState.Customer
+                UserRole.CUSTOMER -> {
+                    com.jagoo.app.notifications.FcmTokenSync.syncIfLoggedIn(getApplication())
+                    AuthState.Customer
+                }
                 else              -> AuthState.WrongRole(profile.role)
             }
         } catch (e: Exception) {

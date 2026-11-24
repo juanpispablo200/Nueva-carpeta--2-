@@ -46,6 +46,8 @@ class DriverLocationService : Service() {
 
     private lateinit var fusedClient: FusedLocationProviderClient
     private var locationCallback: LocationCallback? = null
+    private var lastSentLocation: android.location.Location? = null
+    private var lastSentAtMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -86,7 +88,14 @@ class DriverLocationService : Service() {
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val loc = result.lastLocation ?: return
-                publishLocation(loc.latitude, loc.longitude)
+                val now = System.currentTimeMillis()
+                val prev = lastSentLocation
+                val movedMeters = if (prev != null) prev.distanceTo(loc) else Float.MAX_VALUE
+                if (prev == null || movedMeters >= 8f || now - lastSentAtMs >= 15_000L) {
+                    lastSentLocation = loc
+                    lastSentAtMs = now
+                    publishLocation(loc.latitude, loc.longitude)
+                }
             }
         }
 

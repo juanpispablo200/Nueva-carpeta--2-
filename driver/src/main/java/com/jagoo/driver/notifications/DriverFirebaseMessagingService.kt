@@ -1,53 +1,23 @@
 package com.jagoo.driver.notifications
 
-import com.jagoo.driver.BuildConfig
-
-import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.jagoo.driver.data.remote.SupabaseClient
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.from
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /**
- * Recibe notificaciones push para el repartidor.
- *
- * Tipos:
- *   "new_order"    — nuevo pedido disponible en su zona
- *   "order_update" — cambio de estado de un pedido asignado
+ * Recibe notificaciones push para el repartidor y sincroniza tokens FCM.
  */
 class DriverFirebaseMessagingService : FirebaseMessagingService() {
 
-    private val tag = "DriverFCM"
-
     override fun onMessageReceived(message: RemoteMessage) {
+        val data = message.data
+        val title = data["title"] ?: message.notification?.title ?: "Jagoo Driver"
+        val body = data["body"] ?: message.notification?.body ?: ""
+        val orderId = data["order_id"]
 
-        val data    = message.data
-        val title   = data["title"]    ?: message.notification?.title    ?: "Jagoo Driver"
-        val body    = data["body"]     ?: message.notification?.body     ?: ""
-
-        DriverNotificationManager.showNewOrderNotification(this, title, body)
+        DriverNotificationManager.showNewOrderNotification(this, title, body, orderId)
     }
 
     override fun onNewToken(token: String) {
-        saveFcmToken(token)
-    }
-
-    private fun saveFcmToken(token: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val userId = SupabaseClient.client.auth.currentUserOrNull()?.id ?: return@launch
-                SupabaseClient.client
-                    .from("profiles")
-                    .update({ set("fcm_token", token) }) {
-                        filter { eq("id", userId) }
-                    }
-            } catch (e: Exception) {
-                if (BuildConfig.DEBUG) Log.w(tag, "Operación fallida")
-            }
-        }
+        DriverFcmTokenSync.onTokenRotated(applicationContext, token)
     }
 }

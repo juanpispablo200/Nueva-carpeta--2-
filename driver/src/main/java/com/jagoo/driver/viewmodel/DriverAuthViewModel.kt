@@ -188,6 +188,7 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
                 return
             }
 
+            com.jagoo.driver.notifications.DriverFcmTokenSync.syncIfLoggedIn(getApplication())
             _state.value = DriverAuthState.Repartidor
         } catch (e: Exception) {
             try { auth.signOut() } catch (_: Exception) {}
