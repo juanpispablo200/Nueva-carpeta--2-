@@ -19,6 +19,7 @@ import AuditLogPage from './pages/admin/AuditLogPage'
 import CalificacionesPage from './pages/admin/CalificacionesPage'
 import PagosAdminPage from './pages/admin/PagosAdminPage'
 import FinanzasPage from './pages/admin/FinanzasPage'
+import PromocionesAdminPage from './pages/admin/PromocionesAdminPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
 import DeleteAccountPage from './pages/DeleteAccountPage'
 import TermsPage from './pages/TermsPage'
@@ -100,6 +101,7 @@ export default function App() {
           <Route path="repartidores"    element={<RepartidoresPage />} />
           <Route path="restaurantes"    element={<RestaurantesAdminPage />} />
           <Route path="calificaciones"  element={<CalificacionesPage />} />
+          <Route path="promociones"      element={<PromocionesAdminPage />} />
           <Route path="usuarios" element={<UsuariosAdminPage />} />
           <Route path="reportes" element={<ReportesAdminPage />} />
           <Route path="ajustes" element={<AjustesPage />} />

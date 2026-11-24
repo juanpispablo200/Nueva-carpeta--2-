@@ -1,49 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Tag, Phone } from 'lucide-react'
+import { Tag, Phone } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Skeleton, EmptyState, Input, SectionHeader } from '../ui'
+import { PromotionForm, PromotionRow, type Promotion, type PromoValues } from './promotions'
 
 interface Props { restaurantId: string }
-
-interface Promotion {
-  id: string
-  restaurant_id: string
-  title: string
-  discount_percent: number
-  starts_at: string
-  ends_at: string
-  is_active: boolean
-}
-
-/** yyyy-MM-ddTHH:mm local para <input type="datetime-local"> */
-function toLocalInput(d: Date) {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-}
-
-function estado(p: Promotion): { label: string; cls: string } {
-  const now = Date.now()
-  if (!p.is_active) return { label: 'Apagada', cls: 'bg-gray-100 text-gray-600' }
-  if (now < new Date(p.starts_at).getTime()) return { label: 'Programada', cls: 'bg-blue-100 text-blue-700' }
-  if (now >= new Date(p.ends_at).getTime()) return { label: 'Vencida', cls: 'bg-red-100 text-red-700' }
-  return { label: 'Vigente', cls: 'bg-emerald-100 text-emerald-700' }
-}
-
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 export default function PromotionsEditor({ restaurantId }: Props) {
   const [promos, setPromos] = useState<Promotion[]>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState<Promotion | null>(null)
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-
-  const now = new Date()
-  const week = new Date(now.getTime() + 7 * 24 * 3600 * 1000)
-  const [title, setTitle] = useState('')
-  const [percent, setPercent] = useState(10)
-  const [startsAt, setStartsAt] = useState(toLocalInput(now))
-  const [endsAt, setEndsAt] = useState(toLocalInput(week))
 
   // Teléfono del negocio: lo usa el pedido por WhatsApp
   const [phone, setPhone] = useState('')
@@ -71,23 +38,25 @@ export default function PromotionsEditor({ restaurantId }: Props) {
     setMsg({ type: 'ok', text: clean ? 'Teléfono guardado.' : 'Teléfono eliminado.' })
   }
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault()
+  async function create(v: PromoValues): Promise<string | null> {
     setMsg(null)
-    const t = title.trim()
-    const s = new Date(startsAt), en = new Date(endsAt)
-    if (t.length < 3 || t.length > 60) return setMsg({ type: 'err', text: 'El título debe tener entre 3 y 60 caracteres.' })
-    if (!Number.isInteger(percent) || percent < 1 || percent > 70) return setMsg({ type: 'err', text: 'El descuento debe ser un número entero entre 1 y 70.' })
-    if (isNaN(s.getTime()) || isNaN(en.getTime()) || en <= s) return setMsg({ type: 'err', text: 'La fecha de fin debe ser posterior a la de inicio.' })
-    setSaving(true)
     const { data, error } = await supabase.from('promotions')
-      .insert({ restaurant_id: restaurantId, title: t, discount_percent: percent, starts_at: s.toISOString(), ends_at: en.toISOString(), is_active: true })
+      .insert({ restaurant_id: restaurantId, ...v, is_active: true })
       .select().single()
-    setSaving(false)
-    if (error || !data) { setMsg({ type: 'err', text: 'No se pudo crear la promoción. Revisa los datos e intenta de nuevo.' }); return }
+    if (error || !data) return 'No se pudo crear la promoción. Revisa los datos e intenta de nuevo.'
     setPromos(p => [data as Promotion, ...p])
-    setTitle('')
     setMsg({ type: 'ok', text: 'Promoción creada. Los clientes verán el descuento en el carrito.' })
+    return null
+  }
+
+  async function update(v: PromoValues): Promise<string | null> {
+    if (!editing) return 'Nada que editar.'
+    const { data, error } = await supabase.from('promotions').update(v).eq('id', editing.id).select().single()
+    if (error || !data) return 'No se pudo guardar. Revisa los datos e intenta de nuevo.'
+    setPromos(list => list.map(x => x.id === editing.id ? (data as Promotion) : x))
+    setEditing(null)
+    setMsg({ type: 'ok', text: 'Promoción actualizada.' })
+    return null
   }
 
   async function toggle(p: Promotion) {
@@ -101,6 +70,7 @@ export default function PromotionsEditor({ restaurantId }: Props) {
     const { error } = await supabase.from('promotions').delete().eq('id', p.id)
     if (error) { setMsg({ type: 'err', text: 'No se pudo eliminar.' }); return }
     setPromos(list => list.filter(x => x.id !== p.id))
+    if (editing?.id === p.id) setEditing(null)
   }
 
   return (
@@ -116,31 +86,11 @@ export default function PromotionsEditor({ restaurantId }: Props) {
         </div>
       )}
 
-      <form onSubmit={create} className="card p-4 space-y-3">
-        <p className="font-semibold text-sm flex items-center gap-2"><Plus size={16} /> Nueva promoción</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-medium sm:col-span-2">
-            Título (lo ve el cliente en el inicio)
-            <Input value={title} maxLength={60} onChange={e => setTitle(e.target.value)} placeholder="Ej.: Martes de combos" required />
-          </label>
-          <label className="text-xs font-medium">
-            Descuento (%)
-            <Input type="number" min={1} max={70} step={1} value={percent} onChange={e => setPercent(Number(e.target.value))} required />
-          </label>
-          <span className="hidden sm:block" />
-          <label className="text-xs font-medium">
-            Empieza
-            <Input type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} required />
-          </label>
-          <label className="text-xs font-medium">
-            Termina
-            <Input type="datetime-local" value={endsAt} onChange={e => setEndsAt(e.target.value)} required />
-          </label>
-        </div>
-        <button type="submit" disabled={saving} className="btn-primary disabled:opacity-50">
-          {saving ? 'Guardando…' : 'Crear promoción'}
-        </button>
-      </form>
+      {editing ? (
+        <PromotionForm key={editing.id} initial={editing} onSubmit={update} onCancel={() => setEditing(null)} />
+      ) : (
+        <PromotionForm key="nueva" onSubmit={create} />
+      )}
 
       {loading ? (
         <Skeleton className="h-24 w-full" />
@@ -148,26 +98,9 @@ export default function PromotionsEditor({ restaurantId }: Props) {
         <EmptyState icon={<Tag size={20} />} title="Sin promociones" description="Crea la primera para que aparezca en el inicio de la app." />
       ) : (
         <ul className="space-y-3">
-          {promos.map(p => {
-            const st = estado(p)
-            return (
-              <li key={p.id} className="card p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold truncate">{p.title} <span className="text-emerald-700">-{p.discount_percent}%</span></p>
-                  <p className="text-xs text-[var(--color-ink-muted)]">{fmt(p.starts_at)} → {fmt(p.ends_at)}</p>
-                  <span className={`inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button type="button" onClick={() => toggle(p)} className="btn-ghost text-sm" aria-label={p.is_active ? `Apagar ${p.title}` : `Activar ${p.title}`}>
-                    {p.is_active ? 'Apagar' : 'Activar'}
-                  </button>
-                  <button type="button" onClick={() => remove(p)} className="btn-ghost p-2 text-red-600" aria-label={`Eliminar ${p.title}`}>
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </li>
-            )
-          })}
+          {promos.map(p => (
+            <PromotionRow key={p.id} promo={p} onEdit={setEditing} onToggle={toggle} onDelete={remove} />
+          ))}
         </ul>
       )}
 

@@ -409,6 +409,33 @@ if (!SIN) {
     const j = (await asRole('B', run => run(`select create_order('rb', '[{"dish_id":"db","quantity":1,"unit_price":5}]'::jsonb, 'Calle 1', '${zone}', 'cash', 50, null, null, false) as r`)))[0].r
     return [Number(j.discount) === 0 && Number(j.total) === 6.5, JSON.stringify(j)]
   })
+  // Admin: RLS le permite ver, crear, editar, apagar/activar y eliminar promociones de cualquier negocio
+  await C('FUNCIONA', 'P22 admin ve promociones de todos los negocios y estados', async () => {
+    const r = await as('AD', `select restaurant_id, title from promotions order by restaurant_id, title`)
+    const ids = new Set((r.rows ?? []).map(x => x.restaurant_id))
+    return [r.ok && r.n === 4 && ids.has('ra') && ids.has('rb'), `filas=${r.n} negocios=${[...ids].join(',')}`]
+  })
+  await C('FUNCIONA', 'P23 admin edita promociones de cualquier negocio (ra y rb)', async () => {
+    const r = await as('AD', `update promotions set discount_percent=25 where restaurant_id in ('ra','rb') and title in ('Promo A','Futura') returning id`)
+    return [r.ok && r.n === 2, r.ok ? `editadas=${r.n}` : r.err]
+  })
+  await C('FUNCIONA', 'P24 admin apaga vigente de ra y activa apagada de rb', async () => {
+    const r = await as('AD', `update promotions set is_active = not is_active where title in ('Promo A','Apagada') returning restaurant_id, is_active`)
+    return [r.ok && r.n === 2 && r.rows.some(x => x.restaurant_id === 'ra' && !x.is_active) && r.rows.some(x => x.restaurant_id === 'rb' && x.is_active), JSON.stringify(r.rows ?? r.err)]
+  })
+  await C('FUNCIONA', 'P25 admin elimina promociones de cualquier negocio', async () => {
+    const r = await as('AD', `delete from promotions where title in ('Promo A','Vencida') returning restaurant_id`)
+    return [r.ok && r.n === 2, r.ok ? `eliminadas=${r.n}` : r.err]
+  })
+  await C('FUNCIONA', 'P26 admin crea promocion para cualquier negocio', async () => {
+    const r = await as('AD', `insert into promotions(restaurant_id,title,discount_percent,ends_at) values ('rb','Promo Admin',15,${FUT}) returning id`)
+    return [r.ok && r.n === 1, r.ok ? 'ok' : r.err]
+  })
+  await T('MEDIO', 'P27 admin tampoco mueve una promocion a otro negocio', 'AD', `update promotions set restaurant_id='rb' where restaurant_id='ra' returning id`, 'error')
+  await C('ALTO', 'P28 repartidor K1 NO lee ni inserta promociones', async () => {
+    const a = await as('K1', `select * from promotions`), b = await as('K1', `insert into promotions(restaurant_id,title,discount_percent,ends_at) values ('ra','Hack',50,${FUT})`)
+    return [a.ok && a.n === 0 && !b.ok, `select=${a.n} insert=${b.ok ? 'ok' : 'denegado'}`]
+  })
   // WhatsApp
   await db.exec(`insert into restaurants(id,name,category,business_type,owner_id,is_open,is_active,phone) values ('rl','Licoreria','x','licoreria','${U.O2}',true,true,'0991234567') on conflict do nothing`)
   const wa = async (who, id) => (await as(who, `select get_restaurant_whatsapp('${id}') w`)).rows?.[0]?.w

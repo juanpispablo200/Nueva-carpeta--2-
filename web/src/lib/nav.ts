@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ShoppingBag, Bike, Store,
-  Users, BarChart2, Settings, UtensilsCrossed, BookOpen, FileText, CreditCard, Star,
+  Users, BarChart2, Settings, UtensilsCrossed, BookOpen, FileText, CreditCard, Star, Tag,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { UserRole } from './supabase'
@@ -21,6 +21,7 @@ export const NAV: Record<UserRole, NavItem[]> = {
     { key: 'repartidores',     label: 'Repartidores',     icon: Bike,            path: '/admin/repartidores'      },
     { key: 'restaurantes',     label: 'Negocios',         icon: Store,           path: '/admin/restaurantes'      },
     { key: 'calificaciones',   label: 'Calificaciones',   icon: Star,            path: '/admin/calificaciones'    },
+    { key: 'promociones',      label: 'Promociones',      icon: Tag,             path: '/admin/promociones'       },
     { key: 'usuarios',         label: 'Usuarios',         icon: Users,           path: '/admin/usuarios'          },
     { key: 'reportes',         label: 'Reportes',         icon: BarChart2,       path: '/admin/reportes'          },
     { key: 'auditoria',        label: 'Auditoría',        icon: FileText,        path: '/admin/auditoria'         },
