@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -37,6 +38,7 @@ import com.jagoo.driver.util.PhoneRules
 import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.viewmodel.DriverRepartidorViewModel
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun DriverRepartidorScreen(
@@ -325,7 +327,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    if (isMyOrder) "$${String.format("%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido),
+                    if (isMyOrder) "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido),
                     fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooGreen
                 )
                 Spacer(Modifier.height(4.dp))
@@ -374,7 +376,7 @@ private fun DriverDetalleScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White)) {
-                Icon(Icons.Default.ArrowBack, "Volver", tint = JagooGreen, modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = JagooGreen, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(10.dp))
             Text("Detalle del pedido #${pedido.id}", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = JagooGreen, modifier = Modifier.semantics { heading() })
@@ -430,7 +432,7 @@ private fun DriverDetalleScreen(
 
                         HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
 
-                        if (isMyOrder) InfoRow(Icons.Default.AttachMoney, "Total", "$${String.format("%.2f", pedido.total).replace('.', ',')}")
+                        if (isMyOrder) InfoRow(Icons.Default.AttachMoney, "Total", "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}")
                         else InfoRow(Icons.Default.AttachMoney, "Ganancia", gananciaTexto(pedido).removePrefix("Ganas "))
                         InfoRow(Icons.Default.Info, "Estado", statusLabel(pedido.status))
                         if (pedido.items.isNotEmpty()) {
@@ -488,8 +490,8 @@ private fun DriverDetalleScreen(
                     }
                     if (pedido.paymentMethod == "cash") {
                         Text(
-                            "💵 Cobrar en efectivo: $${String.format("%.2f", pedido.total)}" +
-                                (pedido.changeDue?.let { " · Cambio a devolver: $${String.format("%.2f", it)}" } ?: ""),
+                            "💵 Cobrar en efectivo: $${String.format(Locale.US, "%.2f", pedido.total)}" +
+                                (pedido.changeDue?.let { " · Cambio a devolver: $${String.format(Locale.US, "%.2f", it)}" } ?: ""),
                             fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooGreen
                         )
                         Spacer(Modifier.height(8.dp))
@@ -528,7 +530,7 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
 }
 
 private fun gananciaTexto(p: DriverOrderDto): String =
-    p.driverAmount?.let { "Ganas $" + String.format("%.2f", it).replace('.', ',') } ?: "Ganancia por definir"
+    p.driverAmount?.let { "Ganas $" + String.format(Locale.US, "%.2f", it).replace('.', ',') } ?: "Ganancia por definir"
 
 private fun statusLabel(status: String) = when (status) {
     "pending"    -> "Pendiente"

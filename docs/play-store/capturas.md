@@ -4,8 +4,8 @@
 
 | Asset | Dimensiones exactas | Formato y peso máx. | Reglas y ubicación en el repo |
 |---|---|---|---|
-| **Ícono de la app** (1 por app) | **512 × 512 px** | PNG de 32 bits (con alfa), máx. **1 MB** | Generar desde `docs/play-store/icon-source/` siguiendo `ICONOS.md` → guardar en `docs/play-store/icon-512.png` (`app`) y `docs/play-store/icon-512-driver.png` (`driver`). |
-| **Gráfico de funciones (Feature Graphic)** (1 por app) | **1024 × 500 px** | PNG o JPEG de 24 bits (sin alfa), máx. **15 MB** | Fondo degradado verde/amarillo Jagoo, logo centrado y lema corto (ej. *"Tu pedido, en tu puerta"*). Deja **15 % de margen seguro** en los bordes sin texto importante porque Play recorta esquinas. |
+| **Ícono de la app** (1 por app) | **512 × 512 px** | PNG de 32 bits (con alfa), máx. **1 MB** | Ya generados en `docs/play-store/icon-512.png` (`app`, 14 KB) y `docs/play-store/icon-512-driver.png` (`driver`, 16 KB). |
+| **Gráfico de funciones (Feature Graphic)** (1 por app) | **1024 × 500 px** | PNG o JPEG de 24 bits (sin alfa), máx. **15 MB** | Ya generados en `docs/play-store/feature-graphic-app.png` (68 KB) y `docs/play-store/feature-graphic-driver.png` (83 KB) con margen seguro ≥ 15 %. |
 
 ---
 

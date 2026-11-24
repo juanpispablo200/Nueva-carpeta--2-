@@ -63,6 +63,7 @@ import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
+import java.util.Locale
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 
@@ -239,7 +240,7 @@ fun DishDetailDialog(
 
                                 if (option.price > 0) {
                                     Text(
-                                        text = "+$${String.format("%.2f", option.price).replace('.', ',')}",
+                                        text = "+$${String.format(Locale.US, "%.2f", option.price).replace('.', ',')}",
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
@@ -315,7 +316,7 @@ fun DishDetailDialog(
                                 .height(48.dp)
                         ) {
                             Text(
-                                text = "Agregar  $${String.format("%.2f", totalPrice).replace('.', ',')}",
+                                text = "Agregar  $${String.format(Locale.US, "%.2f", totalPrice).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,

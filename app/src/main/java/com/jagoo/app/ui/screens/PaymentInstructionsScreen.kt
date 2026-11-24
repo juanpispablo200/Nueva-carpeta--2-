@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +67,7 @@ import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.SettingsViewModel
+import java.util.Locale
 
 /**
  * PaymentInstructionsScreen — Muestra datos bancarios y permite subir comprobante.
@@ -169,7 +171,7 @@ fun PaymentInstructionsScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "$${String.format("%.2f", totalAmount)}",
+                        text = "$${String.format(Locale.US, "%.2f", totalAmount)}",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 32.sp,
@@ -226,7 +228,7 @@ fun PaymentInstructionsScreen(
                     listOf(
                         "1. Abre tu app bancaria o banca web",
                         "2. Realiza una transferencia al siguiente número de cuenta",
-                        "3. Usa el monto exacto: $$${String.format("%.2f", totalAmount)}",
+                        "3. Usa el monto exacto: $$${String.format(Locale.US, "%.2f", totalAmount)}",
                         "4. Toma una captura o guarda el comprobante",
                         "5. Regresa aquí y súbelo abajo"
                     ).forEach { step ->
@@ -432,7 +434,7 @@ fun PaymentInstructionsScreen(
 /** Minutos que faltan hasta el plazo; se refresca cada 20 s. */
 @Composable
 private fun rememberMinutesLeft(deadlineMillis: Long?): Long {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     androidx.compose.runtime.LaunchedEffect(deadlineMillis) {
         while (deadlineMillis != null) {
             now = System.currentTimeMillis()

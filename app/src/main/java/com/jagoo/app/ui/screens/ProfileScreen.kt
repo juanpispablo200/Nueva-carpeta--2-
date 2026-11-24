@@ -19,12 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
@@ -363,7 +363,7 @@ fun ProfileScreen(
                         onClick  = {}
                     )
                     ProfileMenuItem(
-                        icon     = Icons.Default.HelpOutline,
+                        icon     = Icons.AutoMirrored.Filled.HelpOutline,
                         title    = "Centro de Ayuda",
                         subtitle = "Preguntas frecuentes y soporte",
                         onClick  = {}

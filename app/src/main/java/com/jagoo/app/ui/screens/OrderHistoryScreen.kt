@@ -64,6 +64,7 @@ import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
+import java.util.Locale
 
 @Composable
 fun OrderHistoryScreen(
@@ -241,7 +242,7 @@ fun OrderHistoryScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Total: $${String.format("%.2f", order.total).replace('.', ',')}",
+                                    "Total: $${String.format(Locale.US, "%.2f", order.total).replace('.', ',')}",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp, color = JagooGreen

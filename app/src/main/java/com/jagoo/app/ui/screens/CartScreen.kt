@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
@@ -216,7 +217,7 @@ fun CartScreen(
                                 color = JagooTextPrimary
                             )
                             Text(
-                                text = "$${String.format("%.2f", subtotal).replace('.', ',')}",
+                                text = "$${String.format(Locale.US, "%.2f", subtotal).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
@@ -237,7 +238,7 @@ fun CartScreen(
                                     color = JagooGreen
                                 )
                                 Text(
-                                    text = "-$${String.format("%.2f", promoDiscount).replace('.', ',')}",
+                                    text = "-$${String.format(Locale.US, "%.2f", promoDiscount).replace('.', ',')}",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,
@@ -257,7 +258,7 @@ fun CartScreen(
                                 color = JagooTextPrimary
                             )
                             Text(
-                                text = "$${String.format("%.2f", deliveryFee).replace('.', ',')}",
+                                text = "$${String.format(Locale.US, "%.2f", deliveryFee).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
@@ -285,7 +286,7 @@ fun CartScreen(
                                 color = JagooGreen
                             )
                             Text(
-                                text = "$${String.format("%.2f", total).replace('.', ',')}",
+                                text = "$${String.format(Locale.US, "%.2f", total).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 22.sp,

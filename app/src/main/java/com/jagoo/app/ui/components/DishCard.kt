@@ -55,6 +55,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import java.util.Locale
 
 @Composable
 fun DishCard(
@@ -144,7 +145,7 @@ fun DishCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "$${String.format("%.2f", dish.price).replace('.', ',')}",
+                        text = "$${String.format(Locale.US, "%.2f", dish.price).replace('.', ',')}",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,

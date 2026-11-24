@@ -1,6 +1,6 @@
 # Auditoría de preparación — Fase 5 (Google Play Store)
 
-**Estado global estimado: ~78 % listo para publicación** (código, base de datos, seguridad, accesibilidad y textos base terminados; falta infraestructura/credenciales del propietario, assets gráficos finales y pruebas en teléfono físico).
+**Estado global estimado: ~82 % listo para publicación** (código, base de datos, seguridad, accesibilidad, textos base e íconos/feature graphics terminados; falta infraestructura/credenciales del propietario, capturas en teléfono y pruebas finales).
 
 > **Nota sobre `app.json` / `eas.json`:** Jagoo es un proyecto **Android nativo en Kotlin + Jetpack Compose** compilado con **Gradle** (no usa Expo ni React Native), por lo que no utiliza `app.json` ni `eas.json`. Toda la configuración equivalente vive en `app/build.gradle.kts`, `driver/build.gradle.kts`, `app/src/main/AndroidManifest.xml` y `driver/src/main/AndroidManifest.xml`.
 
@@ -14,7 +14,7 @@
 | **App Cliente (`com.jagoo.app`)** | **85 %** | `applicationId = com.jagoo.app`, `versionCode = 2`, `versionName = "1.1.0"`, `compileSdk/targetSdk = 35`, `minSdk = 26`, R8 + `shrinkResources`, TalkBack 100 % auditado, permisos mínimos (`INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`). | Falta `keystore.properties` + `.jks` de release, `app/google-services.json` (FCM/Crashlytics), `web.base.url` en `local.properties` y generar el `.aab` con `.\gradlew.bat :app:bundleRelease`. |
 | **App Driver (`com.jagoo.driver`)** | **85 %** | `applicationId = com.jagoo.driver`, `versionCode = 2`, `versionName = "1.1.0"`, `compileSdk/targetSdk = 35`, `minSdk = 26`, R8 + `shrinkResources`, TalkBack 100 % auditado, permisos mínimos sin `ACCESS_BACKGROUND_LOCATION` (`FOREGROUND_SERVICE_LOCATION` solo en entrega activa). | Falta `keystore.driver.properties` + `.jks`, `driver/google-services.json` y generar el `.aab` con `.\gradlew.bat :driver:bundleRelease`. |
 | **Panel web y páginas legales** | **80 %** | Panel Admin (incl. Promociones), Panel Negocio, `/privacy`, `/terms`, `/delete-account`, `/email-confirmado`, `/reset-password`; `web/vercel.json` configurado; HTML estáticos en `docs/play-store/legal/`. | Desplegar `web/` en hosting HTTPS público, configurar `VITE_SUPPORT_EMAIL` real, completar `[REVISAR]` legales (razón social, RUC, revisión jurídica de alcohol/medicamentos) y registrar Redirect URLs en Supabase Auth. |
-| **Assets de Play Store** | **40 %** | SVG base de íconos en `docs/play-store/icon-source/`, guías `ICONOS.md`, `capturas.md`, fichas en español, Data Safety e IARC. | Exportar `icon-512.png` e `icon-512-driver.png`, diseñar Feature Graphic (`1024×500`), tomar capturas en teléfono/emulador y grabar video corto de ubicación en primer plano (Driver). |
+| **Assets de Play Store** | **65 %** | `icon-512.png`, `icon-512-driver.png` (`512×512`), `feature-graphic-app.png`, `feature-graphic-driver.png` (`1024×500`), guías `ICONOS.md`, `capturas.md`, fichas en español, Data Safety e IARC. | Tomar capturas reales en teléfono/emulador y grabar video corto de ubicación en primer plano (Driver). |
 | **Play Console y QA en dispositivo** | **15 %** | Documentos guía listos (`seguridad-de-datos.md`, `clasificacion-de-contenido.md`, `ficha-jagoo-cliente.md`). | Cuenta de Google Play Console verificada, prueba cerrada (12 testers × 14 días si la cuenta personal es nueva) y pruebas E2E en teléfono real. |
 
 ---
@@ -79,9 +79,8 @@ Salidas esperadas:
   - Publica `web/` en Vercel (o Cloudflare Pages), configura `VITE_SUPPORT_EMAIL` y pon `web.base.url` en `local.properties`.
 - [ ] **4. Revisión legal de textos:**
   - Completa los campos `[REVISAR]` en `web/src/pages/TermsPage.tsx` y `docs/play-store/legal/terminos.html` (razón social, RUC, domicilio, reglas de alcohol y medicamentos de venta libre).
-- [ ] **5. Assets gráficos y capturas:**
-  - Genera `icon-512.png` e `icon-512-driver.png` siguiendo `docs/play-store/ICONOS.md`.
-  - Crea los 2 Feature Graphics (`1024×500`) y toma las capturas limpias (`docs/play-store/capturas.md`) + video corto del servicio de ubicación en primer plano de Jagoo Driver.
+- [ ] **5. Capturas y video en dispositivo:**
+  - Toma las capturas limpias (`docs/play-store/capturas.md`) y graba el video corto del servicio de ubicación en primer plano de Jagoo Driver. *(Los íconos `icon-512.png`, `icon-512-driver.png` y los `feature-graphic-*.png` ya están listos en `docs/play-store/`).*
 - [ ] **6. Cuenta y formularios en Google Play Console:**
   - Crea la ficha de `com.jagoo.app` y `com.jagoo.driver` con los textos de `ficha-jagoo-cliente.md`.
   - Completa Data Safety (`seguridad-de-datos.md`), IARC (`clasificacion-de-contenido.md`), declaración de servicio en primer plano (Driver) y credenciales de prueba (cliente + repartidor).

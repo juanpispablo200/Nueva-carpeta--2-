@@ -126,7 +126,7 @@ android {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -151,7 +151,7 @@ dependencies {
     implementation(libs.supabase.functions)
 
     // AppCompat — necesario para SplashActivity
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation(libs.androidx.appcompat)
 
     // Firebase — notificaciones push FCM
     implementation(platform(libs.firebase.bom))

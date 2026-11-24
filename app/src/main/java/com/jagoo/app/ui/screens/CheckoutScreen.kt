@@ -84,6 +84,7 @@ import com.jagoo.app.ui.components.NoticeCard
 import com.jagoo.app.viewmodel.OrderPlacement
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
+import java.util.Locale
 
 /**
  * CheckoutScreen — Pantalla de confirmación antes de confirmar el pedido.
@@ -309,7 +310,7 @@ fun CheckoutScreen(
                         zones.forEach { zone ->
                             ChoiceRow(
                                 title = zone.name,
-                                subtitle = "Envío $${String.format("%.2f", zone.fee)}",
+                                subtitle = "Envío $${String.format(Locale.US, "%.2f", zone.fee)}",
                                 selected = selectedZone?.id == zone.id,
                                 onSelect = { cartViewModel.selectZone(zone) }
                             )
@@ -374,8 +375,8 @@ fun CheckoutScreen(
                             isError = cashError,
                             supportingText = {
                                 when {
-                                    cashError -> Text("Debe ser al menos $${String.format("%.2f", total)} (el total del pedido).")
-                                    change != null -> Text("Tu cambio será $${String.format("%.2f", change)}.")
+                                    cashError -> Text("Debe ser al menos $${String.format(Locale.US, "%.2f", total)} (el total del pedido).")
+                                    change != null -> Text("Tu cambio será $${String.format(Locale.US, "%.2f", change)}.")
                                     else -> Text("Escribe el billete con el que vas a pagar para que llevemos cambio.")
                                 }
                             },
@@ -505,7 +506,7 @@ fun CheckoutScreen(
                                     color = JagooGreen
                                 )
                                 Text(
-                                    text = "Descuento: -$${String.format("%.2f", couponDiscount)}",
+                                    text = "Descuento: -$${String.format(Locale.US, "%.2f", couponDiscount)}",
                                     fontFamily = PoppinsFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooGreen
@@ -592,7 +593,7 @@ fun CheckoutScreen(
                     ) {
                         Text("Subtotal", fontSize = 13.sp, color = JagooTextMuted)
                         Text(
-                            "$${String.format("%.2f", subtotal)}",
+                            "$${String.format(Locale.US, "%.2f", subtotal)}",
                             fontFamily = PoppinsFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
@@ -607,7 +608,7 @@ fun CheckoutScreen(
                     ) {
                         Text("Envío", fontSize = 13.sp, color = JagooTextMuted)
                         Text(
-                            "$${String.format("%.2f", fee)}",
+                            "$${String.format(Locale.US, "%.2f", fee)}",
                             fontFamily = PoppinsFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
@@ -622,7 +623,7 @@ fun CheckoutScreen(
                         ) {
                             Text("Promoción (-${promoState?.discountPercent}%)", fontSize = 13.sp, color = JagooGreen)
                             Text(
-                                "-$${String.format("%.2f", promoDiscount)}",
+                                "-$${String.format(Locale.US, "%.2f", promoDiscount)}",
                                 fontFamily = PoppinsFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -638,7 +639,7 @@ fun CheckoutScreen(
                         ) {
                             Text("Descuento ($couponCode)", fontSize = 13.sp, color = JagooGreen)
                             Text(
-                                "-$${String.format("%.2f", couponDiscount)}",
+                                "-$${String.format(Locale.US, "%.2f", couponDiscount)}",
                                 fontFamily = PoppinsFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -663,7 +664,7 @@ fun CheckoutScreen(
                             color = JagooTextPrimary
                         )
                         Text(
-                            "$${String.format("%.2f", total)}",
+                            "$${String.format(Locale.US, "%.2f", total)}",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
@@ -679,7 +680,7 @@ fun CheckoutScreen(
             }
 
             if (belowMinimum) {
-                ErrorCard(message = "El pedido mínimo de este negocio es $${String.format("%.2f", minOrder)}. Agrega más productos.")
+                ErrorCard(message = "El pedido mínimo de este negocio es $${String.format(Locale.US, "%.2f", minOrder)}. Agrega más productos.")
             }
 
             Button(

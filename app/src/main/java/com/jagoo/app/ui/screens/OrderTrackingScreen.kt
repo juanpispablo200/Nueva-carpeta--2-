@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
@@ -81,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** Respuesta de la RPC get_order_contact (solo los campos que usa el cliente). */
 @Serializable
@@ -212,7 +213,7 @@ fun OrderTrackingScreen(
                         .background(JagooYellow.copy(alpha = 0.2f))
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ReceiptLong,
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
                         tint = JagooGreen,
                         modifier = Modifier.size(50.dp)
@@ -471,7 +472,7 @@ fun OrderTrackingScreen(
                             Spacer(modifier = Modifier.width(JagooSpacing.sm))
                             Text(
                                 text = "${order.items.size} platos · $${
-                                    String.format("%.2f", order.total).replace('.', ',')
+                                    String.format(Locale.US, "%.2f", order.total).replace('.', ',')
                                 } · Efectivo",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Medium,

@@ -31,7 +31,6 @@
         <activity
             android:name=".DriverMainActivity"
             android:exported="true"
-            android:label="Jagoo Driver"
             android:theme="@style/Theme.JagooDriver">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

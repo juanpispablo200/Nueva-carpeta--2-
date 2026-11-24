@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.jagoo.app">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- ── Permisos de red ──────────────────────────────────────────────────── -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -46,21 +45,13 @@
             </intent-filter>
         </activity>
 
+        <!-- MainActivity se abre desde SplashActivity y desde PendingIntent explícito de notificaciones -->
         <activity
             android:name="com.jagoo.app.MainActivity"
             android:exported="false"
             android:theme="@style/Theme.Jagoo"
             android:windowSoftInputMode="adjustResize"
-            android:screenOrientation="portrait">
-            <!-- Deep link: jagoo://order/{orderId} desde notificaciones push internas.
-                 MainActivity está exported=false a propósito; el PendingIntent lo abre
-                 directamente desde el proceso de la app. No se necesita BROWSABLE. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="jagoo" android:host="order" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="portrait" />
 
         <!-- Firebase Cloud Messaging -->
         <service

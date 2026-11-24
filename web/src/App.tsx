@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { isConfigured, supabase } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
@@ -6,28 +6,34 @@ import AccessDeniedPage from './pages/AccessDeniedPage'
 import RequireRole from './components/RequireRole'
 import { ToastProvider } from './components/common/ToastContext'
 
-// Admin
-import AdminLayout from './pages/admin/AdminLayout'
-import ResumenPage from './pages/admin/ResumenPage'
-import PedidosAdminPage from './pages/admin/PedidosAdminPage'
-import RepartidoresPage from './pages/admin/RepartidoresPage'
-import RestaurantesAdminPage from './pages/admin/RestaurantesAdminPage'
-import UsuariosAdminPage from './pages/admin/UsuariosAdminPage'
-import ReportesAdminPage from './pages/admin/ReportesAdminPage'
-import AjustesPage from './pages/admin/AjustesPage'
-import AuditLogPage from './pages/admin/AuditLogPage'
-import CalificacionesPage from './pages/admin/CalificacionesPage'
-import PagosAdminPage from './pages/admin/PagosAdminPage'
-import FinanzasPage from './pages/admin/FinanzasPage'
-import PromocionesAdminPage from './pages/admin/PromocionesAdminPage'
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
-import DeleteAccountPage from './pages/DeleteAccountPage'
-import TermsPage from './pages/TermsPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import EmailConfirmedPage from './pages/EmailConfirmedPage'
+// Páginas cargadas bajo demanda para mantener el bundle inicial ligero
+const AdminLayout             = lazy(() => import('./pages/admin/AdminLayout'))
+const ResumenPage             = lazy(() => import('./pages/admin/ResumenPage'))
+const PedidosAdminPage        = lazy(() => import('./pages/admin/PedidosAdminPage'))
+const RepartidoresPage        = lazy(() => import('./pages/admin/RepartidoresPage'))
+const RestaurantesAdminPage   = lazy(() => import('./pages/admin/RestaurantesAdminPage'))
+const UsuariosAdminPage       = lazy(() => import('./pages/admin/UsuariosAdminPage'))
+const ReportesAdminPage       = lazy(() => import('./pages/admin/ReportesAdminPage'))
+const AjustesPage             = lazy(() => import('./pages/admin/AjustesPage'))
+const AuditLogPage            = lazy(() => import('./pages/admin/AuditLogPage'))
+const CalificacionesPage      = lazy(() => import('./pages/admin/CalificacionesPage'))
+const PagosAdminPage          = lazy(() => import('./pages/admin/PagosAdminPage'))
+const FinanzasPage            = lazy(() => import('./pages/admin/FinanzasPage'))
+const PromocionesAdminPage    = lazy(() => import('./pages/admin/PromocionesAdminPage'))
+const RestaurantHomePage      = lazy(() => import('./pages/restaurant/RestaurantHomePage'))
+const PrivacyPolicyPage       = lazy(() => import('./pages/PrivacyPolicyPage'))
+const DeleteAccountPage       = lazy(() => import('./pages/DeleteAccountPage'))
+const TermsPage               = lazy(() => import('./pages/TermsPage'))
+const ResetPasswordPage       = lazy(() => import('./pages/ResetPasswordPage'))
+const EmailConfirmedPage      = lazy(() => import('./pages/EmailConfirmedPage'))
 
-// Restaurant
-import RestaurantHomePage from './pages/restaurant/RestaurantHomePage'
+function PageFallback() {
+  return (
+    <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center p-6">
+      <div className="skeleton w-48 h-8" />
+    </div>
+  )
+}
 
 function SetupRequired() {
   return (
@@ -67,7 +73,7 @@ export default function App() {
 
   useEffect(() => {
     // Escuchar cambios de autenticación globalmente
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         // Cerrar todos los canales Realtime
         supabase.removeAllChannels()
@@ -82,58 +88,60 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<LoginPage />} />
 
-        <Route
-          path="/admin"
-          element={
-            <RequireRole allowedRoles={['admin']}>
-              <AdminLayout />
-            </RequireRole>
-          }
-        >
-          <Route index element={<ResumenPage />} />
-          <Route path="pedidos" element={<PedidosAdminPage />} />
-          <Route path="pagos"            element={<PagosAdminPage />} />
-          <Route path="finanzas"         element={<FinanzasPage />} />
-          <Route path="repartidores"    element={<RepartidoresPage />} />
-          <Route path="restaurantes"    element={<RestaurantesAdminPage />} />
-          <Route path="calificaciones"  element={<CalificacionesPage />} />
-          <Route path="promociones"      element={<PromocionesAdminPage />} />
-          <Route path="usuarios" element={<UsuariosAdminPage />} />
-          <Route path="reportes" element={<ReportesAdminPage />} />
-          <Route path="ajustes" element={<AjustesPage />} />
-          <Route path="auditoria" element={<AuditLogPage />} />
-        </Route>
+          <Route
+            path="/admin"
+            element={
+              <RequireRole allowedRoles={['admin']}>
+                <AdminLayout />
+              </RequireRole>
+            }
+          >
+            <Route index element={<ResumenPage />} />
+            <Route path="pedidos" element={<PedidosAdminPage />} />
+            <Route path="pagos"            element={<PagosAdminPage />} />
+            <Route path="finanzas"         element={<FinanzasPage />} />
+            <Route path="repartidores"    element={<RepartidoresPage />} />
+            <Route path="restaurantes"    element={<RestaurantesAdminPage />} />
+            <Route path="calificaciones"  element={<CalificacionesPage />} />
+            <Route path="promociones"      element={<PromocionesAdminPage />} />
+            <Route path="usuarios" element={<UsuariosAdminPage />} />
+            <Route path="reportes" element={<ReportesAdminPage />} />
+            <Route path="ajustes" element={<AjustesPage />} />
+            <Route path="auditoria" element={<AuditLogPage />} />
+          </Route>
 
-        <Route
-          path="/restaurant/menu"
-          element={
-            <RequireRole allowedRoles={['restaurant']}>
-              <RestaurantHomePage />
-            </RequireRole>
-          }
-        />
+          <Route
+            path="/restaurant/menu"
+            element={
+              <RequireRole allowedRoles={['restaurant']}>
+                <RestaurantHomePage />
+              </RequireRole>
+            }
+          />
 
-        <Route
-          path="/restaurant"
-          element={
-            <RequireRole allowedRoles={['restaurant']}>
-              <RestaurantHomePage />
-            </RequireRole>
-          }
-        />
+          <Route
+            path="/restaurant"
+            element={
+              <RequireRole allowedRoles={['restaurant']}>
+                <RestaurantHomePage />
+              </RequireRole>
+            }
+          />
 
-        <Route path="/acceso-denegado" element={<AccessDeniedPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/email-confirmado" element={<EmailConfirmedPage />} />
-        <Route path="/privacy" element={<PrivacyPolicyPage />} />
-        <Route path="/delete-account" element={<DeleteAccountPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+          <Route path="/acceso-denegado" element={<AccessDeniedPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/email-confirmado" element={<EmailConfirmedPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </Suspense>
     </ToastProvider>
   )
 }

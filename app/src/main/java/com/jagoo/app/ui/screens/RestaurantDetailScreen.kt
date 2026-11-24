@@ -73,6 +73,7 @@ import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
+import java.util.Locale
 
 @Composable
 fun RestaurantDetailScreen(
@@ -297,7 +298,7 @@ fun RestaurantDetailScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format("%.2f", restaurant.deliveryFee).replace('.', ',')}",
+                            text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
@@ -432,7 +433,7 @@ fun RestaurantDetailScreen(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "$${String.format("%.2f", cartSubtotal).replace('.', ',')}",
+                                text = "$${String.format(Locale.US, "%.2f", cartSubtotal).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,

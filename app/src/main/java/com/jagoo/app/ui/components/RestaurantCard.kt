@@ -53,6 +53,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import java.util.Locale
 
 @Composable
 fun RestaurantCard(
@@ -232,7 +233,7 @@ fun RestaurantCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "${restaurant.category} · Pedido mín. $${String.format("%.2f", restaurant.minOrder).replace('.', ',')}",
+                    text = "${restaurant.category} · Pedido mín. $${String.format(Locale.US, "%.2f", restaurant.minOrder).replace('.', ',')}",
                     fontFamily = PoppinsFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary,
@@ -272,7 +273,7 @@ fun RestaurantCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format("%.2f", restaurant.deliveryFee).replace('.', ',')}",
+                            text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,

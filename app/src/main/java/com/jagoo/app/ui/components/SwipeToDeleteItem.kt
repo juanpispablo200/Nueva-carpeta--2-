@@ -51,6 +51,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import kotlin.math.roundToInt
+import java.util.Locale
 
 private enum class SwipeDismissState { Closed, Open }
 
@@ -186,7 +187,7 @@ fun SwipeToDeleteItem(
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "$${String.format("%.2f", cartItem.totalPrice).replace('.', ',')}",
+                        text = "$${String.format(Locale.US, "%.2f", cartItem.totalPrice).replace('.', ',')}",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,

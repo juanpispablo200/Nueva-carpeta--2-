@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.viewmodel.DriverRepartidorViewModel
+import java.util.Locale
 
 @Composable
 fun DriverGananciasScreen(
@@ -148,7 +149,7 @@ fun DriverGananciasScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "$${String.format("%.2f", gananciaTotal).replace('.', ',')}",
+                            "$${String.format(Locale.US, "%.2f", gananciaTotal).replace('.', ',')}",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 34.sp,
@@ -182,7 +183,7 @@ fun DriverGananciasScreen(
                                     color = Color.White.copy(alpha = 0.8f)
                                 )
                                 Text(
-                                    "$${String.format("%.2f", tarifaEntrega).replace('.', ',')}",
+                                    "$${String.format(Locale.US, "%.2f", tarifaEntrega).replace('.', ',')}",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp,
@@ -267,7 +268,7 @@ fun DriverGananciasScreen(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    "+$${String.format("%.2f", tarifaEntrega).replace('.', ',')}",
+                                    "+$${String.format(Locale.US, "%.2f", tarifaEntrega).replace('.', ',')}",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
