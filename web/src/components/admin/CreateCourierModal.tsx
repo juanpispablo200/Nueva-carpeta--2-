@@ -8,12 +8,14 @@ interface Props {
 }
 
 export default function CreateCourierModal({ onClose, onSuccess }: Props) {
-  const [email,    setEmail]    = useState('')
-  const [password, setPassword] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [phone,    setPhone]    = useState('')
-  const [loading,  setLoading]  = useState(false)
-  const [error,    setError]    = useState('')
+  const [email,       setEmail]       = useState('')
+  const [password,    setPassword]    = useState('')
+  const [fullName,    setFullName]    = useState('')
+  const [phone,       setPhone]       = useState('')
+  const [vehicleType, setVehicleType] = useState<'moto' | 'bici' | 'carro'>('moto')
+  const [plate,       setPlate]       = useState('')
+  const [loading,     setLoading]     = useState(false)
+  const [error,       setError]       = useState('')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -21,11 +23,9 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
     setLoading(true)
 
     try {
-      // Obtener token de la sesión actual del admin
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) throw new Error('No hay sesión activa')
 
-      // Llamar a la Edge Function — la sesión del admin NO cambia
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-user`,
         {
@@ -35,11 +35,13 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
             'Authorization': `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
-            email:     email.trim().toLowerCase(),
+            email:        email.trim().toLowerCase(),
             password,
-            full_name: fullName.trim(),   // ← nombre del formulario, no del admin
-            phone:     phone.trim() || undefined,
-            role:      'repartidor',
+            full_name:    fullName.trim(),
+            phone:        phone.trim() || undefined,
+            role:         'repartidor',
+            vehicle_type: vehicleType,
+            plate:        plate.trim().toUpperCase() || undefined,
           }),
         }
       )
@@ -77,7 +79,7 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide mb-1.5">
               Nombre completo *
@@ -87,7 +89,7 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
               required
               value={fullName}
               onChange={e => setFullName(e.target.value)}
-              placeholder="Pedro García"
+              placeholder="Carlos Mendoza"
               className="input"
               autoComplete="off"
             />
@@ -102,7 +104,7 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
               required
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="pedro@example.com"
+              placeholder="carlos@jagoo.ec"
               className="input"
               autoComplete="off"
             />
@@ -123,6 +125,36 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
             />
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide mb-1.5">
+                Vehículo
+              </label>
+              <select
+                value={vehicleType}
+                onChange={e => setVehicleType(e.target.value as 'moto' | 'bici' | 'carro')}
+                className="input cursor-pointer"
+              >
+                <option value="moto">Moto</option>
+                <option value="bici">Bicicleta</option>
+                <option value="carro">Auto</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide mb-1.5">
+                Placa
+              </label>
+              <input
+                type="text"
+                value={plate}
+                onChange={e => setPlate(e.target.value.toUpperCase())}
+                placeholder="ABC-1234"
+                maxLength={12}
+                className="input"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide mb-1.5">
               Teléfono (opcional)
@@ -131,7 +163,7 @@ export default function CreateCourierModal({ onClose, onSuccess }: Props) {
               type="tel"
               value={phone}
               onChange={e => setPhone(e.target.value)}
-              placeholder="+593 99 123 4567"
+              placeholder="0991234567"
               className="input"
             />
           </div>

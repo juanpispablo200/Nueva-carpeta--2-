@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Pencil, Trash2, Package, Upload, X, ImageIcon } from 'lucide-react'
+import { Plus, Pencil, Trash2, Package, Upload, X, ImageIcon, Search } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { uploadPublicImage } from '../../lib/storage'
 import type { Dish } from '../../lib/types'
 import { Skeleton, EmptyState, Input, SectionHeader } from '../ui'
 
@@ -22,8 +23,10 @@ export default function MenuEditor({ restaurantId }: Props) {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [uploading,    setUploading]    = useState(false)
   // Medicamentos (farmacia): solo venta libre. El tipo del negocio decide si se muestra el aviso.
-  const [isPharmacy,   setIsPharmacy]   = useState(false)
-  const [otcConfirmed, setOtcConfirmed] = useState(false)
+  const [isPharmacy,    setIsPharmacy]    = useState(false)
+  const [otcConfirmed,  setOtcConfirmed]  = useState(false)
+  const [search,        setSearch]        = useState('')
+  const [sectionFilter, setSectionFilter] = useState('todas')
   useEffect(() => {
     supabase.from('restaurants').select('business_type').eq('id', restaurantId).maybeSingle()
       .then(({ data }) => setIsPharmacy(data?.business_type === 'farmacia'))
@@ -31,6 +34,7 @@ export default function MenuEditor({ restaurantId }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    setLoading(true)
     supabase.from('dishes').select('*').eq('restaurant_id', restaurantId).order('section_name')
       .then(({ data }) => { setDishes((data as Dish[]) ?? []); setLoading(false) })
   }, [restaurantId])
@@ -38,18 +42,27 @@ export default function MenuEditor({ restaurantId }: Props) {
   const sections = [...new Set(dishes.map(d => d.section_name))]
 
   async function toggleAvailable(dish: Dish) {
-    await supabase.from('dishes').update({ is_available: !dish.is_available }).eq('id', dish.id)
+    const { error } = await supabase.from('dishes').update({ is_available: !dish.is_available }).eq('id', dish.id)
+    if (error) {
+      setMsg({ type: 'err', text: error.message })
+      return
+    }
     setDishes(p => p.map(d => d.id === dish.id ? { ...d, is_available: !d.is_available } : d))
   }
 
   async function deleteDish(id: string) {
-    if (!confirm('¿Eliminar este plato?')) return
-    await supabase.from('dishes').delete().eq('id', id)
+    if (!confirm('¿Eliminar este producto?')) return
+    const { error } = await supabase.from('dishes').delete().eq('id', id)
+    if (error) {
+      setMsg({ type: 'err', text: error.message })
+      return
+    }
     setDishes(p => p.filter(d => d.id !== id))
   }
 
   function openEdit(dish: Dish) {
     setEditing(dish)
+    setOtcConfirmed(false)
     setForm({
       section_name: dish.section_name, name: dish.name, description: dish.description,
       price: dish.price, image_url: dish.image_url, is_available: dish.is_available,
@@ -61,6 +74,7 @@ export default function MenuEditor({ restaurantId }: Props) {
 
   function openNew() {
     setEditing('new')
+    setOtcConfirmed(false)
     setForm(EMPTY)
     setImageFile(null)
     setImagePreview(null)
@@ -72,18 +86,6 @@ export default function MenuEditor({ restaurantId }: Props) {
     setImageFile(file)
     setImagePreview(URL.createObjectURL(file))
     setForm(f => ({ ...f, image_url: '' })) // limpiar URL manual
-  }
-
-  async function uploadImage(file: File): Promise<string> {
-    const ext      = file.name.split('.').pop() ?? 'jpg'
-    const path     = `${restaurantId}/${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('menu-images').upload(path, file, {
-      contentType: file.type,
-      upsert: true,
-    })
-    if (error) throw error
-    const { data } = supabase.storage.from('menu-images').getPublicUrl(path)
-    return data.publicUrl
   }
 
   async function save(e: React.FormEvent) {
@@ -101,21 +103,23 @@ export default function MenuEditor({ restaurantId }: Props) {
     try {
       let finalImageUrl = form.image_url
 
-      // Si hay archivo nuevo, subirlo primero
+      // Si hay archivo nuevo, comprimir y subir primero
       if (imageFile) {
         setUploading(true)
-        finalImageUrl = await uploadImage(imageFile)
+        finalImageUrl = await uploadPublicImage(restaurantId, imageFile, 800)
         setUploading(false)
       }
 
       const payload = { ...form, image_url: finalImageUrl, requires_prescription: false }
 
       if (editing && editing !== 'new') {
-        await supabase.from('dishes').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('dishes').update(payload).eq('id', editing.id)
+        if (error) throw error
         setDishes(p => p.map(d => d.id === (editing as Dish).id ? { ...d, ...payload } : d))
       } else {
         const newDish = { ...payload, id: `d_${Date.now()}`, restaurant_id: restaurantId, restaurant_name: '' }
-        const { data } = await supabase.from('dishes').insert(newDish).select().single()
+        const { data, error } = await supabase.from('dishes').insert(newDish).select().single()
+        if (error) throw error
         if (data) setDishes(p => [...p, data as Dish])
       }
 
@@ -316,13 +320,48 @@ export default function MenuEditor({ restaurantId }: Props) {
           />
         </div>
       ) : (
-        sections.map(sec => (
+        <>
+          <div className="flex flex-col sm:flex-row gap-2 mb-4">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-sub)]" />
+              <Input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar producto…"
+                aria-label="Buscar producto"
+                className="pl-8"
+              />
+            </div>
+            {sections.length > 1 && (
+              <select
+                value={sectionFilter}
+                onChange={e => setSectionFilter(e.target.value)}
+                aria-label="Filtrar por sección"
+                className="h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-ink)]"
+              >
+                <option value="todas">Todas las secciones ({dishes.length})</option>
+                {sections.map(sec => (
+                  <option key={sec} value={sec}>{sec || 'Sin sección'}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {sections
+            .filter(sec => sectionFilter === 'todas' || sec === sectionFilter)
+            .map(sec => {
+              const items = dishes.filter(d =>
+                d.section_name === sec &&
+                (!search.trim() || d.name.toLowerCase().includes(search.trim().toLowerCase()))
+              )
+              if (items.length === 0) return null
+              return (
           <div key={sec} className="mb-5">
             <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-ink-sub)] mb-2 px-1">
               {sec || 'Sin sección'}
             </p>
             <div className="card overflow-hidden divide-y divide-[var(--color-border)]">
-              {dishes.filter(d => d.section_name === sec).map(dish => (
+              {items.map(dish => (
                 <div
                   key={dish.id}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-bg)] transition-colors"
@@ -387,7 +426,9 @@ export default function MenuEditor({ restaurantId }: Props) {
               ))}
             </div>
           </div>
-        ))
+              )
+            })}
+        </>
       )}
     </div>
   )

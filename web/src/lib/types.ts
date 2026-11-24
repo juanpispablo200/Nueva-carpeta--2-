@@ -86,6 +86,7 @@ export interface Restaurant {
   business_type: BusinessType
   permit_number: string | null
   is_active:     boolean
+  phone?:        string | null
 }
 
 export type BusinessType = 'restaurante' | 'tienda' | 'farmacia' | 'licoreria'
@@ -102,12 +103,15 @@ export const BUSINESS_LABEL: Record<BusinessType, string> = {
 }
 
 export interface Profile {
-  id:         string
-  full_name:  string
-  phone:      string
-  role:       'customer' | 'restaurant' | 'admin' | 'repartidor'
-  is_active:  boolean
-  created_at?: string
+  id:           string
+  full_name:    string
+  phone:        string
+  role:         'customer' | 'restaurant' | 'admin' | 'repartidor'
+  is_active:    boolean
+  is_available?: boolean | null
+  vehicle_type?: 'moto' | 'bici' | 'carro' | string | null
+  plate?:        string | null
+  created_at?:  string
 }
 
 export interface OrderEvent {

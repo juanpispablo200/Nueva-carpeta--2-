@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { UtensilsCrossed, BookOpen, Tag } from 'lucide-react'
+import { UtensilsCrossed, BookOpen, Tag, Store } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
 import type { Restaurant, Order } from '../../lib/types'
 import { useOrders }   from '../../hooks/useOrders'
@@ -7,10 +7,11 @@ import OrderCard       from '../../components/restaurant/OrderCard'
 import { useLocation } from 'react-router-dom'
 import MenuEditor      from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
+import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfileEditor'
 import { EmptyState } from '../../components/ui'
 import AppLayout from '../../components/layout/AppLayout'
 
-type Tab = 'pedidos' | 'menu' | 'promos'
+type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio'
 
 // Columnas Kanban
 const COLUMNS: { status: Order['status'][]; label: string; color: string }[] = [
@@ -69,7 +70,7 @@ export default function RestaurantHomePage() {
   return (
     <AppLayout role="restaurant" userName={restaurant?.name ?? 'Restaurante'}>
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-6">
         <button onClick={() => setTab('pedidos')}
           className={`flex items-center gap-2 px-4 py-2 rounded-[var(--radius-md)] text-sm font-medium transition-all ${
             tab === 'pedidos'
@@ -104,6 +105,16 @@ export default function RestaurantHomePage() {
         >
           <Tag size={16}/>
           Promociones
+        </button>
+        <button onClick={() => setTab('negocio')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-[var(--radius-md)] text-sm font-medium transition-all ${
+            tab === 'negocio'
+              ? 'bg-[var(--color-brand-700)] text-white'
+              : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] border border-[var(--color-border)]'
+          }`}
+        >
+          <Store size={16}/>
+          Mi Negocio
         </button>
       </div>
 
@@ -169,6 +180,14 @@ export default function RestaurantHomePage() {
         <div className="max-w-3xl">
           {restaurant ? (
             <PromotionsEditor restaurantId={restaurant.id} />
+          ) : (
+            <p className="text-sm text-[var(--color-ink-muted)]">Tu cuenta aún no está vinculada a un negocio.</p>
+          )}
+        </div>
+      ) : tab === 'negocio' ? (
+        <div className="max-w-3xl">
+          {restaurant ? (
+            <RestaurantProfileEditor restaurant={restaurant} onSaved={setRestaurant} />
           ) : (
             <p className="text-sm text-[var(--color-ink-muted)]">Tu cuenta aún no está vinculada a un negocio.</p>
           )}

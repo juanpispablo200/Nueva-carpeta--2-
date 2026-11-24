@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
 import com.jagoo.app.data.Dish
 import com.jagoo.app.ui.components.DishCard
 import com.jagoo.app.ui.components.DishDetailDialog
@@ -62,6 +64,7 @@ import com.jagoo.app.ui.components.FilterChip
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
@@ -133,15 +136,29 @@ fun RestaurantDetailScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             // Portada superior con botón de regreso y botón favorito
+            var coverState by remember(restaurant.coverUrl) {
+                mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+            }
             Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(180.dp)
+                    .background(JagooGreenLight)
             ) {
+                if (coverState is AsyncImagePainter.State.Error || restaurant.coverUrl.isBlank()) {
+                    Icon(
+                        imageVector = Icons.Default.Store,
+                        contentDescription = null,
+                        tint = JagooTextMuted,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
                 AsyncImage(
                     model = restaurant.coverUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    onState = { coverState = it },
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -188,6 +205,9 @@ fun RestaurantDetailScreen(
                 }
 
                 // Logo circular superpuesto
+                var logoState by remember(restaurant.logoUrl) {
+                    mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+                }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -198,10 +218,28 @@ fun RestaurantDetailScreen(
                         .background(Color.White)
                         .padding(3.dp)
                 ) {
+                    if (logoState is AsyncImagePainter.State.Error || restaurant.logoUrl.isBlank()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(JagooGreenLight)
+                        ) {
+                            Text(
+                                text = restaurant.name.take(1).uppercase(),
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = JagooGreen
+                            )
+                        }
+                    }
                     AsyncImage(
                         model = restaurant.logoUrl,
                         contentDescription = restaurant.name,
                         contentScale = ContentScale.Crop,
+                        onState = { logoState = it },
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
