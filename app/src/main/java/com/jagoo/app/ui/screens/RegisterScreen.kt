@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -103,7 +106,7 @@ fun RegisterScreen(
             Box(modifier = Modifier.fillMaxWidth()) {
                 IconButton(
                     onClick = { authViewModel.clearError(); onNavigateToLogin() },
-                    modifier = Modifier.align(Alignment.CenterStart)
+                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -121,7 +124,7 @@ fun RegisterScreen(
                 fontWeight = FontWeight.Bold,
                 fontSize = 26.sp,
                 color = JagooTextPrimary,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().semantics { heading() }
             )
 
             Text(
@@ -174,11 +177,14 @@ fun RegisterScreen(
                     Icon(Icons.Default.Lock, contentDescription = null, tint = JagooGreen)
                 },
                 trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    IconButton(
+                        onClick = { passwordVisible = !passwordVisible },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.VisibilityOff
                                           else Icons.Default.Visibility,
-                            contentDescription = "Mostrar contraseña",
+                            contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
                             tint = JagooTextMuted
                         )
                     }
@@ -268,7 +274,10 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(JagooSpacing.sm))
 
-            TextButton(onClick = { authViewModel.clearError(); onNavigateToLogin() }) {
+            TextButton(
+                onClick = { authViewModel.clearError(); onNavigateToLogin() },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(
                     text = "¿Ya tienes cuenta? Inicia sesión",
                     fontFamily = PoppinsFontFamily,

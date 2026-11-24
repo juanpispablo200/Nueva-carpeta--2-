@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -93,17 +100,21 @@ fun OrderHistoryScreen(
                     tint = JagooGreen, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Icon(Icons.Default.History, "Historial",
+            Icon(Icons.Default.History, contentDescription = null,
                 tint = JagooGreen, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
             Text("Historial de Pedidos",
                 fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 18.sp, color = JagooGreen)
+                fontSize = 18.sp, color = JagooGreen,
+                modifier = Modifier.semantics { heading() })
         }
 
         // Estado de carga
         if (historyLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxSize().semantics { contentDescription = "Cargando historial de pedidos" },
+                contentAlignment = Alignment.Center
+            ) {
                 CircularProgressIndicator(color = JagooGreen)
             }
             return@Column
@@ -116,15 +127,17 @@ fun OrderHistoryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("⚠️", fontSize = 40.sp)
+                Text("⚠️", fontSize = 40.sp, modifier = Modifier.clearAndSetSemantics {})
                 Spacer(Modifier.height(12.dp))
                 Text(historyError!!, fontFamily = PoppinsFontFamily,
-                    fontSize = 15.sp, color = JagooTextMuted, textAlign = TextAlign.Center)
+                    fontSize = 15.sp, color = JagooTextMuted, textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = { cartViewModel.refreshOrderHistory() },
                     shape = PillShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = JagooGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Reintentar", color = Color.White,
                         fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
@@ -145,7 +158,7 @@ fun OrderHistoryScreen(
                     modifier = Modifier.size(100.dp).clip(CircleShape)
                         .background(JagooYellow.copy(alpha = 0.2f))
                 ) {
-                    Icon(Icons.Default.Restaurant, "Sin historial",
+                    Icon(Icons.Default.Restaurant, contentDescription = null,
                         tint = JagooGreen, modifier = Modifier.size(50.dp))
                 }
                 Spacer(Modifier.height(16.dp))
@@ -182,7 +195,7 @@ fun OrderHistoryScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AsyncImage(
                                     model = order.restaurantLogoUrl,
-                                    contentDescription = order.restaurantName,
+                                    contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(40.dp).clip(CircleShape)
                                 )
@@ -201,7 +214,7 @@ fun OrderHistoryScreen(
                             // Badge con estado real del pedido
                             val (badgeText, badgeColor) = when (order.statusStep) {
                                 OrderStatusStep.CONFIRMED  -> "Confirmado" to JagooGreen
-                                OrderStatusStep.PREPARING  -> "En cocina" to Color(0xFFE65100)
+                                OrderStatusStep.PREPARING  -> "En cocina" to Color(0xFFBF360C)
                                 OrderStatusStep.READY      -> "Listo" to Color(0xFF7B1FA2)
                                 OrderStatusStep.IN_TRANSIT -> "En camino" to Color(0xFF1565C0)
                                 OrderStatusStep.DELIVERED  -> "Entregado" to JagooGreen
@@ -251,7 +264,7 @@ fun OrderHistoryScreen(
                                     Text("Volver a Pedir",
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp, color = JagooGreen)
+                                        fontSize = 12.sp, color = JagooGreen)
                                 }
                             }
                         }

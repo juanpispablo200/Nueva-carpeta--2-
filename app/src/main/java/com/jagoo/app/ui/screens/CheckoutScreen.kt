@@ -72,6 +72,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -198,7 +199,7 @@ fun CheckoutScreen(
 
             Icon(
                 imageVector = Icons.Default.Receipt,
-                contentDescription = "Checkout",
+                contentDescription = null,
                 tint = JagooGreen,
                 modifier = Modifier.size(24.dp)
             )
@@ -210,7 +211,8 @@ fun CheckoutScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen
+                color = JagooGreen,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -232,7 +234,7 @@ fun CheckoutScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
-                            contentDescription = "Dirección",
+                            contentDescription = null,
                             tint = JagooGreen,
                             modifier = Modifier.size(20.dp)
                         )
@@ -242,7 +244,8 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
 
@@ -270,7 +273,7 @@ fun CheckoutScreen(
                             }
                             Icon(
                                 imageVector = Icons.Default.Edit,
-                                contentDescription = "Cambiar",
+                                contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -300,7 +303,8 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
                         zones.forEach { zone ->
                             ChoiceRow(
@@ -341,7 +345,8 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
 
@@ -428,7 +433,8 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
                         NoticeCard(
                             label = "Aviso de receta",
@@ -468,7 +474,8 @@ fun CheckoutScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooTextPrimary
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -484,7 +491,7 @@ fun CheckoutScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Aplicado",
+                                contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -504,8 +511,11 @@ fun CheckoutScreen(
                                     color = JagooGreen
                                 )
                             }
-                            TextButton(onClick = { cartViewModel.removeCoupon() }) {
-                                Text("Quitar", color = JagooRed, fontSize = 12.sp)
+                            TextButton(
+                                onClick = { cartViewModel.removeCoupon() },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Quitar", color = Color(0xFFB71C1C), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     } else {
@@ -549,7 +559,8 @@ fun CheckoutScreen(
                                 text = couponError!!,
                                 fontFamily = PoppinsFontFamily,
                                 fontSize = 12.sp,
-                                color = JagooRed
+                                color = JagooRed,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                             )
                         }
                     }
@@ -569,7 +580,8 @@ fun CheckoutScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooTextPrimary
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -608,7 +620,7 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("PromociÃ³n (-${promoState?.discountPercent}%)", fontSize = 13.sp, color = JagooGreen)
+                            Text("Promoción (-${promoState?.discountPercent}%)", fontSize = 13.sp, color = JagooGreen)
                             Text(
                                 "-$${String.format("%.2f", promoDiscount)}",
                                 fontFamily = PoppinsFontFamily,

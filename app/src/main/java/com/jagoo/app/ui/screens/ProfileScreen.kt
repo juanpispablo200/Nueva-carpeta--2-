@@ -67,8 +67,13 @@ import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.AuthViewModel
 import com.jagoo.app.viewmodel.DeleteAccountState
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.jagoo.app.viewmodel.ProductViewModel
 
 @Composable
@@ -219,7 +224,7 @@ fun ProfileScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Person,
-                                contentDescription = "Perfil",
+                                contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(34.dp)
                             )
@@ -271,31 +276,37 @@ fun ProfileScreen(
                                     strokeWidth = 2.dp
                                 )
                             } else {
-                                IconButton(onClick = {
-                                    saving = true
-                                    authViewModel.updateProfile(editName, editPhone) { ok ->
-                                        saving = false
-                                        if (ok) {
-                                            displayName  = editName
-                                            displayPhone = editPhone
-                                            saveMsg      = "Guardado"
-                                            editing      = false
-                                        } else {
-                                            saveMsg = "Error al guardar"
+                                IconButton(
+                                    onClick = {
+                                        saving = true
+                                        authViewModel.updateProfile(editName, editPhone) { ok ->
+                                            saving = false
+                                            if (ok) {
+                                                displayName  = editName
+                                                displayPhone = editPhone
+                                                saveMsg      = "Guardado"
+                                                editing      = false
+                                            } else {
+                                                saveMsg = "Error al guardar"
+                                            }
                                         }
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Check, "Guardar", tint = JagooGreen)
+                                    },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Check, "Guardar perfil", tint = JagooGreen)
                                 }
                             }
                         } else {
-                            IconButton(onClick = {
-                                editName  = displayName
-                                editPhone = displayPhone
-                                editing   = true
-                                saveMsg   = null
-                            }) {
-                                Icon(Icons.Default.Edit, "Editar", tint = JagooGreen, modifier = Modifier.size(20.dp))
+                            IconButton(
+                                onClick = {
+                                    editName  = displayName
+                                    editPhone = displayPhone
+                                    editing   = true
+                                    saveMsg   = null
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Edit, "Editar perfil", tint = JagooGreen, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -306,7 +317,8 @@ fun ProfileScreen(
                             text = saveMsg!!,
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.sp,
-                            color = if (saveMsg == "Guardado") JagooGreen else JagooRed
+                            color = if (saveMsg == "Guardado") JagooGreen else JagooRed,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }
                 }
@@ -404,7 +416,9 @@ private fun ProfileMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
+            .semantics(mergeDescendants = true) {}
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -417,7 +431,7 @@ private fun ProfileMenuItem(
                     .clip(CircleShape)
                     .background(JagooGreen.copy(alpha = 0.1f))
             ) {
-                Icon(imageVector = icon, contentDescription = title, tint = JagooGreen, modifier = Modifier.size(20.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

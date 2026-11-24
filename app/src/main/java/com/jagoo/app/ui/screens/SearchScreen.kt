@@ -24,6 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,7 +122,13 @@ fun SearchScreen(
 
         // Spinner mientras debounce
         if (isDebouncing) {
-            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp)
+                    .semantics { contentDescription = "Buscando negocios y platos" },
+                contentAlignment = Alignment.Center
+            ) {
                 CircularProgressIndicator(color = JagooGreen, modifier = Modifier.padding(4.dp))
             }
             return@Column
@@ -125,8 +137,11 @@ fun SearchScreen(
         // Sin resultados
         if (debouncedQuery.isNotBlank() && matchingRestaurants.isEmpty() && matchingDishes.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("😕", fontSize = 40.sp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                ) {
+                    Text("😕", fontSize = 40.sp, modifier = Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text       = "Sin resultados para \"$debouncedQuery\"",
@@ -158,7 +173,8 @@ fun SearchScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize   = 16.sp,
-                        color      = JagooGreen
+                        color      = JagooGreen,
+                        modifier   = Modifier.semantics { heading() }
                     )
                 }
                 items(matchingDishes) { dish ->
@@ -185,7 +201,9 @@ fun SearchScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize   = 16.sp,
                         color      = JagooTextPrimary,
-                        modifier   = Modifier.padding(top = 8.dp)
+                        modifier   = Modifier
+                            .padding(top = 8.dp)
+                            .semantics { heading() }
                     )
                 }
                 items(matchingRestaurants) { restaurant ->

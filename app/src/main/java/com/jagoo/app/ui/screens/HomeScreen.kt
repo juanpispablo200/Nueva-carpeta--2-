@@ -100,10 +100,13 @@ fun HomeScreen(
                         fontSize = 12.sp,
                         color = androidx.compose.ui.graphics.Color(0xFF795548)
                     )
-                    androidx.compose.material3.TextButton(onClick = {
-                        productViewModel.clearError()
-                        productViewModel.retryLoad()
-                    }) {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            productViewModel.clearError()
+                            productViewModel.retryLoad()
+                        },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
                         Text("Reintentar", color = com.jagoo.app.ui.theme.JagooGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }

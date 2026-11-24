@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -212,7 +213,7 @@ fun OrderTrackingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ReceiptLong,
-                        contentDescription = "Sin pedido",
+                        contentDescription = null,
                         tint = JagooGreen,
                         modifier = Modifier.size(50.dp)
                     )
@@ -369,7 +370,7 @@ fun OrderTrackingScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.TwoWheeler,
-                                    contentDescription = "Estado",
+                                    contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -463,7 +464,7 @@ fun OrderTrackingScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.ShoppingBag,
-                                contentDescription = "Detalle",
+                                contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(18.dp)
                             )

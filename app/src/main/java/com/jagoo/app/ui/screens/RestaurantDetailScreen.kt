@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,7 +139,7 @@ fun RestaurantDetailScreen(
             ) {
                 AsyncImage(
                     model = restaurant.coverUrl,
-                    contentDescription = restaurant.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -178,7 +180,7 @@ fun RestaurantDetailScreen(
                 ) {
                     Icon(
                         imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorito",
+                        contentDescription = if (isFav) "Quitar ${restaurant.name} de favoritos" else "Agregar ${restaurant.name} a favoritos",
                         tint = if (isFav) JagooRed else Color(0xFF5A5A5A),
                         modifier = Modifier.size(20.dp)
                     )
@@ -223,7 +225,8 @@ fun RestaurantDetailScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
-                        color = JagooTextPrimary
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Row(
@@ -232,10 +235,11 @@ fun RestaurantDetailScreen(
                             .clip(CircleShape)
                             .background(JagooYellowBadge)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .semantics(mergeDescendants = true) {}
                     ) {
                         Icon(
                             imageVector = Icons.Default.Star,
-                            contentDescription = "Rating",
+                            contentDescription = "Calificación",
                             tint = Color(0xFFF57F17),
                             modifier = Modifier.size(16.dp)
                         )

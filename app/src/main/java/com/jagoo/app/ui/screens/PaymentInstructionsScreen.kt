@@ -45,6 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
@@ -121,7 +126,7 @@ fun PaymentInstructionsScreen(
         ) {
             Icon(
                 imageVector = Icons.Default.AccountBalance,
-                contentDescription = "Pago",
+                contentDescription = null,
                 tint = JagooGreen,
                 modifier = Modifier.size(24.dp)
             )
@@ -133,7 +138,8 @@ fun PaymentInstructionsScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen
+                color = JagooGreen,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -211,7 +217,8 @@ fun PaymentInstructionsScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooTextPrimary
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -245,7 +252,7 @@ fun PaymentInstructionsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.AccountBalance,
-                            contentDescription = "Banco",
+                            contentDescription = null,
                             tint = JagooGreen,
                             modifier = Modifier.size(20.dp)
                         )
@@ -255,7 +262,8 @@ fun PaymentInstructionsScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
 
@@ -284,7 +292,8 @@ fun PaymentInstructionsScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooTextPrimary
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -311,7 +320,7 @@ fun PaymentInstructionsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Seleccionado",
+                                contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -331,7 +340,7 @@ fun PaymentInstructionsScreen(
                         onClick = { imagePickerLauncher.launch("image/*") },
                         shape = PillShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedImageUri == null) JagooYellow else Color(0xFF5A5A5A)
+                            containerColor = if (selectedImageUri == null) JagooYellow else JagooGreenLight
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -339,7 +348,7 @@ fun PaymentInstructionsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Upload,
-                            contentDescription = "Seleccionar",
+                            contentDescription = null,
                             tint = JagooGreen,
                             modifier = Modifier.size(20.dp)
                         )
@@ -358,7 +367,8 @@ fun PaymentInstructionsScreen(
                             text = uploadError!!,
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.sp,
-                            color = JagooRed
+                            color = JagooRed,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                         )
                     }
                 }
@@ -464,7 +474,7 @@ private fun DataRow(label: String, value: String, clipboard: androidx.compose.ui
         ) {
             Icon(
                 imageVector = Icons.Default.ContentCopy,
-                contentDescription = "Copiar",
+                contentDescription = "Copiar $label",
                 tint = JagooGreen,
                 modifier = Modifier.size(18.dp)
             )

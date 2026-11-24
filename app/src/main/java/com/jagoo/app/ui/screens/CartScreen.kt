@@ -63,6 +63,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun CartScreen(
@@ -109,7 +111,9 @@ fun CartScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
                         color = JagooGreen,
-                        modifier = Modifier.padding(vertical = JagooSpacing.sm)
+                        modifier = Modifier
+                            .padding(vertical = JagooSpacing.sm)
+                            .semantics { heading() }
                     )
 
                     if (cartItems.isNotEmpty()) {
@@ -226,7 +230,7 @@ fun CartScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "PromociÃ³n (-${promo?.discountPercent}%)",
+                                    text = "Promoción (-${promo?.discountPercent}%)",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
@@ -327,7 +331,7 @@ fun CartScreen(
                                 try {
                                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
                                 } catch (_: Exception) {
-                                    whatsappMessage = "No se pudo abrir WhatsApp. Â¿Lo tienes instalado?"
+                                    whatsappMessage = "No se pudo abrir WhatsApp. ¿Lo tienes instalado?"
                                 }
                             }
                         }
@@ -338,7 +342,7 @@ fun CartScreen(
                         .heightIn(min = 48.dp)
                 ) {
                     Text(
-                        text = if (whatsappBusy) "Abriendo WhatsAppâ€¦" else "Pedir por WhatsApp",
+                        text = if (whatsappBusy) "Abriendo WhatsApp…" else "Pedir por WhatsApp",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
@@ -359,7 +363,10 @@ fun CartScreen(
                     title = { Text("WhatsApp", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
                     text = { Text(msg, fontFamily = PoppinsFontFamily) },
                     confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = { whatsappMessage = null }) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { whatsappMessage = null },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text("Entendido", color = JagooGreen)
                         }
                     }

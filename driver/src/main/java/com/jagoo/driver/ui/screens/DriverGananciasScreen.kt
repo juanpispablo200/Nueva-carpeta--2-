@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +75,7 @@ fun DriverGananciasScreen(
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = JagooGreen,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
             if (loading) {
                 CircularProgressIndicator(
@@ -82,10 +84,13 @@ fun DriverGananciasScreen(
                     strokeWidth = 2.dp
                 )
             } else {
-                IconButton(onClick = {
-                    repartidorViewModel.cargarGanancias(selectedPeriod)
-                    repartidorViewModel.cargarPedidos()
-                }) {
+                IconButton(
+                    onClick = {
+                        repartidorViewModel.cargarGanancias(selectedPeriod)
+                        repartidorViewModel.cargarPedidos()
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(Icons.Default.Refresh, "Actualizar", tint = JagooGreen, modifier = Modifier.size(20.dp))
                 }
             }
@@ -118,7 +123,7 @@ fun DriverGananciasScreen(
                                 selectedContainerColor = JagooGreen,
                                 selectedLabelColor = Color.White
                             ),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -195,7 +200,8 @@ fun DriverGananciasScreen(
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = JagooTextPrimary
+                    color = JagooTextPrimary,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,7 +105,7 @@ fun AddressesScreen(
 
             Icon(
                 imageVector = Icons.Default.LocationOn,
-                contentDescription = "Direcciones",
+                contentDescription = null,
                 tint = JagooGreen,
                 modifier = Modifier.size(24.dp)
             )
@@ -114,7 +117,8 @@ fun AddressesScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen
+                color = JagooGreen,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -167,12 +171,13 @@ fun AddressesScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 56.dp)
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = addr.isPrimary,
-                                onClick = { productViewModel.setPrimaryAddress(addr.id) },
+                                onClick = null,
                                 colors = RadioButtonDefaults.colors(selectedColor = JagooGreen)
                             )
 
@@ -191,7 +196,7 @@ fun AddressesScreen(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Principal",
+                                            contentDescription = "Dirección principal",
                                             tint = JagooGreen,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -209,11 +214,12 @@ fun AddressesScreen(
                             }
 
                             IconButton(
-                                onClick = { productViewModel.deleteAddress(addr.id) }
+                                onClick = { productViewModel.deleteAddress(addr.id) },
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
-                                    contentDescription = "Eliminar",
+                                    contentDescription = "Eliminar ${addr.label}",
                                     tint = JagooRed,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -288,7 +294,10 @@ private fun AddAddressModal(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
                         Text("Cancelar", color = Color(0xFF5A5A5A))
                     }
 
@@ -301,7 +310,8 @@ private fun AddAddressModal(
                             }
                         },
                         shape = PillShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = JagooYellow)
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("Guardar y Usar", color = JagooGreen, fontWeight = FontWeight.Bold)
                     }

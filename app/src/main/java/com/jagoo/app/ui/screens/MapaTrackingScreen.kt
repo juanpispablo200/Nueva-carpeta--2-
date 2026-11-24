@@ -27,6 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -145,21 +149,21 @@ fun MapaTrackingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.TwoWheeler,
-                        contentDescription = "Repartidor",
+                        contentDescription = null,
                         tint = JagooYellow,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.height(0.dp).also { })
                     androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
                     Text(
                         text = if (courierName.isNotBlank())
-                            "🛵 ${courierName} está en camino"
+                            "$courierName está en camino"
                         else
-                            "🛵 Repartidor en camino",
+                            "Repartidor en camino",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = Color.White
+                        color = Color.White,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
             }
@@ -172,15 +176,20 @@ fun MapaTrackingScreen(
                 .height(260.dp)
         ) {
             if (loading) {
-                Box(Modifier.fillMaxSize().background(Color.LightGray.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.LightGray.copy(alpha = 0.3f))
+                        .semantics { contentDescription = "Cargando mapa de seguimiento" },
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator(color = JagooGreen, modifier = Modifier.size(32.dp))
                 }
             } else if (driverLatLng == null) {
                 Box(Modifier.fillMaxSize().background(Color.LightGray.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🛵", fontSize = 36.sp)
+                        Text("🛵", fontSize = 36.sp, modifier = Modifier.clearAndSetSemantics {})
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             "Esperando que el repartidor\nactive su GPS",
@@ -193,7 +202,9 @@ fun MapaTrackingScreen(
                 }
             } else {
                 GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { contentDescription = "Mapa con la ubicación en tiempo real del repartidor" },
                     cameraPositionState = cameraState,
                     properties = MapProperties(isMyLocationEnabled = false),
                     uiSettings = MapUiSettings(

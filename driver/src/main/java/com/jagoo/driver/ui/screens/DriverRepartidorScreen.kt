@@ -17,10 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
@@ -125,24 +128,37 @@ fun DriverRepartidorScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.TwoWheeler, "Driver", tint = JagooGreen, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Default.TwoWheeler, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Jagoo Driver", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = JagooGreen)
+                    Text("Jagoo Driver", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = JagooGreen, modifier = Modifier.semantics { heading() })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (isAvailable) "Disponible" else "No disponible",
-                        fontFamily = PoppinsFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (isAvailable) JagooGreen else Color(0xFF5A5A5A)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Switch(
-                        checked = isAvailable,
-                        onCheckedChange = { repartidorViewModel.toggleDisponible() },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = JagooGreen),
-                        modifier = Modifier.height(24.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = isAvailable,
+                                role = Role.Switch,
+                                onValueChange = { repartidorViewModel.toggleDisponible() }
+                            )
+                            .semantics {
+                                contentDescription = if (isAvailable) "Estado: Disponible para entregas" else "Estado: No disponible"
+                            }
+                    ) {
+                        Text(
+                            if (isAvailable) "Disponible" else "No disponible",
+                            fontFamily = PoppinsFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (isAvailable) JagooGreen else Color(0xFF5A5A5A)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Switch(
+                            checked = isAvailable,
+                            onCheckedChange = null,
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = JagooGreen)
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
                     IconButton(onClick = onNavigateToGanancias, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Default.Payments, "Ganancias", tint = JagooGreen)
                     }
@@ -167,7 +183,7 @@ fun DriverRepartidorScreen(
         ) {
             if (misPedidos.isNotEmpty()) {
                 item {
-                    Text("Entregas Activas (${misPedidos.size})", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary)
+                    Text("Entregas Activas (${misPedidos.size})", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary, modifier = Modifier.semantics { heading() })
                 }
                 items(misPedidos) { pedido ->
                     DriverPedidoCard(pedido = pedido, isMyOrder = true, onClick = { pedidoDetalle = pedido })
@@ -176,7 +192,7 @@ fun DriverRepartidorScreen(
             }
 
             item {
-                Text("Ofertas Disponibles (${disponibles.size})", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary)
+                Text("Ofertas Disponibles (${disponibles.size})", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary, modifier = Modifier.semantics { heading() })
             }
 
             if (disponibles.isEmpty()) {
@@ -196,7 +212,10 @@ fun DriverRepartidorScreen(
             }
 
             item {
-                TextButton(onClick = { repartidorViewModel.cargarPedidos() }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = { repartidorViewModel.cargarPedidos() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
                     Icon(Icons.Default.Refresh, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Actualizar lista", fontFamily = PoppinsFontFamily, color = JagooGreen, fontSize = 13.sp)
@@ -253,13 +272,17 @@ private fun NuevaOfertaModal(
             Button(
                 onClick = onAceptar,
                 shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow)
+                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text("Aceptar ($timeLeft s)", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen)
             }
         },
         dismissButton = {
-            TextButton(onClick = onRechazar) {
+            TextButton(
+                onClick = onRechazar,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text("Ignorar", fontFamily = PoppinsFontFamily, color = Color(0xFF5A5A5A))
             }
         }
@@ -273,7 +296,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(2.dp),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -354,7 +377,7 @@ private fun DriverDetalleScreen(
                 Icon(Icons.Default.ArrowBack, "Volver", tint = JagooGreen, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(10.dp))
-            Text("Detalle del pedido #${pedido.id}", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = JagooGreen)
+            Text("Detalle del pedido #${pedido.id}", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = JagooGreen, modifier = Modifier.semantics { heading() })
         }
 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -491,8 +514,11 @@ private fun DriverDetalleScreen(
 
 @Composable
 private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        Icon(icon, label, tint = JagooGreen, modifier = Modifier.size(18.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 2.dp).semantics(mergeDescendants = true) {}
+    ) {
+        Icon(icon, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Column {
             Text(label, fontFamily = PoppinsFontFamily, fontSize = 10.sp, color = JagooTextSecondary)

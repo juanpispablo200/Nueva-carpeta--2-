@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,7 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -86,14 +91,15 @@ fun RatingScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Star, "Calificar", tint = JagooGreen, modifier = Modifier.size(24.dp))
+            Icon(Icons.Default.Star, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 "¿Cómo estuvo tu pedido?",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen
+                color = JagooGreen,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
@@ -134,10 +140,15 @@ fun RatingScreen(
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooRed.copy(alpha = 0.1f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            liveRegion = LiveRegionMode.Assertive
+                            contentDescription = "Error: ${error!!}"
+                        }
                 ) {
                     Text(error!!, fontFamily = PoppinsFontFamily, fontSize = 13.sp,
-                        color = JagooRed, modifier = Modifier.padding(12.dp))
+                        color = Color(0xFFB71C1C), modifier = Modifier.padding(12.dp))
                 }
             }
 
@@ -158,7 +169,7 @@ fun RatingScreen(
 
             androidx.compose.material3.TextButton(
                 onClick = onDone,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text("Omitir por ahora", fontFamily = PoppinsFontFamily,
                     fontSize = 13.sp, color = JagooTextMuted)
@@ -186,11 +197,12 @@ private fun RatingCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, title, tint = JagooGreen, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(title, fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary)
+                        fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() })
                     Text(subtitle, fontFamily = PoppinsFontFamily,
                         fontSize = 12.sp, color = JagooTextMuted)
                 }
@@ -201,17 +213,21 @@ private fun RatingCard(
             // Estrellas
             Row {
                 (1..5).forEach { i ->
+                    val label = if (i == 1) "1 estrella" else "$i estrellas"
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(48.dp)
-                            .clickable(role = Role.Button) { onStarClick(i) }
-                            .semantics { selected = i <= stars }
+                            .clickable(role = Role.Button, onClickLabel = "Calificar con $label") { onStarClick(i) }
+                            .semantics {
+                                selected = i <= stars
+                                contentDescription = "$title: $label"
+                            }
                     ) {
                         Icon(
                             imageVector = if (i <= stars) Icons.Default.Star else Icons.Outlined.StarOutline,
-                            contentDescription = if (i == 1) "1 estrella" else "$i estrellas",
-                            tint = if (i <= stars) JagooYellow else Color.Gray.copy(alpha = 0.4f),
+                            contentDescription = null,
+                            tint = if (i <= stars) JagooYellow else JagooTextMuted,
                             modifier = Modifier.size(36.dp)
                         )
                     }
