@@ -62,7 +62,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import java.util.Locale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -299,8 +301,12 @@ fun CartScreen(
 
             Spacer(modifier = Modifier.height(JagooSpacing.md))
 
+            val haptic = LocalHapticFeedback.current
             Button(
-                onClick = onContinueClick,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onContinueClick()
+                },
                 enabled = cartItems.isNotEmpty(),
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(

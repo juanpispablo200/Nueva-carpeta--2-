@@ -105,12 +105,16 @@ class MainActivity : ComponentActivity() {
                         currentRoute.startsWith(it.substringBefore("{"))
                     }
 
+                val cartItems by cartViewModel.cartItems.collectAsState()
+                val cartItemCount = cartItems.sumOf { it.quantity }
+
                 Scaffold(
                     bottomBar = {
                         if (showBottomBar) {
                             JagooBottomBar(
-                                currentRoute = currentRoute,
-                                onNavigate   = { route ->
+                                currentRoute  = currentRoute,
+                                cartItemCount = cartItemCount,
+                                onNavigate    = { route ->
                                     navController.navigate(route) {
                                         popUpTo(navController.graph.startDestinationId) {
                                             saveState = true

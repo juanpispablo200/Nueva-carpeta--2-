@@ -1,5 +1,9 @@
 package com.jagoo.app.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -38,10 +42,61 @@ fun NavGraph(
     startDestination: String,
     modifier: Modifier = Modifier
 ) {
+    val tabRoutes = setOf(
+        Screen.Home.route,
+        Screen.Search.route,
+        Screen.Orders.route,
+        Screen.Cart.route,
+        Screen.Profile.route,
+        Screen.Login.route
+    )
+
     NavHost(
         navController    = navController,
         startDestination = startDestination,
-        modifier         = modifier
+        modifier         = modifier,
+        enterTransition = {
+            if (targetState.destination.route in tabRoutes && initialState.destination.route in tabRoutes) {
+                fadeIn(animationSpec = tween(200))
+            } else {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = tween(260)
+                ) + fadeIn(animationSpec = tween(200))
+            }
+        },
+        exitTransition = {
+            if (targetState.destination.route in tabRoutes && initialState.destination.route in tabRoutes) {
+                fadeOut(animationSpec = tween(160))
+            } else {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = tween(240),
+                    targetOffset = { it / 4 }
+                ) + fadeOut(animationSpec = tween(180))
+            }
+        },
+        popEnterTransition = {
+            if (targetState.destination.route in tabRoutes && initialState.destination.route in tabRoutes) {
+                fadeIn(animationSpec = tween(200))
+            } else {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = tween(260),
+                    initialOffset = { it / 4 }
+                ) + fadeIn(animationSpec = tween(200))
+            }
+        },
+        popExitTransition = {
+            if (targetState.destination.route in tabRoutes && initialState.destination.route in tabRoutes) {
+                fadeOut(animationSpec = tween(160))
+            } else {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = tween(260)
+                ) + fadeOut(animationSpec = tween(180))
+            }
+        }
     ) {
 
         // ── Auth ──────────────────────────────────────────────────────────

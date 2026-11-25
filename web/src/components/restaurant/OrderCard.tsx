@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { Clock, MapPin, ChevronDown, ChevronUp, CheckCircle, XCircle, Bike } from 'lucide-react'
 import type { Order } from '../../lib/types'
 import { NEXT_STATUS } from '../../lib/types'
@@ -23,13 +23,13 @@ function useElapsed(createdAt: string) {
 }
 
 const ADVANCE_LABEL: Partial<Record<Order['status'], string>> = {
-  pending:   'Aceptar pedido',
-  accepted:  'Iniciar preparación',
-  preparing: 'Marcar como listo',
-  on_the_way:'Marcar entregado',
+  pending:    'Aceptar pedido',
+  accepted:   'Iniciar preparación',
+  preparing:  'Marcar como listo',
+  on_the_way: 'Marcar entregado',
 }
 
-export default function OrderCard({ order, onAdvance, onCancel }: Props) {
+function OrderCard({ order, onAdvance, onCancel }: Props) {
   const [busy,     setBusy]     = useState(false)
   const [expanded, setExpanded] = useState(order.status === 'pending')
   const mins = useElapsed(order.created_at)
@@ -56,9 +56,9 @@ export default function OrderCard({ order, onAdvance, onCancel }: Props) {
     try { await onCancel(order.id) } catch (e) { setErr(friendly(e)) } finally { setBusy(false) }
   }
 
-  const time = new Date(order.created_at).toLocaleTimeString('es-EC', { hour:'2-digit', minute:'2-digit' })
+  const time = new Date(order.created_at).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
   const isUrgent = order.status === 'pending' && mins > 5
-  const done = ['delivered','cancelled'].includes(order.status)
+  const done = ['delivered', 'cancelled'].includes(order.status)
 
   return (
     <article className={`card overflow-hidden transition-shadow ${isUrgent ? 'ring-2 ring-amber-400' : ''}`}>
@@ -71,50 +71,50 @@ export default function OrderCard({ order, onAdvance, onCancel }: Props) {
       >
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-display text-sm font-bold text-[var(--c-ink)]">#{order.id.slice(-6).toUpperCase()}</p>
+            <p className="font-display text-sm font-bold text-[var(--color-ink)]">#{order.id.slice(-6).toUpperCase()}</p>
             <StatusBadge status={order.status} />
-            {isUrgent && <span className="text-xs font-semibold text-[var(--c-warning-ink)]">Esperando respuesta</span>}
+            {isUrgent && <span className="text-xs font-semibold text-[var(--color-warning-text)]">Esperando respuesta</span>}
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--c-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-ink-muted)]">
             <span className="inline-flex items-center gap-1"><Clock size={12}/>{time}</span>
-            <span className={`inline-flex items-center gap-1 font-semibold ${isUrgent ? 'text-[var(--c-warning-ink)]' : 'text-[var(--c-ink-muted)]'}`}><Clock size={12}/>{mins} min</span>
+            <span className={`inline-flex items-center gap-1 font-semibold ${isUrgent ? 'text-[var(--color-warning-text)]' : 'text-[var(--color-ink-muted)]'}`}><Clock size={12}/>{mins} min</span>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <p className="font-display text-base font-bold text-[var(--c-ink)]">${order.total.toFixed(2)}</p>
-          {expanded ? <ChevronUp size={15} className="text-[var(--c-ink-subtle)]"/> : <ChevronDown size={15} className="text-[var(--c-ink-subtle)]"/>}
+          <p className="font-display text-base font-bold text-[var(--color-ink)]">${order.total.toFixed(2)}</p>
+          {expanded ? <ChevronUp size={15} className="text-[var(--color-ink-sub)]"/> : <ChevronDown size={15} className="text-[var(--color-ink-sub)]"/>}
         </div>
       </button>
 
       {/* Dirección */}
       {order.delivery_address && (
-        <div className="flex items-start gap-2 px-4 pb-3 text-xs text-[var(--c-ink-muted)]">
-          <MapPin size={13} className="mt-0.5 shrink-0 text-[var(--c-ink-subtle)]"/>
+        <div className="flex items-start gap-2 px-4 pb-3 text-xs text-[var(--color-ink-muted)]">
+          <MapPin size={13} className="mt-0.5 shrink-0 text-[var(--color-ink-sub)]"/>
           <span>{order.delivery_address}</span>
         </div>
       )}
 
       {/* Detalles expandibles */}
       {expanded && (
-        <div className="mt-1 space-y-2 border-t border-[var(--c-border)] px-4 pt-3 pb-4 animate-fade-in">
+        <div className="mt-1 space-y-2 border-t border-[var(--color-border)] px-4 pt-3 pb-4 animate-in">
           {order.items && order.items.length > 0 ? order.items.map(item => (
             <div key={item.id} className="flex justify-between text-sm">
-              <span className="text-[var(--c-ink)]">
-              <span className="mr-1 font-bold text-[var(--c-brand-ink)]">{item.quantity}×</span>{item.dish_name}
+              <span className="text-[var(--color-ink)]">
+                <span className="mr-1 font-bold text-[var(--color-brand-700)]">{item.quantity}×</span>{item.dish_name}
                 {item.special_instructions && (
-                <span className="mt-1 block text-xs text-[var(--c-ink-muted)]">Nota: {item.special_instructions}</span>
+                  <span className="mt-1 block text-xs text-[var(--color-ink-muted)]">Nota: {item.special_instructions}</span>
                 )}
               </span>
-              <span className="ml-2 shrink-0 text-[var(--c-ink-muted)]">${(item.unit_price * item.quantity).toFixed(2)}</span>
+              <span className="ml-2 shrink-0 text-[var(--color-ink-muted)]">${(item.unit_price * item.quantity).toFixed(2)}</span>
             </div>
           )) : (
-            <p className="text-xs text-[var(--c-ink-subtle)]">Sin detalle de ítems</p>
+            <p className="text-xs text-[var(--color-ink-sub)]">Sin detalle de ítems</p>
           )}
 
-          <div className="flex justify-between border-t border-[var(--c-border)] pt-2 text-xs text-[var(--c-ink-muted)]">
+          <div className="flex justify-between border-t border-[var(--color-border)] pt-2 text-xs text-[var(--color-ink-muted)]">
             <span>Envío</span><span>${order.delivery_fee.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-sm font-bold text-[var(--c-ink)]">
+          <div className="flex justify-between text-sm font-bold text-[var(--color-ink)]">
             <span>Total</span><span>${order.total.toFixed(2)}</span>
           </div>
         </div>
@@ -131,7 +131,7 @@ export default function OrderCard({ order, onAdvance, onCancel }: Props) {
         <p className="px-4 pb-2 text-xs font-semibold text-amber-700">Incluye productos +18: el repartidor verificará la cédula.</p>
       )}
       {order.payment_method === 'cash' && order.change_due != null && (
-        <p className="px-4 pb-2 text-xs text-[var(--c-ink-muted)]">Efectivo: paga con ${(order.total + order.change_due).toFixed(2)} (cambio ${order.change_due.toFixed(2)})</p>
+        <p className="px-4 pb-2 text-xs text-[var(--color-ink-muted)]">Efectivo: paga con ${(order.total + order.change_due).toFixed(2)} (cambio ${order.change_due.toFixed(2)})</p>
       )}
       {err && <p role="alert" className="px-4 pb-2 text-xs font-semibold text-red-700">{err}</p>}
       {/* Acciones */}
@@ -152,7 +152,7 @@ export default function OrderCard({ order, onAdvance, onCancel }: Props) {
             disabled={busy}
             onClick={cancel}
             aria-label="Rechazar pedido"
-            className="btn-ghost px-3 py-2 text-xs text-[var(--c-danger-ink)] hover:bg-[var(--c-danger-bg)] disabled:opacity-50"
+            className="btn-ghost px-3 py-2 text-xs text-[var(--color-error-text)] hover:bg-[var(--color-error-bg)] disabled:opacity-50"
           >
             <XCircle size={13}/><span>Rechazar</span>
           </button>
@@ -161,3 +161,5 @@ export default function OrderCard({ order, onAdvance, onCancel }: Props) {
     </article>
   )
 }
+
+export default memo(OrderCard)

@@ -46,7 +46,7 @@ export default function ResumenPage() {
 
       const [paymentsRes, ratingsRes, driversRes, ordersRes] = await Promise.all([
         supabase.from('payment_proofs').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase.from('ratings').select('restaurant_stars'),
+        supabase.from('ratings').select('restaurant_stars').limit(500),
         supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'repartidor').eq('is_available', true),
         supabase.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', todayStart.toISOString()),
       ])
@@ -74,7 +74,13 @@ export default function ResumenPage() {
       </header>
 
       {/* Métricas rápidas */}
-      {quick && (
+      {!quick ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {Array(4).fill(0).map((_, i) => (
+            <div key={i} className="card p-4 h-20 skeleton" />
+          ))}
+        </div>
+      ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <QuickStatCard
             icon={<Clock size={18} className="text-amber-600" />}

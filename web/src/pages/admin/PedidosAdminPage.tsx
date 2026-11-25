@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ShoppingBag, Bike, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ShoppingBag, Bike, X, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Order, OrderStatus, Restaurant } from '../../lib/types'
 import type { Profile } from '../../lib/types'
@@ -49,13 +49,21 @@ export default function PedidosAdminPage() {
 
   const hasFilters = !!(status || restaurantId || courierId || dateFrom || dateTo || search)
 
-  // ── Cargar listas secundarias ──────────────────────────────────────────────
+  // ── Cargar listas secundarias en paralelo ──────────────────────────────────
   useEffect(() => {
-    supabase.from('restaurants').select('id,name').order('name')
-      .then(({ data }) => setRestaurants((data as Restaurant[]) ?? []))
-    supabase.from('profiles').select('id,full_name,role,is_active,phone').eq('role','repartidor').order('full_name')
-      .then(({ data }) => setCouriers((data as Profile[]) ?? []))
+    Promise.all([
+      supabase.from('restaurants').select('id,name').order('name'),
+      supabase.from('profiles').select('id,full_name,role,is_active,phone').eq('role', 'repartidor').order('full_name'),
+    ]).then(([restRes, courRes]) => {
+      setRestaurants((restRes.data as Restaurant[]) ?? [])
+      setCouriers((courRes.data as Profile[]) ?? [])
+    })
   }, [])
+
+  const courierById = useMemo(
+    () => new Map(couriers.map(c => [c.id, c])),
+    [couriers]
+  )
 
   // ── Cargar pedidos ─────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -85,7 +93,11 @@ export default function PedidosAdminPage() {
 
   return (
     <div className="animate-in">
-      <SectionHeader title={`Pedidos${total ? ` (${total})` : ''}`} />
+      <SectionHeader title={`Pedidos${total ? ` (${total})` : ''}`}>
+        <button onClick={() => load()} className="btn-ghost text-xs" title="Recargar pedidos">
+          <RefreshCw size={14} /> Actualizar
+        </button>
+      </SectionHeader>
 
       {/* ── Filtros ─────────────────────────────────────────────────────── */}
       <div className="card p-4 mb-4">
@@ -161,7 +173,7 @@ export default function PedidosAdminPage() {
               </thead>
               <tbody>
                 {orders.map(o => {
-                  const courier = couriers.find(c => c.id === o.courier_id)
+                  const courier = o.courier_id ? courierById.get(o.courier_id) : undefined
                   const canAssign = !['delivered','cancelled'].includes(o.status)
                   return (
                     <tr key={o.id} className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-bg)] transition-colors">

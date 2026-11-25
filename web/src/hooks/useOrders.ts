@@ -2,23 +2,23 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Order, OrderStatus } from '../lib/types'
 
+const MAX_RECENT_ORDERS = 150
+const REALTIME_DEBOUNCE_MS = 250
+
 /**
- * useOrders — carga los pedidos de un restaurante y los mantiene
- * actualizados en tiempo real via Supabase Realtime.
- * Reproduce sonido cuando llega un pedido nuevo.
- *
- * @param restaurantId  id del restaurante (ej: "r1")
+ * useOrders — carga los pedidos de un negocio (máx. 150 recientes) y los mantiene
+ * actualizados en tiempo real con debounce para evitar ráfagas bajo carga.
  */
 export function useOrders(restaurantId: string | null) {
   const [orders,  setOrders]  = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState<string | null>(null)
   const prevPendingCount = useRef(0)
+  const realtimeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // ── Carga inicial ───────────────────────────────────────────────────────────
-  const fetchOrders = useCallback(async () => {
+  const fetchOrders = useCallback(async (silent = false) => {
     if (!restaurantId) return
-    setLoading(true)
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const { data, error: err } = await supabase
@@ -29,12 +29,11 @@ export function useOrders(restaurantId: string | null) {
         `)
         .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
+        .limit(MAX_RECENT_ORDERS)
 
       if (err) throw err
       const newOrders = (data as Order[]) ?? []
       setOrders(newOrders)
-
-      // Inicializar contador de pending
       prevPendingCount.current = newOrders.filter(o => o.status === 'pending').length
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Error cargando pedidos')
@@ -43,7 +42,6 @@ export function useOrders(restaurantId: string | null) {
     }
   }, [restaurantId])
 
-  // ── Realtime — escuchar pedidos nuevos y cambios de status ─────────────────
   useEffect(() => {
     if (!restaurantId) return
     fetchOrders()
@@ -53,48 +51,45 @@ export function useOrders(restaurantId: string | null) {
       .on(
         'postgres_changes',
         {
-          event:  '*',           // INSERT, UPDATE, DELETE
+          event:  '*',
           schema: 'public',
           table:  'orders',
           filter: `restaurant_id=eq.${restaurantId}`,
         },
         (payload) => {
-          // Si es INSERT, reproducir sonido
           if (payload.eventType === 'INSERT') {
             const newOrder = payload.new as Order
             if (newOrder.status === 'pending') {
               try {
                 const audio = new Audio('/sounds/notification.wav')
                 audio.play().catch(() => {})
-              } catch (_) { /* Ignorar si el navegador bloquea autoplay */ }
+              } catch { /* Ignorar si el navegador bloquea autoplay */ }
             }
           }
-          // Recargar lista completa
-          fetchOrders()
+          if (realtimeTimer.current) clearTimeout(realtimeTimer.current)
+          realtimeTimer.current = setTimeout(() => fetchOrders(true), REALTIME_DEBOUNCE_MS)
         }
       )
       .subscribe()
 
     return () => {
+      if (realtimeTimer.current) clearTimeout(realtimeTimer.current)
       channel.unsubscribe()
       supabase.removeChannel(channel)
     }
   }, [restaurantId, fetchOrders])
 
-  // ── Cambiar el status de un pedido ─────────────────────────────────────────
-  async function updateStatus(orderId: string, newStatus: OrderStatus) {
+  const updateStatus = useCallback(async (orderId: string, newStatus: OrderStatus) => {
     const { error: err } = await supabase
       .from('orders')
       .update({ status: newStatus })
       .eq('id', orderId)
 
     if (err) throw err
-    // Actualizar localmente para feedback inmediato (sin esperar Realtime)
     setOrders(prev =>
       prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o)
     )
-  }
+  }, [])
 
   return { orders, loading, error, updateStatus, refetch: fetchOrders }
 }
-

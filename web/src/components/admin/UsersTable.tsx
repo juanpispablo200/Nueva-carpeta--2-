@@ -1,37 +1,60 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Search, Users } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Profile } from '../../lib/types'
 import { StatusBadge, Skeleton, EmptyState, Input, SectionHeader } from '../ui'
 import { useToast } from '../common/ToastContext'
 
-const PAGE = 10
+const PAGE = 15
+const DEBOUNCE_MS = 300
+
+type RoleFilter = 'todos' | Profile['role']
+
+const ROLE_FILTERS: { key: RoleFilter; label: string }[] = [
+  { key: 'todos',      label: 'Todos' },
+  { key: 'customer',   label: 'Clientes' },
+  { key: 'restaurant', label: 'Negocios' },
+  { key: 'repartidor', label: 'Repartidores' },
+  { key: 'admin',      label: 'Admin' },
+]
 
 export default function UsersTable() {
-  const [users,   setUsers]   = useState<Profile[]>([])
-  const [loading, setLoading] = useState(true)
-  const [search,  setSearch]  = useState('')
-  const [page,    setPage]    = useState(0)
-  const [saving,  setSaving]  = useState<string | null>(null)
+  const [users,       setUsers]       = useState<Profile[]>([])
+  const [total,       setTotal]       = useState(0)
+  const [loading,     setLoading]     = useState(true)
+  const [searchInput, setSearchInput] = useState('')
+  const [search,      setSearch]      = useState('')
+  const [roleFilter,  setRoleFilter]  = useState<RoleFilter>('todos')
+  const [page,        setPage]        = useState(0)
+  const [saving,      setSaving]      = useState<string | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const toast = useToast()
 
-  // Cargar perfiles directamente de la BD — cada fila tiene su propio full_name
-  function loadUsers() {
+  // Paginación y búsqueda en el servidor para responder rápido con miles de usuarios
+  const loadUsers = useCallback(async () => {
     setLoading(true)
-    supabase
+    let q = supabase
       .from('profiles')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        setUsers((data as Profile[]) ?? [])
-        setLoading(false)
-      })
-  }
+      .range(page * PAGE, (page + 1) * PAGE - 1)
 
-  useEffect(() => { loadUsers() }, [])
+    if (roleFilter !== 'todos') q = q.eq('role', roleFilter)
+    if (search.trim()) {
+      const term = search.trim()
+      q = q.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`)
+    }
+
+    const { data, count, error } = await q
+    if (error) toast?.error?.('No se pudieron cargar los usuarios')
+    setUsers((data as Profile[]) ?? [])
+    setTotal(count ?? 0)
+    setLoading(false)
+  }, [page, roleFilter, search, toast])
+
+  useEffect(() => { loadUsers() }, [loadUsers])
 
   async function changeRole(id: string, role: Profile['role']) {
-    // No permitir que un admin se quite el rol a sí mismo
     const { data: { user } } = await supabase.auth.getUser()
     if (user?.id === id && role !== 'admin') {
       toast?.error?.('No puedes cambiar tu propio rol de admin')
@@ -40,31 +63,35 @@ export default function UsersTable() {
     setSaving(id)
     const { error } = await supabase.from('profiles').update({ role }).eq('id', id)
     if (error) {
-      console.error('Error cambiando rol:', error.message)
+      toast?.error?.('Error cambiando rol: ' + error.message)
     } else {
       setUsers(p => p.map(u => u.id === id ? { ...u, role } : u))
+      toast?.success?.('Rol actualizado')
     }
     setSaving(null)
   }
 
-  const filtered = users.filter(u =>
-    u.full_name.toLowerCase().includes(search.toLowerCase()) ||
-    u.id.toLowerCase().includes(search.toLowerCase())
-  )
-  const pages = Math.ceil(filtered.length / PAGE)
-  const paged = filtered.slice(page * PAGE, page * PAGE + PAGE)
+  const pages = Math.ceil(total / PAGE)
 
   return (
     <div className="animate-in">
-      <SectionHeader title={`Usuarios${users.length ? ` (${users.length})` : ''}`}>
+      <SectionHeader title={`Usuarios${total ? ` (${total})` : ''}`}>
         <div className="flex items-center gap-2">
           <div className="relative w-full sm:w-64">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-sub)]" />
             <Input
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(0) }}
-              placeholder="Buscar por nombre…"
-              aria-label="Buscar usuarios por nombre"
+              value={searchInput}
+              onChange={e => {
+                const v = e.target.value
+                setSearchInput(v)
+                if (debounceRef.current) clearTimeout(debounceRef.current)
+                debounceRef.current = setTimeout(() => {
+                  setPage(0)
+                  setSearch(v)
+                }, DEBOUNCE_MS)
+              }}
+              placeholder="Buscar nombre o teléfono…"
+              aria-label="Buscar usuarios por nombre o teléfono"
               className="pl-8"
             />
           </div>
@@ -79,13 +106,30 @@ export default function UsersTable() {
         </div>
       </SectionHeader>
 
+      {/* Filtros por rol */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {ROLE_FILTERS.map(f => (
+          <button
+            key={f.key}
+            onClick={() => { setRoleFilter(f.key); setPage(0) }}
+            className={`px-3 py-1.5 rounded-[var(--radius-full)] text-xs font-semibold transition-colors ${
+              roleFilter === f.key
+                ? 'bg-[var(--color-brand-700)] text-white'
+                : 'bg-[var(--color-surface)] text-[var(--color-ink-muted)] border border-[var(--color-border)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       <div className="card overflow-hidden">
         {loading ? (
           <div className="p-5 space-y-3">
-            {Array(5).fill(0).map((_,i) => <Skeleton key={i} className="h-10 w-full" />)}
+            {Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
           </div>
-        ) : filtered.length === 0 ? (
-          <EmptyState icon={<Users size={20}/>} title="Sin usuarios" description="Nadie se ha registrado aún." />
+        ) : users.length === 0 ? (
+          <EmptyState icon={<Users size={20}/>} title="Sin usuarios" description="No hay usuarios que coincidan con la búsqueda." />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -93,23 +137,29 @@ export default function UsersTable() {
                 <thead>
                   <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg)]">
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide">Usuario</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide hidden md:table-cell">ID</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide hidden md:table-cell">Teléfono / ID</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide">Rol</th>
                     <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide">Cambiar rol</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {paged.map(u => (
+                  {users.map(u => (
                     <tr key={u.id} className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-bg)] transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[var(--color-brand-100)] text-[var(--color-brand-700)] flex items-center justify-center text-xs font-bold shrink-0">
                             {(u.full_name?.[0] ?? '?').toUpperCase()}
                           </div>
-                          <span className="font-medium text-[var(--color-ink)]">{u.full_name || '—'}</span>
+                          <div>
+                            <span className="font-medium text-[var(--color-ink)] block">{u.full_name || '—'}</span>
+                            {!u.is_active && <span className="text-[11px] font-semibold text-red-600">Desactivado</span>}
+                          </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[var(--color-ink-sub)] hidden md:table-cell">{u.id.slice(0,8)}…</td>
+                      <td className="px-4 py-3 text-xs text-[var(--color-ink-muted)] hidden md:table-cell">
+                        <span className="block">{u.phone || '—'}</span>
+                        <span className="font-mono text-[11px] text-[var(--color-ink-sub)]">{u.id.slice(0, 8)}…</span>
+                      </td>
                       <td className="px-4 py-3"><StatusBadge status={u.role} /></td>
                       <td className="px-4 py-3">
                         <select
@@ -136,7 +186,7 @@ export default function UsersTable() {
             {pages > 1 && (
               <div className="flex items-center justify-between px-5 py-3 border-t border-[var(--color-border)]">
                 <p className="text-xs text-[var(--color-ink-sub)]">
-                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, filtered.length)} de {filtered.length}
+                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, total)} de {total}
                 </p>
                 <div className="flex gap-1">
                   <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="btn-ghost py-1 px-2.5 text-xs disabled:opacity-40">← Anterior</button>

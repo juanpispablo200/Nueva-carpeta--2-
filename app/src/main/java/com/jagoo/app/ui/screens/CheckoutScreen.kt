@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +73,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -91,6 +95,7 @@ import java.util.Locale
  * Resume: dirección de entrega, método de pago, cupones, total.
  * El usuario confirma aquí y recién entonces se crea el pedido en BD.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CheckoutScreen(
     cartViewModel: CartViewModel,
@@ -365,6 +370,42 @@ fun CheckoutScreen(
                     )
 
                     if (paymentMethod == "cash") {
+                        val haptic = LocalHapticFeedback.current
+                        val exactStr = String.format(Locale.US, "%.2f", total)
+                        val quickOptions = buildList {
+                            add(exactStr to "Exacto ($${exactStr})")
+                            listOf(5, 10, 20, 50).forEach { bill ->
+                                if (bill.toDouble() >= total) add(bill.toString() to "$$bill")
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            quickOptions.forEach { (amount, label) ->
+                                val selectedChip = cashText == amount
+                                Box(
+                                    modifier = Modifier
+                                        .clip(PillShape)
+                                        .background(if (selectedChip) JagooGreen else JagooYellow.copy(alpha = 0.25f))
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            cashText = amount
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = if (selectedChip) Color.White else JagooGreen
+                                    )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
                             value = cashText,
@@ -683,9 +724,11 @@ fun CheckoutScreen(
                 ErrorCard(message = "El pedido mínimo de este negocio es $${String.format(Locale.US, "%.2f", minOrder)}. Agrega más productos.")
             }
 
+            val confirmHaptic = LocalHapticFeedback.current
             Button(
                 onClick = {
                     if (!canConfirm) return@Button
+                    confirmHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     cartViewModel.placeOrder(paymentMethod, if (paymentMethod == "cash") tendered else null, ageConfirmed)
                 },
                 shape = PillShape,
