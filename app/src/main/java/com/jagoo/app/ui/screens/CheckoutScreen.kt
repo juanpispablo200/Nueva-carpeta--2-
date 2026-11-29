@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -144,7 +145,14 @@ fun CheckoutScreen(
     // Método de pago: efectivo o transferencia
     var paymentMethod by rememberSaveable { mutableStateOf("cash") }
     var cashText by rememberSaveable { mutableStateOf("") }
-    var ageConfirmed by rememberSaveable { mutableStateOf(false) }
+    val ageStatus by cartViewModel.ageStatus.collectAsState()
+    // Si el usuario ya verificó que es adulto (+18) en su perfil, se confirma automáticamente
+    var ageConfirmed by rememberSaveable { mutableStateOf(ageStatus == com.jagoo.app.viewmodel.AgeStatus.ADULT) }
+    LaunchedEffect(ageStatus) {
+        if (ageStatus == com.jagoo.app.viewmodel.AgeStatus.ADULT) {
+            ageConfirmed = true
+        }
+    }
     var ageVerifiedInfo by rememberSaveable { mutableStateOf<String?>(null) }
     var ageScanLoading by remember { mutableStateOf(false) }
     var ageScanError by remember { mutableStateOf<String?>(null) }
@@ -527,14 +535,35 @@ fun CheckoutScreen(
 
                         Text(
                             text = if (ageConfirmed) {
-                                "Mayoría de edad confirmada automáticamente (" + (ageVerifiedInfo ?: "+18 años") + ")."
+                                "Mayoría de edad confirmada (" + (ageVerifiedInfo ?: "+18 años") + "). La foto de cédula es opcional."
                             } else {
-                                "Este pedido incluye productos +18. Toma o sube una foto nítida de tu cédula para validar tu fecha de nacimiento."
+                                "Este pedido incluye productos +18. Confirma que eres mayor de 18 años (o escanea tu cédula de forma opcional)."
                             },
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.sp,
                             color = if (ageConfirmed) JagooGreen else JagooTextMuted
                         )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { ageConfirmed = !ageConfirmed }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            androidx.compose.material3.Checkbox(
+                                checked = ageConfirmed,
+                                onCheckedChange = { ageConfirmed = it }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Confirmo que soy mayor de 18 años",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                color = JagooTextPrimary
+                            )
+                        }
 
                         if (ageScanLoading) {
                             Row(
@@ -860,7 +889,7 @@ fun CheckoutScreen(
 
             // ── Confirmar ─────────────────────────────────────────────────────
             (orderState as? OrderPlacement.Failed)?.let {
-                ErrorCard(message = it.error.message + if (BuildConfig.DEBUG && it.error.detail != null) "\n\n[debug] ${it.error.code}: ${it.error.detail}" else "")
+                ErrorCard(message = it.error.message)
             }
 
             if (belowMinimum) {
@@ -877,7 +906,10 @@ fun CheckoutScreen(
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                 enabled = canConfirm,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .heightIn(min = 52.dp)
             ) {
                 if (loading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)

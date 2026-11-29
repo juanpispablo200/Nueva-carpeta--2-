@@ -190,31 +190,30 @@ fun RestaurantCard(
                     }
                 }
 
-                // Badge de Abierto / Cerrado arriba a la izquierda
-                Box(
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .align(Alignment.TopStart)
-                        .clip(CircleShape)
-                        .background(if (restaurant.isOpen) Color(0xFF2E7D32) else Color(0xFFD32F2F))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = if (restaurant.isOpen) "Abierto" else "Cerrado",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = Color.White
-                    )
-                }
-
-                // Promo Badge si aplica
-                if (restaurant.isOffer && restaurant.offerText != null) {
+                // Solo mostrar estado si está cerrado (sin saturar la foto con badges innecesarios)
+                if (!restaurant.isOpen) {
+                    Box(
+                        modifier = Modifier
+                            .padding(10.dp)
+                            .align(Alignment.TopStart)
+                            .clip(CircleShape)
+                            .background(Color(0xFFD32F2F))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Cerrado",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color.White
+                        )
+                    }
+                } else if (restaurant.isOffer && restaurant.offerText != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .padding(bottom = 10.dp, end = 10.dp)
-                            .align(Alignment.BottomEnd)
+                            .padding(10.dp)
+                            .align(Alignment.TopStart)
                             .clip(CircleShape)
                             .background(JagooYellow)
                             .padding(horizontal = 9.dp, vertical = 4.dp)

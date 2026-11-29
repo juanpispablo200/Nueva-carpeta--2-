@@ -435,17 +435,14 @@ fun RestaurantDetailScreen(
                             dish = dish,
                             quantityInCart = qtyInCart,
                             onAddToCart = {
-                                if (dish.optionGroups.any { it.isRequired }) {
-                                    selectedDishForDetail = dish
-                                } else {
-                                    cartViewModel.addToCart(dish)
-                                }
+                                // Agregado directo en 1 toque, sin ventanas de recomendaciones
+                                cartViewModel.addToCart(dish)
                             },
                             onQuantityChange = { newQty ->
                                 cartViewModel.updateQuantity(dish.id, newQty)
                             },
                             onClickDish = {
-                                selectedDishForDetail = dish
+                                cartViewModel.addToCart(dish)
                             }
                         )
                     }
