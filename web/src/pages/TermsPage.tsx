@@ -70,7 +70,10 @@ export default function TermsPage() {
             <li><strong>Transferencia bancaria:</strong> debes transferir el monto indicado y subir el comprobante en la app. Tienes 30 minutos desde que haces el pedido: si no subes el comprobante a tiempo, el pedido se cancela automáticamente. El pedido se acepta cuando el pago es verificado. Un comprobante falso o alterado puede causar la cancelación del pedido y la suspensión de la cuenta.</li>
             <li><strong>Solo efectivo y transferencia:</strong> por ahora Jagoo no procesa pagos con tarjeta ni guarda datos de tarjetas.</li>
           </ul>
-          <p>[REVISAR] Impuestos aplicables (IVA) y comisiones, según la facturación real.</p>
+          <p>Los precios mostrados en la aplicación corresponden al valor final informado antes de confirmar el pedido, sin desglose adicional de impuestos en la plataforma.</p>
+          <p className="rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+            <strong>[REVISAR LEGALMENTE]</strong> Confirmar con asesoría legal/contable el régimen tributario y de facturación aplicable a Jagoo y a los comercios afiliados antes de publicar.
+          </p>
         </Section>
 
         <Section title="4 bis. Productos con restricciones (alcohol y medicamentos)">

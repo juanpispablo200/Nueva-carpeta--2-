@@ -260,23 +260,7 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
         users.forEach { db.insert("users", null, it) }
 
         seedCatalog(db)
-
-        // Seed Addresses
-        val addresses = listOf(
-            ContentValues().apply {
-                put("id", "addr_1")
-                put("label", "Casa")
-                put("full_address", "Av. República del Salvador, Quito")
-                put("is_primary", 1)
-            },
-            ContentValues().apply {
-                put("id", "addr_2")
-                put("label", "Trabajo")
-                put("full_address", "Av. Amazonas y Eloy Alfaro, Quito")
-                put("is_primary", 0)
-            }
-        )
-        addresses.forEach { db.insert("addresses", null, it) }
+        // No se siembran direcciones falsas de Quito; se detecta la ubicación real por GPS.
     }
 
     // --- MÉTODOS DE LECTURA Y ESCRITURA DE RESTAURANTES Y PLATOS ---

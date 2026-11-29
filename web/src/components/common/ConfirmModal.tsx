@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 
 interface Props {
-  title:       string
-  description: string
+  title:         string
+  description:   string
   confirmLabel?: string
   cancelLabel?:  string
-  danger?:     boolean
-  onConfirm:   () => void
-  onCancel:    () => void
+  danger?:       boolean
+  loading?:      boolean
+  onConfirm:     () => void
+  onCancel:      () => void
 }
 
 /**
@@ -19,6 +20,7 @@ export default function ConfirmModal({
   title, description,
   confirmLabel = 'Confirmar', cancelLabel = 'Cancelar',
   danger = false,
+  loading = false,
   onConfirm, onCancel,
 }: Props) {
   const confirmRef = useRef<HTMLButtonElement>(null)
@@ -72,13 +74,14 @@ export default function ConfirmModal({
         </div>
 
         <div className="flex gap-2 justify-end">
-          <button onClick={onCancel} className="btn-ghost text-sm">{cancelLabel}</button>
+          <button onClick={onCancel} disabled={loading} className="btn-ghost text-sm disabled:opacity-50">{cancelLabel}</button>
           <button
             ref={confirmRef}
             onClick={onConfirm}
-            className={danger ? 'btn-danger' : 'btn-primary'}
+            disabled={loading}
+            className={danger ? 'btn-danger disabled:opacity-60' : 'btn-primary disabled:opacity-60'}
           >
-            {confirmLabel}
+            {loading ? 'Procesando…' : confirmLabel}
           </button>
         </div>
       </div>

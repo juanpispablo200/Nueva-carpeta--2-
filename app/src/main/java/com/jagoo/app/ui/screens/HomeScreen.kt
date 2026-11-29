@@ -1,5 +1,9 @@
 package com.jagoo.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,17 +22,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,10 +61,12 @@ fun HomeScreen(
     productViewModel: ProductViewModel,
     cartViewModel: CartViewModel,
     onNavigateToRestaurant: (String) -> Unit,
-    onNavigateToCategory: (String) -> Unit
+    onNavigateToCategory: (String) -> Unit,
+    onNavigateToAddresses: () -> Unit = {}
 ) {
     val categories by productViewModel.categories.collectAsState()
     val restaurants by productViewModel.visibleRestaurants.collectAsState()
+    val favoriteIds by productViewModel.favoriteRestaurantIds.collectAsState()
     val selectedType by productViewModel.selectedType.collectAsState()
     val searchQuery by productViewModel.searchQuery.collectAsState()
     val selectedCategory by productViewModel.selectedCategory.collectAsState()
@@ -67,6 +79,45 @@ fun HomeScreen(
     val offerRestaurants = restaurants.filter { it.isOffer }
     val promotions by productViewModel.promotions.collectAsState()
 
+    // ── Actualización automática de ubicación GPS al abrir la app ─────────────
+    val context = LocalContext.current
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            detectGpsAddress(context) { addr ->
+                if (!addr.isNullOrBlank()) {
+                    productViewModel.updateCurrentGpsAddress(addr)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val hasFine = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            detectGpsAddress(context) { addr ->
+                if (!addr.isNullOrBlank()) {
+                    productViewModel.updateCurrentGpsAddress(addr)
+                }
+            }
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -78,7 +129,8 @@ fun HomeScreen(
             searchQuery = searchQuery,
             deliveryAddress = primaryAddress,
             placeholderText = "¿Qué se te antoja hoy?",
-            onSearchQueryChange = { productViewModel.updateSearchQuery(it) }
+            onSearchQueryChange = { productViewModel.updateSearchQuery(it) },
+            onAddressClick = onNavigateToAddresses
         )
 
         // Banner de modo sin conexión (si aún no hay error explícito arriba)
@@ -222,11 +274,17 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = JagooSpacing.md),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalOffer,
+                    contentDescription = null,
+                    tint = JagooGreen,
+                    modifier = Modifier.width(20.dp)
+                )
                 Text(
-                    text = "Ofertas del día 🏷️",
+                    text = "Ofertas del día",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -245,6 +303,8 @@ fun HomeScreen(
                 items(offerRestaurants) { restaurant ->
                     RestaurantCard(
                         restaurant = restaurant,
+                        isFavorite = favoriteIds.contains(restaurant.id),
+                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
                         onClick = { onNavigateToRestaurant(restaurant.id) },
                         modifier = Modifier.width(280.dp)
                     )
@@ -295,6 +355,8 @@ fun HomeScreen(
                 restaurants.forEach { restaurant ->
                     RestaurantCard(
                         restaurant = restaurant,
+                        isFavorite = favoriteIds.contains(restaurant.id),
+                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
                         onClick = { onNavigateToRestaurant(restaurant.id) }
                     )
                 }

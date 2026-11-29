@@ -87,7 +87,9 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     private val _promotions = MutableStateFlow<List<com.jagoo.app.data.remote.PromotionDto>>(emptyList())
     val promotions: StateFlow<List<com.jagoo.app.data.remote.PromotionDto>> = _promotions.asStateFlow()
 
-    private val _addresses = MutableStateFlow<List<AddressItem>>(localRepo.getAddresses())
+    private val _addresses = MutableStateFlow<List<AddressItem>>(
+        filterOutLegacySeedAddresses(localRepo.getAddresses())
+    )
     val addresses: StateFlow<List<AddressItem>> = _addresses.asStateFlow()
 
     // ── Al iniciar: carga datos desde Supabase, cae a caché local y re-sincroniza al reconectar
@@ -163,10 +165,20 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearError() { _loadError.value = null }
 
-    private fun loadAddressesFromSupabase() {
+    private fun filterOutLegacySeedAddresses(list: List<AddressItem>): List<AddressItem> =
+        list.filterNot {
+            (it.id == "addr_1" && it.fullAddress.contains("República del Salvador", ignoreCase = true)) ||
+                (it.id == "addr_2" && it.fullAddress.contains("Amazonas y Eloy Alfaro", ignoreCase = true))
+        }
+
+    fun loadAddressesFromSupabase() {
         viewModelScope.launch {
-            val result = supabaseRepo.getAddressesSuspend()
-            if (result.isNotEmpty()) _addresses.value = result
+            val result = filterOutLegacySeedAddresses(supabaseRepo.getAddressesSuspend())
+            if (result.isNotEmpty()) {
+                _addresses.value = result
+            } else {
+                _addresses.update { filterOutLegacySeedAddresses(it) }
+            }
         }
     }
 
@@ -184,6 +196,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                     SupabaseClient.client.postgrest
                         .rpc("list_active_promotions")
                         .decodeList<com.jagoo.app.data.remote.PromotionDto>()
+                        .shuffled()
                 }
             } catch (_: Exception) {
                 _promotions.value = emptyList()
@@ -238,13 +251,34 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     fun getRestaurantById(restaurantId: String): Restaurant? =
         _restaurants.value.find { it.id == restaurantId }
 
-    // ── Platos — carga desde Supabase con fallback a mock ────────────────────
-    fun getDishesForRestaurant(restaurantId: String): List<Dish> {
+    // ── Platos — carga reactiva desde Supabase con fallback a local ──────────
+    private val _dishesLoading = MutableStateFlow(false)
+    val dishesLoading: StateFlow<Boolean> = _dishesLoading.asStateFlow()
+
+    fun loadDishesForRestaurant(restaurantId: String) {
         viewModelScope.launch {
-            val result = supabaseRepo.getDishesSuspend(restaurantId)
-            _dishes.value = result
+            _dishesLoading.value = true
+            try {
+                val remote = supabaseRepo.getDishesSuspend(restaurantId)
+                val finalDishes = remote.ifEmpty { localRepo.getDishesForRestaurant(restaurantId) }
+                _dishes.update { current ->
+                    current.filterNot { it.restaurantId == restaurantId } + finalDishes
+                }
+            } catch (_: Exception) {
+                val local = localRepo.getDishesForRestaurant(restaurantId)
+                if (local.isNotEmpty()) {
+                    _dishes.update { current ->
+                        current.filterNot { it.restaurantId == restaurantId } + local
+                    }
+                }
+            } finally {
+                _dishesLoading.value = false
+            }
         }
-        // Retornar inmediatamente del mock mientras llega Supabase
+    }
+
+    fun getDishesForRestaurant(restaurantId: String): List<Dish> {
+        loadDishesForRestaurant(restaurantId)
         val cached = _dishes.value.filter { it.restaurantId == restaurantId }
         return cached.ifEmpty { localRepo.getDishesForRestaurant(restaurantId) }
     }
@@ -301,9 +335,45 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Actualiza o crea la dirección automática por GPS al abrir la app sin duplicar registros.
+     */
+    fun updateCurrentGpsAddress(fullAddress: String) {
+        val clean = fullAddress.trim()
+        if (clean.isBlank()) return
+        val existingGps = _addresses.value.find {
+            it.label.equals("Ubicación actual (GPS)", ignoreCase = true) ||
+                it.id == "addr_gps_current"
+        }
+        val targetId = existingGps?.id ?: "addr_gps_current"
+        // Evitar sobrescribir innecesariamente si ya es exactamente la misma dirección primaria
+        if (existingGps != null && existingGps.isPrimary && existingGps.fullAddress == clean) {
+            return
+        }
+        // Actualización optimista inmediata en UI para que el header refleje el GPS al instante
+        _addresses.update { current ->
+            val others = current.filterNot { it.id == targetId }.map { it.copy(isPrimary = false) }
+            listOf(
+                AddressItem(
+                    id = targetId,
+                    label = "Ubicación actual (GPS)",
+                    fullAddress = clean,
+                    isPrimary = true
+                )
+            ) + others
+        }
+        viewModelScope.launch {
+            try {
+                supabaseRepo.saveAddressSuspend(targetId, "Ubicación actual (GPS)", clean, true)
+                loadAddressesFromSupabase()
+            } catch (_: Exception) {
+                // Mantiene la actualización local optimista si no hay red
+            }
+        }
+    }
+
     fun getPrimaryAddress(): String =
-        _addresses.value.find { it.isPrimary }?.fullAddress
-            ?: "Av. República del Salvador, Quito"
+        filterOutLegacySeedAddresses(_addresses.value).find { it.isPrimary }?.fullAddress ?: ""
 
     // ── Filtrar restaurantes ───────────────────────────────────────────────────
     fun getFilteredRestaurants(): List<Restaurant> {

@@ -81,14 +81,29 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _state.value = AuthState.Loading
             try {
+                // Esperar a que Supabase cargue la sesión guardada en disco
                 withTimeout(5_000L) {
-                    auth.refreshCurrentSession()
+                    auth.awaitInitialization()
                 }
-                resolveRole()
-            } catch (e: TimeoutCancellationException) {
-                _state.value = AuthState.LoggedOut
-            } catch (e: Exception) {
-                _state.value = AuthState.LoggedOut
+                val session = auth.currentSessionOrNull()
+                if (session == null) {
+                    _state.value = AuthState.LoggedOut
+                    return@launch
+                }
+                try {
+                    withTimeout(5_000L) {
+                        auth.refreshCurrentSession()
+                    }
+                } catch (_: Exception) {
+                    // Si falla el refresh por red momentánea, continuamos con la sesión local
+                }
+                resolveRole(isResumeCheck = true)
+            } catch (_: Exception) {
+                if (auth.currentUserOrNull() != null) {
+                    _state.value = AuthState.Customer
+                } else {
+                    _state.value = AuthState.LoggedOut
+                }
             }
         }
     }
@@ -100,10 +115,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 withTimeout(5_000L) {
                     auth.refreshCurrentSession()
                 }
-                resolveRole()
             } catch (_: Exception) {
-                resolveRole()
+                // No cerrar sesión por microcortes al volver de otra app
             }
+            resolveRole(isResumeCheck = true)
         }
     }
 
@@ -220,7 +235,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun resolveRole() {
+    private suspend fun resolveRole(isResumeCheck: Boolean = false) {
         val userId = auth.currentUserOrNull()?.id ?: run {
             _state.value = AuthState.LoggedOut
             return
@@ -252,8 +267,14 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 else              -> AuthState.WrongRole(profile.role)
             }
         } catch (e: Exception) {
-            try { auth.signOut() } catch (_: Exception) {}
-            _state.value = AuthState.Error("Tu cuenta ha sido desactivada")
+            // Nunca cerrar sesión por errores transitorios de red/timeout al volver de otra app
+            if (isResumeCheck && auth.currentUserOrNull() != null) {
+                _state.value = AuthState.Customer
+            } else if (auth.currentUserOrNull() != null) {
+                _state.value = AuthState.Customer
+            } else {
+                _state.value = AuthState.Error(friendlyError(e))
+            }
         }
     }
 

@@ -37,8 +37,9 @@ fun JagooTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = JagooYellow.toArgb()
-            // Forzar íconos oscuros en la barra de estado (legibles sobre fondo amarillo)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            // Íconos oscuros sobre fondos claros (amarillo del header)
             WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = true
         }
     }

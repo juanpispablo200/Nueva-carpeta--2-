@@ -1,5 +1,6 @@
 package com.jagoo.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,12 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +50,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
 import com.jagoo.app.data.Restaurant
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
@@ -76,9 +87,10 @@ fun RestaurantCard(
     }
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, Color(0xFFECEEF2)),
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
@@ -86,20 +98,49 @@ fun RestaurantCard(
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Portada con logo, botón de favorito y badges
+            // Portada estilo PedidosYa con degradado inferior, logo y badges
             var coverState by remember(restaurant.coverUrl) {
                 mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
             }
+            val isCoverLoading = coverState is AsyncImagePainter.State.Loading || coverState is AsyncImagePainter.State.Empty
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp)
+                    .height(146.dp)
                     .background(JagooGreenLight)
             ) {
+                // Shimmer mientras carga la portada
+                if (isCoverLoading && restaurant.coverUrl.isNotBlank()) {
+                    val shimmerTransition = rememberInfiniteTransition(label = "cover_shimmer")
+                    val shimmerX by shimmerTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1200f,
+                        animationSpec = infiniteRepeatable(
+                            tween(1200, easing = LinearEasing),
+                            RepeatMode.Restart
+                        ),
+                        label = "shimmer_x"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFE8F5E9),
+                                        Color(0xFFC8E6C9),
+                                        Color(0xFFE8F5E9)
+                                    ),
+                                    start = Offset(shimmerX - 500f, 0f),
+                                    end   = Offset(shimmerX, 0f)
+                                )
+                            )
+                    )
+                }
                 if (coverState is AsyncImagePainter.State.Error || restaurant.coverUrl.isBlank()) {
                     Icon(
-                        imageVector = Icons.Default.Store,
+                        imageVector = Icons.Rounded.Storefront,
                         contentDescription = null,
                         tint = JagooTextMuted,
                         modifier = Modifier.size(36.dp)
@@ -116,7 +157,13 @@ fun RestaurantCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.15f))
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.08f),
+                                0.6f to Color.Transparent,
+                                1.0f to Color.Black.copy(alpha = 0.35f)
+                            )
+                        )
                 )
 
                 // Botón Corazón Favorito arriba a la derecha
@@ -163,14 +210,22 @@ fun RestaurantCard(
 
                 // Promo Badge si aplica
                 if (restaurant.isOffer && restaurant.offerText != null) {
-                    Box(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .padding(bottom = 10.dp, end = 10.dp)
                             .align(Alignment.BottomEnd)
                             .clip(CircleShape)
-                            .background(JagooYellowBadge)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .background(JagooYellow)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalOffer,
+                            contentDescription = null,
+                            tint = JagooGreen,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = restaurant.offerText,
                             fontFamily = PoppinsFontFamily,
@@ -255,7 +310,7 @@ fun RestaurantCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Star,
+                            imageVector = Icons.Rounded.Star,
                             contentDescription = "Rating",
                             tint = Color(0xFFF57F17),
                             modifier = Modifier.size(14.dp)
@@ -290,7 +345,7 @@ fun RestaurantCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.AccessTime,
+                            imageVector = Icons.Rounded.AccessTime,
                             contentDescription = "Tiempo",
                             tint = JagooGreen,
                             modifier = Modifier.size(14.dp)
@@ -307,10 +362,10 @@ fun RestaurantCard(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.LocalShipping,
+                            imageVector = Icons.Rounded.DeliveryDining,
                             contentDescription = "Envío",
                             tint = JagooGreen,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(

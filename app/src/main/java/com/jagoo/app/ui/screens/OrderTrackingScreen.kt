@@ -473,7 +473,7 @@ fun OrderTrackingScreen(
                             Text(
                                 text = "${order.items.size} platos · $${
                                     String.format(Locale.US, "%.2f", order.total).replace('.', ',')
-                                } · Efectivo",
+                                } · ${if (order.paymentMethod == "transfer") "Transferencia" else "Efectivo"}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
@@ -495,6 +495,32 @@ fun OrderTrackingScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                         }
+                    }
+                }
+
+                // ── Botón visible para calificar cuando el pedido ya fue entregado ──
+                if (order.statusStep == OrderStatusStep.DELIVERED) {
+                    Button(
+                        onClick = {
+                            onOrderDelivered(
+                                order.id,
+                                order.restaurantName,
+                                order.courier?.name
+                            )
+                        },
+                        shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Text(
+                            text = "Calificar pedido y repartidor",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = JagooGreen
+                        )
                     }
                 }
             }

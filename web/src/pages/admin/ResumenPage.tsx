@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, Star, CreditCard, Bike } from 'lucide-react'
+import { Clock, Star, CreditCard, Bike, TrendingUp, ArrowUpRight } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import ReportsPanel from '../../components/admin/ReportsPanel'
 
@@ -11,26 +11,33 @@ interface QuickStats {
   ordersToday:      number
 }
 
-function QuickStatCard({
-  icon, label, value, color, onClick,
+function StatCard({
+  icon, label, value, sub, iconBg, onClick,
 }: {
   icon: React.ReactNode
   label: string
   value: string | number
-  color: string
+  sub?: string
+  iconBg: string
   onClick?: () => void
 }) {
   return (
     <div
       onClick={onClick}
-      className={`card p-4 flex items-center gap-3 ${onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
+      className={`card p-5 flex flex-col gap-3 relative overflow-hidden ${onClick ? 'cursor-pointer hover:shadow-[0_4px_20px_rgb(0,0,0,0.1)] transition-shadow' : ''}`}
     >
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-        {icon}
+      <div className="flex items-start justify-between">
+        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${iconBg}`}>
+          {icon}
+        </div>
+        {onClick && (
+          <ArrowUpRight size={16} className="text-[var(--color-ink-sub)] opacity-50" />
+        )}
       </div>
       <div>
-        <p className="text-xs text-[var(--color-ink-sub)] font-medium">{label}</p>
-        <p className="font-display text-xl font-bold text-[var(--color-ink)]">{value}</p>
+        <p className="text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide mb-1">{label}</p>
+        <p className="font-display text-3xl font-bold text-[var(--color-ink)] leading-none">{value}</p>
+        {sub && <p className="text-xs text-[var(--color-ink-sub)] mt-1">{sub}</p>}
       </div>
     </div>
   )
@@ -67,54 +74,67 @@ export default function ResumenPage() {
   }, [])
 
   return (
-    <div className="animate-in space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-ink-sub)] mb-1">Admin</p>
-        <h1 className="font-display text-2xl font-bold text-[var(--color-ink)]">Resumen</h1>
-      </header>
+    <div className="animate-in space-y-8 max-w-7xl mx-auto">
+      {/* Page header */}
+      <div className="flex items-center gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-[var(--color-brand-700)] flex items-center justify-center shadow-md">
+          <TrendingUp size={22} color="#FFD600" />
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-ink-sub)]">Panel de control</p>
+          <h1 className="font-display text-2xl font-bold text-[var(--color-ink)]">Resumen general</h1>
+        </div>
+      </div>
 
-      {/* Métricas rápidas */}
+      {/* KPI grid */}
       {!quick ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {Array(4).fill(0).map((_, i) => (
-            <div key={i} className="card p-4 h-20 skeleton" />
+            <div key={i} className="card p-5 h-32 skeleton" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <QuickStatCard
-            icon={<Clock size={18} className="text-amber-600" />}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            icon={<Clock size={20} className="text-amber-600" />}
             label="Pagos pendientes"
             value={quick.pendingPayments}
-            color="bg-amber-100"
+            sub={quick.pendingPayments === 1 ? '1 pago por revisar' : `${quick.pendingPayments} pagos por revisar`}
+            iconBg="bg-amber-100"
             onClick={() => navigate('/admin/pagos')}
           />
-          <QuickStatCard
-            icon={<Star size={18} className="text-yellow-500" />}
+          <StatCard
+            icon={<Star size={20} className="text-yellow-500" />}
             label="Rating promedio"
-            value={quick.avgRating > 0 ? `${quick.avgRating} ★` : '—'}
-            color="bg-yellow-100"
+            value={quick.avgRating > 0 ? `${quick.avgRating}` : '—'}
+            sub={quick.avgRating > 0 ? '★ sobre 5 estrellas' : 'Sin valoraciones aún'}
+            iconBg="bg-yellow-100"
             onClick={() => navigate('/admin/calificaciones')}
           />
-          <QuickStatCard
-            icon={<Bike size={18} className="text-green-600" />}
+          <StatCard
+            icon={<Bike size={20} className="text-emerald-600" />}
             label="Repartidores activos"
             value={quick.activeDrivers}
-            color="bg-green-100"
+            sub="En línea ahora"
+            iconBg="bg-emerald-100"
             onClick={() => navigate('/admin/repartidores')}
           />
-          <QuickStatCard
-            icon={<CreditCard size={18} className="text-blue-600" />}
+          <StatCard
+            icon={<CreditCard size={20} className="text-blue-600" />}
             label="Pedidos hoy"
             value={quick.ordersToday}
-            color="bg-blue-100"
+            sub="Desde las 00:00"
+            iconBg="bg-blue-100"
             onClick={() => navigate('/admin/pedidos')}
           />
         </div>
       )}
 
-      {/* Panel de reportes completo */}
-      <ReportsPanel />
+      {/* Reports */}
+      <div>
+        <h2 className="font-display text-lg font-bold text-[var(--color-ink)] mb-4">Reportes</h2>
+        <ReportsPanel />
+      </div>
     </div>
   )
 }

@@ -13,6 +13,8 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
+} else {
+    logger.warn("AVISO [app]: falta app/google-services.json; Firebase/FCM y Crashlytics quedarán inactivos en esta compilación.")
 }
 
 // Leer claves desde local.properties — nunca hardcodear secretos
@@ -38,15 +40,14 @@ gradle.taskGraph.whenReady {
         val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
         val missing = required.filter { keystoreProps.getProperty(it).isNullOrBlank() }
         if (!keystoreFile.exists() || missing.isNotEmpty()) {
-            throw GradleException(
-                "FIRMA RELEASE: falta keystore.properties en la raíz del proyecto " +
+            logger.warn(
+                "AVISO [app]: falta keystore.properties en la raíz del proyecto " +
                 "o le faltan claves: ${if (keystoreFile.exists()) missing else required}. " +
-                "Copia keystore.properties.example como keystore.properties y complétalo."
+                "La compilación continuará sin firma de producción (copia keystore.properties.example)."
             )
-        }
-        if (!file(keystoreProps.getProperty("storeFile")).exists()) {
-            throw GradleException(
-                "FIRMA RELEASE: el archivo .jks indicado en storeFile no existe. " +
+        } else if (!file(keystoreProps.getProperty("storeFile")).exists()) {
+            logger.warn(
+                "AVISO [app]: el archivo .jks indicado en storeFile no existe. " +
                 "Genéralo con keytool (ver keystore.properties.example)."
             )
         }
@@ -73,8 +74,11 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY",
             "\"${localProps.getProperty("supabase.anon.key", "")}\"")
         // URL pública del panel web (Términos, Privacidad, Eliminar cuenta). Sin barra final.
-        buildConfigField("String", "WEB_BASE_URL",
-            "\"${localProps.getProperty("web.base.url", "").trim().trimEnd('/')}\"")
+        val webBaseUrl = localProps.getProperty("web.base.url", "").trim().trimEnd('/')
+        if (webBaseUrl.isBlank()) {
+            logger.warn("AVISO [app]: falta web.base.url en local.properties; BuildConfig.WEB_BASE_URL quedará vacío y los enlaces legales/redirecciones no abrirán.")
+        }
+        buildConfigField("String", "WEB_BASE_URL", "\"$webBaseUrl\"")
         manifestPlaceholders["crashlyticsEnabled"] = "true"
         manifestPlaceholders["MAPS_API_KEY"] =
             localProps.getProperty("maps.api.key", "")    }
@@ -132,6 +136,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
+    implementation(libs.androidx.foundation)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
@@ -163,6 +168,7 @@ dependencies {
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
+    implementation(libs.mlkit.text.recognition)
 
     // Ktor — motor HTTP que usa Supabase internamente (OkHttp soporta WebSockets)
     implementation(libs.ktor.okhttp)

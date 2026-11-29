@@ -74,6 +74,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 import com.jagoo.app.viewmodel.ProductViewModel
 
 @Composable
@@ -181,6 +185,12 @@ fun ProfileScreen(
     var saving       by remember { mutableStateOf(false) }
     var saveMsg      by remember { mutableStateOf<String?>(null) }
 
+    val context = LocalContext.current
+    val allRestaurants by productViewModel.restaurants.collectAsState()
+    var showFavoritesDialog by remember { mutableStateOf(false) }
+    var showPaymentDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+
     // Cargar perfil real desde Supabase al entrar
     LaunchedEffect(Unit) {
         authViewModel.loadProfile { name, phone ->
@@ -189,12 +199,103 @@ fun ProfileScreen(
         }
     }
 
+    if (showFavoritesDialog) {
+        val favList = allRestaurants.filter { it.id in favIds }
+        AlertDialog(
+            onDismissRequest = { showFavoritesDialog = false },
+            title = { Text("Negocios Favoritos", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
+            text = {
+                if (favList.isEmpty()) {
+                    Text(
+                        "Aún no tienes negocios favoritos. Toca el corazón en cualquier restaurante, tienda, farmacia o licorería para guardarlo aquí.",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 13.sp,
+                        color = JagooTextSecondary
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        favList.forEach { r ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    r.name,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = JagooTextPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { productViewModel.toggleFavorite(r.id) }) {
+                                    Text("Quitar", color = JagooRed, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFavoritesDialog = false }) {
+                    Text("Cerrar", color = JagooGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showPaymentDialog) {
+        AlertDialog(
+            onDismissRequest = { showPaymentDialog = false },
+            title = { Text("Métodos de Pago", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "• Efectivo al recibir: indica con qué billete pagas y el repartidor lleva tu cambio.",
+                        fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextPrimary
+                    )
+                    Text(
+                        "• Transferencia bancaria: subes tu comprobante al confirmar el pedido y lo validamos en minutos.",
+                        fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextPrimary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPaymentDialog = false }) {
+                    Text("Entendido", color = JagooGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            title = { Text("Centro de Ayuda Jagoo", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("• ¿Cómo cambio mi dirección? Toca tu dirección en la parte superior o entra a Mis Direcciones y pulsa GPS.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
+                    Text("• ¿Dónde veo mis pedidos? En la pestaña Pedidos o en Historial de Pedidos.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
+                    Text("• Productos +18 (Licorería): requieren mayoría de edad y validación de cédula al entregar.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelpDialog = false }) {
+                    Text("Cerrar", color = JagooGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        JagooHeader()
+        JagooHeader(
+            deliveryAddress = primaryAddr,
+            onAddressClick = onNavigateToAddresses
+        )
 
         Column(
             modifier = Modifier
@@ -348,25 +449,30 @@ fun ProfileScreen(
                         icon     = Icons.Default.Favorite,
                         title    = "Negocios Favoritos",
                         subtitle = "${favIds.size} guardados",
-                        onClick  = {}
+                        onClick  = { showFavoritesDialog = true }
                     )
                     ProfileMenuItem(
                         icon     = Icons.Default.CreditCard,
                         title    = "Métodos de Pago",
                         subtitle = "Efectivo / Transferencia",
-                        onClick  = {}
+                        onClick  = { showPaymentDialog = true }
                     )
                     ProfileMenuItem(
                         icon     = Icons.Default.Notifications,
                         title    = "Notificaciones",
                         subtitle = "Promociones y estado del pedido",
-                        onClick  = {}
+                        onClick  = {
+                            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            }
+                            runCatching { context.startActivity(intent) }
+                        }
                     )
                     ProfileMenuItem(
                         icon     = Icons.AutoMirrored.Filled.HelpOutline,
                         title    = "Centro de Ayuda",
                         subtitle = "Preguntas frecuentes y soporte",
-                        onClick  = {}
+                        onClick  = { showHelpDialog = true }
                     )
                 }
             }

@@ -953,6 +953,13 @@ GRANT EXECUTE ON FUNCTION verify_payment_proof(uuid, boolean, text) TO authentic
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 5. Configuración de cuenta bancaria en settings
 -- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS settings (
+  key         text PRIMARY KEY,
+  value       text NOT NULL DEFAULT '',
+  description text,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+
 INSERT INTO settings (key, value, description)
 VALUES
   ('bank_name', 'Banco Pichincha', 'Nombre del banco para transferencias')

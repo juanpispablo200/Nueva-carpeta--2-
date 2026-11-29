@@ -41,13 +41,18 @@ export default function Sidebar({ role, onNavigate }: Props) {
   }, [role])
 
   return (
-    <aside className="w-[var(--sidebar-w)] h-full bg-[var(--color-surface)] border-r border-[var(--color-border)] flex flex-col">
+    <aside className="w-[var(--sidebar-w)] h-full bg-[var(--color-sidebar-bg)] text-white flex flex-col border-r border-white/10">
       {/* Logo */}
-      <div className="h-[var(--header-h)] px-5 flex items-center border-b border-[var(--color-border)]">
-        <div className="w-9 h-9 rounded-full bg-[var(--color-brand-700)] flex items-center justify-center">
-          <span className="font-display font-bold text-white text-sm">J</span>
+      <div className="h-[var(--header-h)] px-5 flex items-center border-b border-white/10">
+        <div className="w-9 h-9 rounded-xl bg-[var(--color-sidebar-active)] flex items-center justify-center shadow-sm">
+          <span className="font-display font-extrabold text-[var(--color-sidebar-active-ink)] text-sm">J</span>
         </div>
-        <span className="ml-3 font-display font-bold text-[var(--color-ink)] text-lg">Jagoo</span>
+        <div className="ml-3">
+          <span className="font-display font-bold text-white text-lg leading-none block">Jagoo</span>
+          <span className="text-[10px] uppercase tracking-wider text-emerald-200/70 font-semibold">
+            {role === 'admin' ? 'Admin' : role === 'restaurant' ? 'Comercio' : 'Operación'}
+          </span>
+        </div>
       </div>
 
       {/* Nav items */}
@@ -58,28 +63,39 @@ export default function Sidebar({ role, onNavigate }: Props) {
             to={path}
             onClick={onNavigate}
             className={({ isActive }) => `
-              flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] transition-all
+              relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all
+              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD600]
               ${isActive
-                ? 'bg-[var(--color-brand-700)] text-white font-semibold'
-                : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-ink)]'
+                ? 'bg-white/[0.09] text-white font-semibold'
+                : 'text-emerald-100/75 hover:bg-[var(--color-sidebar-hover)] hover:text-white font-medium'
               }
             `}
           >
-            <Icon size={18} />
-            <span className="text-sm flex-1">{label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span
+                    aria-hidden
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#FFD600]"
+                  />
+                )}
+                <Icon size={17} className={isActive ? 'text-[#FFD600]' : ''} />
+                <span className="text-sm flex-1">{label}</span>
 
-            {/* Badge de pagos pendientes */}
-            {key === 'pagos' && pendingPayments > 0 && (
-              <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">
-                {pendingPayments > 99 ? '99+' : pendingPayments}
-              </span>
+                {/* Badge de pagos pendientes */}
+                {key === 'pagos' && pendingPayments > 0 && (
+                  <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">
+                    {pendingPayments > 99 ? '99+' : pendingPayments}
+                  </span>
+                )}
+              </>
             )}
           </NavLink>
         ))}
       </nav>
 
       {/* Footer */}
-      <div className="px-5 py-3 border-t border-[var(--color-border)] text-xs text-[var(--color-ink-sub)]">
+      <div className="px-5 py-3.5 border-t border-white/10 text-xs text-emerald-200/60">
         Panel {role === 'admin' ? 'Administrador' : role === 'restaurant' ? 'Restaurante' : 'Jagoo'}
       </div>
     </aside>

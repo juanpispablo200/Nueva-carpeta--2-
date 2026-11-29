@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Pencil, Trash2, Package, Upload, X, ImageIcon, Search } from 'lucide-react'
+import { Plus, Pencil, Trash2, Package, Upload, X, ImageIcon, Search, FileSpreadsheet, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { uploadPublicImage } from '../../lib/storage'
-import type { Dish } from '../../lib/types'
+import { buildSampleCsv, parseProductsCsv, type ParsedCsvProduct } from '../../lib/csvProducts'
+import type { BusinessType, Dish } from '../../lib/types'
 import { Skeleton, EmptyState, Input, SectionHeader } from '../ui'
 
 interface Props { restaurantId: string }
@@ -22,14 +23,25 @@ export default function MenuEditor({ restaurantId }: Props) {
   const [imageFile,    setImageFile]    = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [uploading,    setUploading]    = useState(false)
-  // Medicamentos (farmacia): solo venta libre. El tipo del negocio decide si se muestra el aviso.
-  const [isPharmacy,    setIsPharmacy]    = useState(false)
+  // Tipo de negocio: decide avisos OTC (farmacia) o +18 (licorería) y plantilla CSV.
+  const [businessType,  setBusinessType]  = useState<BusinessType | null>(null)
+  const isPharmacy = businessType === 'farmacia'
+  const isLiquor   = businessType === 'licoreria'
   const [otcConfirmed,  setOtcConfirmed]  = useState(false)
   const [search,        setSearch]        = useState('')
   const [sectionFilter, setSectionFilter] = useState('todas')
+
+  // Carga masiva CSV
+  const [csvOpen,       setCsvOpen]       = useState(false)
+  const [csvRows,       setCsvRows]       = useState<ParsedCsvProduct[]>([])
+  const [csvErrors,     setCsvErrors]     = useState<string[]>([])
+  const [csvOtcOk,      setCsvOtcOk]      = useState(false)
+  const [importingCsv,  setImportingCsv]  = useState(false)
+  const csvInputRef = useRef<HTMLInputElement>(null)
+
   useEffect(() => {
     supabase.from('restaurants').select('business_type').eq('id', restaurantId).maybeSingle()
-      .then(({ data }) => setIsPharmacy(data?.business_type === 'farmacia'))
+      .then(({ data }) => setBusinessType((data?.business_type as BusinessType) ?? null))
   }, [restaurantId])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -137,18 +149,202 @@ export default function MenuEditor({ restaurantId }: Props) {
     }
   }
 
+  function openCsvImport() {
+    setEditing(null)
+    setCsvRows([])
+    setCsvErrors([])
+    setCsvOtcOk(false)
+    setCsvOpen(true)
+  }
+
+  function downloadTemplate() {
+    const csv = buildSampleCsv(businessType)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `plantilla_${businessType ?? 'productos'}_jagoo.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const parsed = parseProductsCsv(String(reader.result ?? ''))
+      setCsvRows(parsed.rows)
+      setCsvErrors(parsed.errors)
+    }
+    reader.readAsText(file, 'utf-8')
+    e.target.value = ''
+  }
+
+  async function importCsvRows() {
+    if (csvRows.length === 0) return
+    if (isPharmacy && !csvOtcOk) {
+      setMsg({ type: 'err', text: 'Confirma que todos los productos del CSV son de venta libre (sin receta).' })
+      return
+    }
+    setImportingCsv(true)
+    setMsg(null)
+    try {
+      const baseTs = Date.now()
+      const records = csvRows.map((r, idx) => ({
+        id: `d_${baseTs}_${idx}`,
+        restaurant_id: restaurantId,
+        restaurant_name: '',
+        section_name: r.section_name,
+        name: r.name,
+        description: r.description,
+        price: r.price,
+        image_url: r.image_url,
+        is_available: r.is_available,
+        is_popular: false,
+        is_offer: false,
+        offer_badge: null,
+        requires_prescription: false,
+      }))
+
+      const inserted: Dish[] = []
+      for (let i = 0; i < records.length; i += 100) {
+        const chunk = records.slice(i, i + 100)
+        const { data, error } = await supabase.from('dishes').insert(chunk).select()
+        if (error) throw error
+        if (data) inserted.push(...(data as Dish[]))
+      }
+
+      setDishes(prev => [...prev, ...inserted])
+      setCsvOpen(false)
+      setCsvRows([])
+      setCsvErrors([])
+      setMsg({ type: 'ok', text: `Se importaron ${inserted.length} productos correctamente.` })
+      setTimeout(() => setMsg(null), 4000)
+    } catch (err: any) {
+      setMsg({ type: 'err', text: err.message ?? 'Error al importar el archivo CSV.' })
+    } finally {
+      setImportingCsv(false)
+    }
+  }
+
   return (
     <div>
-      <SectionHeader title="Menú">
-        <button className="btn-primary" onClick={openNew}>
-          <Plus size={15} /> Nuevo plato
-        </button>
+      <SectionHeader title="Catálogo / Menú">
+        <div className="flex items-center gap-2">
+          <button className="btn-ghost" onClick={openCsvImport}>
+            <FileSpreadsheet size={15} /> Importar CSV
+          </button>
+          <button className="btn-primary" onClick={openNew}>
+            <Plus size={15} /> Nuevo producto
+          </button>
+        </div>
       </SectionHeader>
 
       {msg && (
         <div className={`mb-4 px-4 py-2.5 rounded-[var(--radius-md)] text-sm font-medium animate-in
           ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
           {msg.text}
+        </div>
+      )}
+
+      {/* Panel de carga masiva CSV */}
+      {csvOpen && (
+        <div className="card p-5 mb-6 animate-in">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <p className="font-display font-bold text-[var(--color-ink)]">Carga masiva de productos (CSV / Excel)</p>
+              <p className="text-xs text-[var(--color-ink-sub)]">
+                Sube un archivo .csv exportado desde Excel con columnas: nombre, seccion, precio, descripcion, imagen_url, disponible.
+              </p>
+            </div>
+            <button type="button" onClick={() => setCsvOpen(false)} className="btn-ghost p-1">
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleCsvFile}
+              className="hidden"
+            />
+            <button type="button" onClick={() => csvInputRef.current?.click()} className="btn-primary">
+              <Upload size={14} /> Seleccionar archivo CSV
+            </button>
+            <button type="button" onClick={downloadTemplate} className="btn-ghost">
+              <Download size={14} /> Descargar plantilla
+            </button>
+          </div>
+
+          {isLiquor && (
+            <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              Política +18: todos los productos de licorería se marcan automáticamente para mayores de edad y el repartidor validará la cédula al entregar.
+            </div>
+          )}
+
+          {isPharmacy && (
+            <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-semibold">Solo productos de venta libre (sin receta médica)</p>
+              <label className="mt-1.5 flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={csvOtcOk} onChange={e => setCsvOtcOk(e.target.checked)} className="w-4 h-4" />
+                Confirmo que todos los productos del CSV son de venta libre y no requieren receta.
+              </label>
+            </div>
+          )}
+
+          {csvErrors.length > 0 && (
+            <div className="mb-3 rounded-md bg-red-50 p-3 text-xs text-red-700 space-y-1">
+              <p className="font-semibold">Observaciones ({csvErrors.length}):</p>
+              {csvErrors.slice(0, 5).map((e, idx) => <p key={idx}>• {e}</p>)}
+              {csvErrors.length > 5 && <p>… y {csvErrors.length - 5} más.</p>}
+            </div>
+          )}
+
+          {csvRows.length > 0 && (
+            <>
+              <p className="text-xs font-semibold text-[var(--color-ink)] mb-2">
+                Vista previa ({csvRows.length} productos listos para importar):
+              </p>
+              <div className="overflow-x-auto border border-[var(--color-border)] rounded-[var(--radius-md)] mb-4">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[var(--color-bg)] text-[var(--color-ink-sub)]">
+                    <tr>
+                      <th className="px-3 py-2">Nombre</th>
+                      <th className="px-3 py-2">Sección</th>
+                      <th className="px-3 py-2">Precio</th>
+                      <th className="px-3 py-2">Disponible</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-border)]">
+                    {csvRows.slice(0, 8).map((r, i) => (
+                      <tr key={i}>
+                        <td className="px-3 py-1.5 font-medium text-[var(--color-ink)]">{r.name}</td>
+                        <td className="px-3 py-1.5 text-[var(--color-ink-sub)]">{r.section_name}</td>
+                        <td className="px-3 py-1.5 font-semibold text-[var(--color-brand-700)]">${r.price.toFixed(2)}</td>
+                        <td className="px-3 py-1.5">{r.is_available ? 'Sí' : 'No'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={importingCsv}
+                  onClick={importCsvRows}
+                  className="btn-primary disabled:opacity-50"
+                >
+                  {importingCsv ? 'Importando…' : `Importar ${csvRows.length} productos`}
+                </button>
+                <button type="button" onClick={() => setCsvOpen(false)} className="btn-ghost">
+                  Cancelar
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

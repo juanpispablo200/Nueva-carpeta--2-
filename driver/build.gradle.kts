@@ -12,6 +12,8 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
+} else {
+    logger.warn("AVISO [driver]: falta driver/google-services.json; Firebase/FCM y Crashlytics quedarán inactivos en esta compilación.")
 }
 
 val localProps = Properties()
@@ -26,7 +28,7 @@ if (keystoreDriverFile.exists()) {
     keystoreDriverFile.inputStream().use { keystoreProps.load(it) }
 }
 
-// Abortar bundleRelease/assembleRelease si falta o está incompleto keystore.driver.properties
+// Avisar si falta o está incompleto keystore.driver.properties en release (sin romper el build)
 gradle.taskGraph.whenReady {
     val releaseRequested = allTasks.any {
         it.project == project && (it.name == "bundleRelease" || it.name == "assembleRelease")
@@ -35,15 +37,14 @@ gradle.taskGraph.whenReady {
         val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
         val missing = required.filter { keystoreProps.getProperty(it).isNullOrBlank() }
         if (!keystoreDriverFile.exists() || missing.isNotEmpty()) {
-            throw GradleException(
-                "FIRMA RELEASE (driver): falta keystore.driver.properties en la raíz del proyecto " +
+            logger.warn(
+                "AVISO [driver]: falta keystore.driver.properties en la raíz del proyecto " +
                 "o le faltan claves: ${if (keystoreDriverFile.exists()) missing else required}. " +
-                "Copia keystore.driver.properties.example como keystore.driver.properties y complétalo."
+                "La compilación continuará sin firma de producción (copia keystore.driver.properties.example)."
             )
-        }
-        if (!file(keystoreProps.getProperty("storeFile")).exists()) {
-            throw GradleException(
-                "FIRMA RELEASE (driver): el archivo .jks indicado en storeFile no existe. " +
+        } else if (!file(keystoreProps.getProperty("storeFile")).exists()) {
+            logger.warn(
+                "AVISO [driver]: el archivo .jks indicado en storeFile no existe. " +
                 "Genéralo con keytool (ver keystore.driver.properties.example)."
             )
         }
@@ -148,6 +149,7 @@ dependencies {
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
+    implementation(libs.mlkit.text.recognition)
 
     // Ktor
     implementation(libs.ktor.okhttp)

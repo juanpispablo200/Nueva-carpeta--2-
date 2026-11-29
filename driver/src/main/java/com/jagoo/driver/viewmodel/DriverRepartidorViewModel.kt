@@ -70,6 +70,9 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     private val _earnings = MutableStateFlow<DriverEarningsDto?>(null)
     val earnings: StateFlow<DriverEarningsDto?> = _earnings.asStateFlow()
 
+    private val _pendingOpenOrderId = MutableStateFlow<String?>(null)
+    val pendingOpenOrderId: StateFlow<String?> = _pendingOpenOrderId.asStateFlow()
+
     init {
         cargarEstadoInicial()
         cargarPedidos()
@@ -132,54 +135,68 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
+    fun openOrderFromNotification(orderId: String) {
+        _pendingOpenOrderId.value = orderId
+        cargarPedidos()
+    }
+
+    fun consumePendingOrderId() {
+        _pendingOpenOrderId.value = null
+    }
+
     fun cargarPedidos() {
         viewModelScope.launch {
-            _loading.value = true
-            val userId = auth.currentUserOrNull()?.id
-            try {
-                // 1. Pedidos libres: la RLS ya no deja leer la tabla orders para ellos.
-                //    list_available_orders devuelve solo datos mínimos (sin dirección ni total)
-                //    y solo a repartidores activos y disponibles.
-                val nuevos = try {
-                    supabase.postgrest.rpc("list_available_orders").decodeList<DriverOrderDto>()
-                } catch (e: Exception) { emptyList() }
-                val vistos = _pedidosDisponibles.value.map { it.id }.toSet()
-                if (_isAvailable.value && nuevos.any { it.id !in vistos } && !primeraCarga) {
-                    DriverNotificationManager.showNewOrderNotification(
-                        getApplication(),
-                        "🚴 ¡Nuevo Pedido Disponible!",
-                        "Hay una nueva entrega lista en Jagoo Driver"
-                    )
-                }
-                primeraCarga = false
-                _pedidosDisponibles.value = nuevos
+            refreshOrders()
+        }
+    }
 
-                // 2. Mis pedidos en curso (con contacto real e ítems)
-                if (userId != null) {
-                    val mios = supabase.from("orders")
-                        .select { filter {
-                            eq("courier_id", userId)
-                            neq("status", "delivered")
-                            neq("status", "cancelled")
-                        }}
-                        .decodeList<DriverOrderDto>()
-                        .map { enriquecer(it) }
-                    _misPedidos.value = mios
-
-                    // 3. Historial de entregas completadas
-                    val completados = supabase.from("orders")
-                        .select { filter {
-                            eq("courier_id", userId)
-                            eq("status", "delivered")
-                        }}
-                        .decodeList<DriverOrderDto>()
-                    _historialEntregas.value = completados
-                }
-            } catch (e: Exception) {
-                _error.value = "Error al cargar pedidos: ${e.message}"
-            } finally {
-                _loading.value = false
+    private suspend fun refreshOrders() {
+        _loading.value = true
+        val userId = auth.currentUserOrNull()?.id
+        try {
+            // 1. Pedidos libres: la RLS ya no deja leer la tabla orders para ellos.
+            //    list_available_orders devuelve solo datos mínimos (sin dirección ni total)
+            //    y solo a repartidores activos y disponibles.
+            val nuevos = try {
+                supabase.postgrest.rpc("list_available_orders").decodeList<DriverOrderDto>()
+            } catch (e: Exception) { emptyList() }
+            val vistos = _pedidosDisponibles.value.map { it.id }.toSet()
+            if (_isAvailable.value && nuevos.any { it.id !in vistos } && !primeraCarga) {
+                DriverNotificationManager.showNewOrderNotification(
+                    getApplication(),
+                    "Nuevo Pedido Disponible",
+                    "Hay una nueva entrega lista en Jagoo Driver",
+                    nuevos.firstOrNull { it.id !in vistos }?.id
+                )
             }
+            primeraCarga = false
+            _pedidosDisponibles.value = nuevos
+
+            // 2. Mis pedidos en curso (con contacto real e ítems)
+            if (userId != null) {
+                val mios = supabase.from("orders")
+                    .select { filter {
+                        eq("courier_id", userId)
+                        neq("status", "delivered")
+                        neq("status", "cancelled")
+                    }}
+                    .decodeList<DriverOrderDto>()
+                    .map { enriquecer(it) }
+                _misPedidos.value = mios
+
+                // 3. Historial de entregas completadas
+                val completados = supabase.from("orders")
+                    .select { filter {
+                        eq("courier_id", userId)
+                        eq("status", "delivered")
+                    }}
+                    .decodeList<DriverOrderDto>()
+                _historialEntregas.value = completados
+            }
+        } catch (e: Exception) {
+            _error.value = "Error al cargar pedidos: ${e.message}"
+        } finally {
+            _loading.value = false
         }
     }
 
@@ -216,11 +233,19 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 supabase.postgrest.rpc("accept_order", params)
                 // Arrancar GPS tracking cuando acepta un pedido
                 startLocationTracking()
-                cargarPedidos()
+                refreshOrders()
                 onSuccess()
             } catch (e: Exception) {
-                onError("Pedido ya tomado por otro repartidor")
-                cargarPedidos()
+                val msg = e.message.orEmpty()
+                val friendly = if (msg.contains("ya fue tomado", ignoreCase = true) ||
+                    msg.contains("no está disponible", ignoreCase = true)
+                ) {
+                    "Este pedido ya fue tomado por otro repartidor o ya no está disponible."
+                } else {
+                    "No se pudo aceptar el pedido. Verifica tu conexión e intenta de nuevo."
+                }
+                refreshOrders()
+                onError(friendly)
             }
         }
     }
@@ -237,7 +262,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                     }
                 // Si entregado, detener GPS
                 if (nuevoStatus == "delivered") stopLocationTracking()
-                cargarPedidos()
+                refreshOrders()
             } catch (e: Exception) {
                 _error.value = if (e.message?.contains("EDAD_NO_VERIFICADA") == true) "Verifica la cédula del cliente antes de entregar." else "Transición de estado no permitida"
             }
@@ -249,7 +274,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             try {
                 supabase.postgrest.rpc("confirm_age_verification", buildJsonObject { put("p_order_id", orderId) })
-                cargarPedidos()
+                refreshOrders()
             } catch (e: Exception) {
                 _error.value = "No se pudo registrar la verificación. Revisa tu conexión e intenta de nuevo."
             }

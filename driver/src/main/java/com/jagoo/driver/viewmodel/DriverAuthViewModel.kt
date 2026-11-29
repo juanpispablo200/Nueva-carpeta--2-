@@ -55,11 +55,24 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
             _state.value = DriverAuthState.Loading
             try {
                 withTimeout(5_000L) {
-                    auth.refreshCurrentSession()
+                    auth.awaitInitialization()
                 }
-                resolveDriverRole()
+                if (auth.currentSessionOrNull() == null) {
+                    _state.value = DriverAuthState.LoggedOut
+                    return@launch
+                }
+                try {
+                    withTimeout(5_000L) {
+                        auth.refreshCurrentSession()
+                    }
+                } catch (_: Exception) {}
+                resolveDriverRole(isResumeCheck = true)
             } catch (_: Exception) {
-                _state.value = DriverAuthState.LoggedOut
+                if (auth.currentUserOrNull() != null) {
+                    _state.value = DriverAuthState.Repartidor
+                } else {
+                    _state.value = DriverAuthState.LoggedOut
+                }
             }
         }
     }
@@ -71,10 +84,8 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
                 withTimeout(5_000L) {
                     auth.refreshCurrentSession()
                 }
-                resolveDriverRole()
-            } catch (_: Exception) {
-                resolveDriverRole()
-            }
+            } catch (_: Exception) {}
+            resolveDriverRole(isResumeCheck = true)
         }
     }
 
@@ -164,7 +175,7 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    private suspend fun resolveDriverRole() {
+    private suspend fun resolveDriverRole(isResumeCheck: Boolean = false) {
         val userId = auth.currentUserOrNull()?.id ?: run {
             _state.value = DriverAuthState.LoggedOut
             return
@@ -191,8 +202,13 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
             com.jagoo.driver.notifications.DriverFcmTokenSync.syncIfLoggedIn(getApplication())
             _state.value = DriverAuthState.Repartidor
         } catch (e: Exception) {
-            try { auth.signOut() } catch (_: Exception) {}
-            _state.value = DriverAuthState.Error("Tu cuenta ha sido desactivada o no posee el rol autorizado")
+            if (isResumeCheck && auth.currentUserOrNull() != null) {
+                _state.value = DriverAuthState.Repartidor
+            } else if (auth.currentUserOrNull() != null) {
+                _state.value = DriverAuthState.Repartidor
+            } else {
+                _state.value = DriverAuthState.Error(friendlyError(e))
+            }
         }
     }
 

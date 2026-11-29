@@ -1,20 +1,30 @@
 package com.jagoo.app.ui.screens
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -25,12 +35,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -42,28 +55,38 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.ProductViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
 @Composable
 fun AddressesScreen(
@@ -77,12 +100,14 @@ fun AddressesScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(JagooBackground)
+            .navigationBarsPadding()
     ) {
         // Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(JagooHeaderBrush)
+                .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -143,7 +168,7 @@ fun AddressesScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Agregar Nueva Dirección",
+                    text = "Agregar Nueva Dirección (GPS o manual)",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -248,8 +273,44 @@ private fun AddAddressModal(
     onDismiss: () -> Unit,
     onSave: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var label by remember { mutableStateOf("Casa") }
     var fullAddress by remember { mutableStateOf("") }
+    var houseOrApt by remember { mutableStateOf("") }
+    var locating by remember { mutableStateOf(false) }
+    var gpsError by remember { mutableStateOf<String?>(null) }
+
+    fun fetchCurrentAddress() {
+        locating = true
+        gpsError = null
+        detectGpsAddress(
+            context = context,
+            onResult = { detected ->
+                scope.launch {
+                    locating = false
+                    if (detected != null) {
+                        fullAddress = detected
+                    } else {
+                        gpsError = "No se pudo obtener tu dirección. Activa el GPS o escríbela manualmente."
+                    }
+                }
+            }
+        )
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val ok = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (ok) {
+            fetchCurrentAddress()
+        } else {
+            gpsError = "Activa el permiso de ubicación para detectar tu dirección por GPS."
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -268,12 +329,50 @@ private fun AddAddressModal(
                     color = JagooGreen
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Botón gratuito con GPS + Geocoder nativo de Android
+                OutlinedButton(
+                    onClick = {
+                        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        if (fine || coarse) {
+                            fetchCurrentAddress()
+                        } else {
+                            permLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    },
+                    enabled = !locating,
+                    shape = PillShape,
+                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                ) {
+                    if (locating) {
+                        CircularProgressIndicator(color = JagooGreen, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Detectando ubicación GPS...", fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooGreen)
+                    } else {
+                        Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Usar mi ubicación actual (GPS)", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooGreen)
+                    }
+                }
+
+                if (gpsError != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(gpsError!!, fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooRed)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("Etiqueta (Ej. Casa, Trabajo)") },
+                    label = { Text("Etiqueta (Ej. Casa, Departamento, Trabajo)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -283,8 +382,19 @@ private fun AddAddressModal(
                 OutlinedTextField(
                     value = fullAddress,
                     onValueChange = { fullAddress = it },
-                    label = { Text("Dirección completa") },
+                    label = { Text("Calle principal y sector *") },
                     placeholder = { Text("Ej. Av. Amazonas y Eloy Alfaro, Quito") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedTextField(
+                    value = houseOrApt,
+                    onValueChange = { houseOrApt = it },
+                    label = { Text("Casa / Depto / Referencia (opcional)") },
+                    placeholder = { Text("Ej. Depto 3B, portón verde") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -306,7 +416,12 @@ private fun AddAddressModal(
                     Button(
                         onClick = {
                             if (fullAddress.isNotBlank()) {
-                                onSave(label.ifBlank { "Casa" }, fullAddress)
+                                val combined = if (houseOrApt.isNotBlank()) {
+                                    "${fullAddress.trim()} (${houseOrApt.trim()})"
+                                } else {
+                                    fullAddress.trim()
+                                }
+                                onSave(label.ifBlank { "Casa" }, combined)
                             }
                         },
                         shape = PillShape,
@@ -319,4 +434,40 @@ private fun AddAddressModal(
             }
         }
     }
+}
+
+@SuppressLint("MissingPermission")
+internal fun detectGpsAddress(
+    context: Context,
+    onResult: (String?) -> Unit
+) {
+    val fused = LocationServices.getFusedLocationProviderClient(context)
+    val token = CancellationTokenSource()
+    fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
+        .addOnSuccessListener { loc ->
+            if (loc == null) {
+                onResult(null)
+                return@addOnSuccessListener
+            }
+            val geocoder = Geocoder(context, Locale("es", "EC"))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                geocoder.getFromLocation(loc.latitude, loc.longitude, 1) { list ->
+                    val line = list.firstOrNull()?.getAddressLine(0)
+                    onResult(line ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}")
+                }
+            } else {
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                    val line = try {
+                        @Suppress("DEPRECATION")
+                        geocoder.getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.getAddressLine(0)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    withContext(Dispatchers.Main) {
+                        onResult(line ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}")
+                    }
+                }
+            }
+        }
+        .addOnFailureListener { onResult(null) }
 }

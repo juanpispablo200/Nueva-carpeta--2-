@@ -8,6 +8,10 @@
     <!-- ── Notificaciones push (Android 13+) ──────────────────────────────── -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- ── Ubicación GPS para detectar dirección de entrega automáticamente ─ -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <!-- Comprobantes: se eligen con el selector del sistema (GetContent); no requiere permisos de almacenamiento ni de fotos. -->
 
     <application

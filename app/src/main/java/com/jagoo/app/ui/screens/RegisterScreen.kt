@@ -40,14 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooBackground
@@ -155,7 +155,7 @@ fun RegisterScreen(
             // ── Email ─────────────────────────────────────────────────────
             OutlinedTextField(
                 value = email,
-                onValueChange = { authViewModel.onEmailChange(it) },
+                onValueChange = { authViewModel.onEmailChange(it.trim()) },
                 label = { Text("Email", fontFamily = PoppinsFontFamily) },
                 leadingIcon = {
                     Icon(Icons.Default.Email, contentDescription = null, tint = JagooGreen)
@@ -239,7 +239,8 @@ fun RegisterScreen(
             Button(
                 onClick = {
                     if (state is AuthState.Error) authViewModel.clearError()
-                    if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    val cleanEmail = email.trim()
+                    if (cleanEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
                         authViewModel.setValidationError("Ingresa un email válido")
                         return@Button
                     }

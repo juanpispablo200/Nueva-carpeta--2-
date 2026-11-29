@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import com.jagoo.app.ui.theme.HeaderBottomShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +28,16 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Payment
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.jagoo.app.data.IdAgeResult
+import com.jagoo.app.data.IdAgeVerifier
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -133,6 +145,52 @@ fun CheckoutScreen(
     var paymentMethod by rememberSaveable { mutableStateOf("cash") }
     var cashText by rememberSaveable { mutableStateOf("") }
     var ageConfirmed by rememberSaveable { mutableStateOf(false) }
+    var ageVerifiedInfo by rememberSaveable { mutableStateOf<String?>(null) }
+    var ageScanLoading by remember { mutableStateOf(false) }
+    var ageScanError by remember { mutableStateOf<String?>(null) }
+    val checkoutContext = LocalContext.current
+    val ageScope = rememberCoroutineScope()
+
+    fun handleAgeResult(res: IdAgeResult) {
+        ageScanLoading = false
+        when (res) {
+            is IdAgeResult.Adult -> {
+                ageConfirmed = true
+                ageVerifiedInfo = "{res.age} años · Nac. {res.birthDate}"
+                ageScanError = null
+            }
+            is IdAgeResult.Minor -> {
+                ageConfirmed = false
+                ageVerifiedInfo = null
+                ageScanError = "Menor de edad detectado ({res.age} años). Solo para mayores de 18."
+            }
+            is IdAgeResult.Unreadable -> {
+                ageConfirmed = false
+                ageVerifiedInfo = null
+                ageScanError = res.reason
+            }
+        }
+    }
+
+    val idCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            ageScanLoading = true
+            ageScanError = null
+            ageScope.launch { handleAgeResult(IdAgeVerifier.verifyFromBitmap(bitmap)) }
+        }
+    }
+
+    val idGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            ageScanLoading = true
+            ageScanError = null
+            ageScope.launch { handleAgeResult(IdAgeVerifier.verifyFromUri(checkoutContext, uri)) }
+        }
+    }
     val tendered = CashRules.parseAmount(cashText)
     val change = tendered?.let { CashRules.change(total, it) }
     val cashError = paymentMethod == "cash" && cashText.isNotBlank() && change == null
@@ -429,37 +487,120 @@ fun CheckoutScreen(
                 }
             }
 
-            // ── Avisos: edad y receta ─────────────────────────────────────────
+            // ── Verificación automática de cédula (+18) ───────────────────────
             if (hasAgeRestricted) {
-                NoticeCard(
-                    label = "Aviso de edad",
-                    message = "Este pedido incluye productos solo para mayores de 18 años. El repartidor te pedirá la cédula al entregar."
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .toggleable(
-                            value = ageConfirmed,
-                            role = Role.Checkbox,
-                            onValueChange = { ageConfirmed = it }
-                        )
-                        .semantics { contentDescription = "Confirmo que soy mayor de 18 años y mostraré mi cédula al recibir el pedido" }
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (ageConfirmed) Color(0xFFE8F5E9) else JagooCardWhite
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (ageConfirmed) JagooGreen.copy(alpha = 0.4f) else Color(0xFFE0E4E2)
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Checkbox(checked = ageConfirmed, onCheckedChange = null)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Confirmo que soy mayor de 18 años y mostraré mi cédula al recibir el pedido.",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextPrimary
-                    )
-                }
-                if (!ageConfirmed) {
-                    Text(
-                        text = "Marca la casilla para poder confirmar el pedido.",
-                        fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooRed,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (ageConfirmed) Icons.Default.CheckCircle else Icons.Default.Badge,
+                                contentDescription = null,
+                                tint = JagooGreen,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (ageConfirmed) "Cédula verificada (+18)" else "Verificación de cédula (+18)",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = JagooTextPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        }
+
+                        Text(
+                            text = if (ageConfirmed) {
+                                "Mayoría de edad confirmada automáticamente (" + (ageVerifiedInfo ?: "+18 años") + ")."
+                            } else {
+                                "Este pedido incluye productos +18. Toma o sube una foto nítida de tu cédula para validar tu fecha de nacimiento."
+                            },
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.sp,
+                            color = if (ageConfirmed) JagooGreen else JagooTextMuted
+                        )
+
+                        if (ageScanLoading) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = JagooGreen,
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = "Analizando cédula en el dispositivo…",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 12.sp,
+                                    color = JagooGreen
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = { idCameraLauncher.launch(null) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                                ) {
+                                    Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (ageConfirmed) "Reescanear" else "Tomar foto",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = Color.White
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { idGalleryLauncher.launch("image/*") },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, JagooGreen.copy(alpha = 0.4f)),
+                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                                ) {
+                                    Icon(Icons.Default.PhotoLibrary, null, tint = JagooGreen, modifier = Modifier.size(17.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Galería",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = JagooGreen
+                                    )
+                                }
+                            }
+                        }
+
+                        if (ageScanError != null) {
+                            Text(
+                                text = ageScanError!!,
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.sp,
+                                color = JagooRed,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                            )
+                        }
+                    }
                 }
             }
             if (needsPrescription) {
@@ -754,6 +895,7 @@ fun CheckoutScreen(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

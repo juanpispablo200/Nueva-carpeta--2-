@@ -25,6 +25,7 @@ data class DriverOrderItemDto(
 data class DriverOrderDto(
     val id: String                                            = "",
     @SerialName("restaurant_name") val restaurantName: String = "",
+    @SerialName("business_type")   val businessType: String  = "restaurante",
     // Contacto: no existe en la tabla orders; lo completa get_order_contact. Sin valores falsos.
     @SerialName("restaurant_phone") val restaurantPhone: String? = null,
     @SerialName("customer_name") val customerName: String?     = null,

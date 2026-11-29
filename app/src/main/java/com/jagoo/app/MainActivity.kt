@@ -62,12 +62,29 @@ class MainActivity : ComponentActivity() {
                 val authState by authViewModel.state.collectAsState()
 
                 LaunchedEffect(authState) {
+                    if (authState is AuthState.Customer) {
+                        cartViewModel.restoreActiveOrderIfNeeded()
+                        productViewModel.loadAddressesFromSupabase()
+                    }
                     if (authState is AuthState.Error &&
                         (authState as AuthState.Error).message.contains("desactivada")) {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
                     }
+                }
+
+                // Esperar a que termine la verificación de sesión guardada antes de montar NavGraph
+                if (authState is AuthState.Loading) {
+                    androidx.compose.foundation.layout.Box(
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = com.jagoo.app.ui.theme.JagooGreen
+                        )
+                    }
+                    return@JagooTheme
                 }
 
                 val startDestination = when (authState) {

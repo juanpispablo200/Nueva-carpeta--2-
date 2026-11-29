@@ -1,9 +1,16 @@
 package com.jagoo.app.ui.components
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,20 +42,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.Role
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import com.jagoo.app.data.Dish
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
-import com.jagoo.app.ui.theme.JagooSpacing
+
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
@@ -76,13 +85,20 @@ fun DishCard(
         label = "button_scale"
     )
 
+    // Animación de borde verde cuando hay items en carrito
+    val cardBorderColor by animateColorAsState(
+        targetValue = if (quantityInCart > 0) JagooGreen.copy(alpha = 0.5f) else Color(0xFFECEEF2),
+        animationSpec = tween(300),
+        label = "card_border"
+    )
+
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (quantityInCart > 0) 4.dp else 2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClickDish() }
+            .clickable(role = Role.Button) { onClickDish() }
     ) {
         Row(
             modifier = Modifier
@@ -191,8 +207,9 @@ fun DishCard(
                 }
             }
 
-            // Imagen del plato
+            // Imagen con shimmer skeleton mientras carga
             var imageState by remember { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+            val isLoading = imageState is AsyncImagePainter.State.Loading || imageState is AsyncImagePainter.State.Empty
 
             Box(
                 contentAlignment = Alignment.Center,
@@ -201,11 +218,12 @@ fun DishCard(
                     .clip(RoundedCornerShape(14.dp))
                     .background(JagooGreenLight)
             ) {
-                if (imageState is AsyncImagePainter.State.Loading || imageState is AsyncImagePainter.State.Empty) {
-                    Box(
+                // Shimmer mientras carga
+                if (isLoading) {
+                    ShimmerBox(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(JagooGreenLight)
+                            .clip(RoundedCornerShape(14.dp))
                     )
                 }
 
@@ -228,4 +246,32 @@ fun DishCard(
             }
         }
     }
+}
+
+/** Efecto shimmer reutilizable para estados de carga de imagen. */
+@Composable
+fun ShimmerBox(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val translateAnim by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(
+            tween(durationMillis = 1200, easing = LinearEasing),
+            RepeatMode.Restart
+        ),
+        label = "shimmer_translate"
+    )
+    Box(
+        modifier = modifier.background(
+            Brush.linearGradient(
+                colors = listOf(
+                    Color(0xFFE8F5E9),
+                    Color(0xFFC8E6C9),
+                    Color(0xFFE8F5E9)
+                ),
+                start = Offset(translateAnim - 400f, 0f),
+                end   = Offset(translateAnim, 0f)
+            )
+        )
+    )
 }

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Jagoo Design Tokens — única fuente de verdad
    Importar en index.css; usar en todos los componentes.
    ============================================================ */
@@ -15,15 +15,20 @@
   --color-accent:    #FFD43B;   /* amarillo — solo acento */
 
   /* ── Color: superficies ─────────────────────────────────── */
-  --color-bg:        #F6F7F2;
+  --color-bg:        #F3F5F4;
   --color-surface:   #ffffff;
-  --color-border:    #E8EAE4;
+  --color-surface-subtle: #F8FAF9;
+  --color-border:    #E4E8E5;
   --color-border-focus: #0E5B33;
+  --color-sidebar-bg: #072917;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --color-sidebar-active: #FFD600;
+  --color-sidebar-active-ink: #063D1E;
 
   /* ── Color: texto ───────────────────────────────────────── */
   --color-ink:       #111816;
   --color-ink-muted: #5a6360;
-  --color-ink-sub:   #9aa39f;
+  --color-ink-sub:   #5A5A5A;
 
   /* ── Color: estado ──────────────────────────────────────── */
   --color-success-bg:   #D1FAE5; --color-success-text: #064E3B;
@@ -35,8 +40,8 @@
   --color-transit-bg:   #EDE9FE; --color-transit-text: #3B0764;
 
   /* ── Tipografía ─────────────────────────────────────────── */
-  --font-display: "Plus Jakarta Sans", sans-serif;
-  --font-body:    "DM Sans", sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body:    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --text-xs:   0.75rem;    /* 12 */
   --text-sm:   0.875rem;   /* 14 */
   --text-base: 1rem;       /* 16 */

@@ -26,8 +26,10 @@ fun JagooDriverTheme(content: @Composable () -> Unit) {
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = JagooYellow.toArgb()
-            WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = true
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            // Íconos claros sobre el hero oscuro del rider
+            WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = false
         }
     }
 

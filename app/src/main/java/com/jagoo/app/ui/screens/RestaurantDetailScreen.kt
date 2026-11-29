@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,8 +88,18 @@ fun RestaurantDetailScreen(
     onNavigateToCart: () -> Unit = {},
     onBackClick: () -> Unit
 ) {
-    val restaurant = productViewModel.getRestaurantById(restaurantId)
-    val dishes = productViewModel.getDishesForRestaurant(restaurantId)
+    val restaurants by productViewModel.restaurants.collectAsState()
+    val restaurant = restaurants.find { it.id == restaurantId } ?: productViewModel.getRestaurantById(restaurantId)
+    val allDishes by productViewModel.dishes.collectAsState()
+    val dishesLoading by productViewModel.dishesLoading.collectAsState()
+    val dishes = remember(allDishes, restaurantId) {
+        allDishes.filter { it.restaurantId == restaurantId }
+    }
+
+    LaunchedEffect(restaurantId) {
+        productViewModel.loadDishesForRestaurant(restaurantId)
+    }
+
     val favoriteIds by productViewModel.favoriteRestaurantIds.collectAsState()
     val cartItems by cartViewModel.cartItems.collectAsState()
 
@@ -385,37 +397,59 @@ fun RestaurantDetailScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Lista de platos filtrados
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 4.dp,
-                    bottom = if (cartItemCount > 0) 80.dp else 16.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(filteredDishes) { dish ->
-                    val qtyInCart = cartViewModel.getItemQuantity(dish.id)
-
-                    DishCard(
-                        dish = dish,
-                        quantityInCart = qtyInCart,
-                        onAddToCart = {
-                            if (dish.optionGroups.isNotEmpty()) {
-                                selectedDishForDetail = dish
-                            } else {
-                                cartViewModel.addToCart(dish)
-                            }
-                        },
-                        onQuantityChange = { newQty ->
-                            cartViewModel.updateQuantity(dish.id, newQty)
-                        },
-                        onClickDish = {
-                            selectedDishForDetail = dish
-                        }
+            // Lista de platos filtrados (con indicador de carga o estado vacío, nunca pantalla blanca)
+            if (dishesLoading && dishes.isEmpty()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(color = JagooGreen)
+                }
+            } else if (filteredDishes.isEmpty()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize().padding(32.dp)
+                ) {
+                    Text(
+                        text = if (dishQuery.isNotBlank()) "No encontramos productos con \"$dishQuery\""
+                        else "Este negocio aún no tiene productos disponibles",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 14.sp,
+                        color = JagooTextMuted
                     )
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = if (cartItemCount > 0) 96.dp else 24.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredDishes, key = { it.id }) { dish ->
+                        val qtyInCart = cartViewModel.getItemQuantity(dish.id)
+
+                        DishCard(
+                            dish = dish,
+                            quantityInCart = qtyInCart,
+                            onAddToCart = {
+                                if (dish.optionGroups.any { it.isRequired }) {
+                                    selectedDishForDetail = dish
+                                } else {
+                                    cartViewModel.addToCart(dish)
+                                }
+                            },
+                            onQuantityChange = { newQty ->
+                                cartViewModel.updateQuantity(dish.id, newQty)
+                            },
+                            onClickDish = {
+                                selectedDishForDetail = dish
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -428,6 +462,7 @@ fun RestaurantDetailScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(16.dp)
             ) {
                 Button(

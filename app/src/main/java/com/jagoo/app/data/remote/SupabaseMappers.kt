@@ -25,7 +25,13 @@ fun DishDto.toDish(): Dish = Dish(
     id = id, restaurantId = restaurantId, restaurantName = restaurantName,
     menuSection = sectionName, name = name, description = description, price = price,
     imageUrl = imageUrl, isAvailable = isAvailable, isPopular = isPopular,
-    isOffer = isOffer, offerBadge = offerBadge, optionGroups = parseOptionGroups(optionGroupsJson),
+    isOffer = isOffer, offerBadge = offerBadge,
+    optionGroups = parseOptionGroups(
+        if (optionGroupsJson is kotlinx.serialization.json.JsonPrimitive && optionGroupsJson.isString)
+            optionGroupsJson.content
+        else
+            optionGroupsJson.toString()
+    ),
     isAgeRestricted = isAgeRestricted, requiresPrescription = requiresPrescription
 )
 

@@ -1,6 +1,7 @@
 package com.jagoo.driver
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -46,6 +47,9 @@ class DriverMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         DriverNotificationManager.createNotificationChannel(this)
         requestPermissionsSequentially()
+        intent?.getStringExtra("navigate_to_order")?.let { orderId ->
+            repartidorViewModel.openOrderFromNotification(orderId)
+        }
 
         setContent {
             JagooDriverTheme {
@@ -76,6 +80,14 @@ class DriverMainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("navigate_to_order")?.let { orderId ->
+            repartidorViewModel.openOrderFromNotification(orderId)
         }
     }
 

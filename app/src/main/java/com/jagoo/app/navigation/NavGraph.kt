@@ -134,6 +134,9 @@ fun NavGraph(
                 },
                 onNavigateToCategory   = { name ->
                     navController.navigate(Screen.Category.createRoute(name))
+                },
+                onNavigateToAddresses  = {
+                    navController.navigate(Screen.Addresses.route)
                 }
             )
         }

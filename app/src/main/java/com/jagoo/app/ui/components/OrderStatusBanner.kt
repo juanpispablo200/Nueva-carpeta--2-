@@ -1,6 +1,12 @@
 package com.jagoo.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -16,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -28,18 +36,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.data.OrderStatusStep
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import kotlinx.coroutines.delay
 
+private data class BannerContent(
+    val text: String,
+    val icon: ImageVector,
+    val bgColor: Color,
+    val iconTint: Color
+)
+
+private fun bannerForStep(step: OrderStatusStep): BannerContent = when (step) {
+    OrderStatusStep.CONFIRMED  -> BannerContent("¡Pedido confirmado!",        Icons.Default.CheckCircle,  Color(0xFF1B5E20), Color.White)
+    OrderStatusStep.PREPARING  -> BannerContent("El negocio está preparando", Icons.Default.Restaurant,   Color(0xFF1B5E20), Color.White)
+    OrderStatusStep.READY      -> BannerContent("¡Listo para recoger!",       Icons.Default.LocalShipping, Color(0xFF1B5E20), JagooYellow)
+    OrderStatusStep.IN_TRANSIT -> BannerContent("Repartidor en camino 🛵",    Icons.Default.TwoWheeler,   JagooGreen,       JagooYellow)
+    OrderStatusStep.DELIVERED  -> BannerContent("¡Pedido entregado!",          Icons.Default.CheckCircle,  Color(0xFF2E7D32), JagooYellow)
+}
+
 /**
- * Banner animado que aparece 3 segundos cuando el estado del pedido cambia.
- * Se muestra superpuesto en la parte superior de la pantalla de tracking.
+ * Banner animado que aparece 3.5 s cuando cambia el estado del pedido.
+ * Icono que rebota y texto en Poppins Bold.
  */
 @Composable
 fun OrderStatusBanner(
@@ -48,51 +74,59 @@ fun OrderStatusBanner(
 ) {
     var visible     by remember { mutableStateOf(false) }
     var lastStep    by remember { mutableStateOf<OrderStatusStep?>(null) }
-    var bannerText  by remember { mutableStateOf("") }
+    var content     by remember { mutableStateOf<BannerContent?>(null) }
 
     LaunchedEffect(statusStep) {
         if (statusStep != null && statusStep != lastStep) {
             if (lastStep != null) {
-                bannerText = when (statusStep) {
-                    OrderStatusStep.CONFIRMED  -> "✅ Pedido confirmado"
-                    OrderStatusStep.PREPARING  -> "👨‍🍳 En preparación"
-                    OrderStatusStep.READY      -> "✅ Listo para recoger"
-                    OrderStatusStep.IN_TRANSIT -> "🛵 Repartidor en camino"
-                    OrderStatusStep.DELIVERED  -> "🎉 ¡Pedido entregado!"
-                }
+                content = bannerForStep(statusStep)
                 visible = true
-                delay(3000)
+                delay(3_500)
                 visible = false
             }
             lastStep = statusStep
         }
     }
 
+    // Animación de rebote del ícono
+    val infinite = rememberInfiniteTransition(label = "banner_icon")
+    val iconScale by infinite.animateFloat(
+        initialValue = 1f,
+        targetValue  = if (visible) 1.2f else 1f,
+        animationSpec = infiniteRepeatable(
+            tween(400, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "icon_bounce"
+    )
+
     Box(modifier = modifier.fillMaxWidth()) {
         AnimatedVisibility(
             visible = visible,
-            enter   = fadeIn() + slideInVertically { -it },
-            exit    = fadeOut() + slideOutVertically { -it }
+            enter   = fadeIn(tween(250)) + slideInVertically(tween(300)) { -it },
+            exit    = fadeOut(tween(250)) + slideOutVertically(tween(300)) { -it }
         ) {
+            val c = content ?: return@AnimatedVisibility
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(JagooGreen)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.bgColor)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector     = if (statusStep == OrderStatusStep.IN_TRANSIT)
-                        Icons.Default.TwoWheeler else Icons.Default.CheckCircle,
-                    contentDescription = "Estado",
-                    tint            = Color.White,
-                    modifier        = Modifier.size(20.dp)
+                    imageVector    = c.icon,
+                    contentDescription = "Estado del pedido",
+                    tint           = c.iconTint,
+                    modifier       = Modifier
+                        .size(22.dp)
+                        .scale(iconScale)
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(
-                    text       = bannerText,
+                    text       = c.text,
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize   = 14.sp,

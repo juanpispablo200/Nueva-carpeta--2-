@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,10 +75,31 @@ fun DishDetailDialog(
     onDismiss: () -> Unit,
     onAddToCart: (Dish, List<SelectedOption>, String, Int) -> Unit
 ) {
-    var quantity by remember { mutableIntStateOf(1) }
-    var specialNotes by remember { mutableStateOf("") }
+    var quantity by remember(dish.id) { mutableIntStateOf(1) }
+    var specialNotes by remember(dish.id) { mutableStateOf("") }
 
-    val selectedOptionMap = remember { mutableStateMapOf<String, MutableList<SelectedOption>>() }
+    val selectedOptionMap = remember(dish.id) {
+        mutableStateMapOf<String, List<SelectedOption>>().apply {
+            // Preseleccionar la primera opción en grupos obligatorios de selección única
+            dish.optionGroups.forEach { g ->
+                if (g.isRequired && g.maxSelection == 1 && g.options.isNotEmpty()) {
+                    val first = g.options.first()
+                    put(
+                        g.id,
+                        listOf(
+                            SelectedOption(
+                                optionGroupId = g.id,
+                                optionGroupTitle = g.title,
+                                optionId = first.id,
+                                optionName = first.name,
+                                optionPrice = first.price
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
 
     val unitPrice = dish.price + selectedOptionMap.values.flatten().sumOf { it.optionPrice }
     val totalPrice = unitPrice * quantity
@@ -177,7 +200,7 @@ fun DishDetailDialog(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         group.options.forEach { option ->
-                            val currentSelectedList = selectedOptionMap.getOrPut(group.id) { mutableListOf() }
+                            val currentSelectedList = selectedOptionMap[group.id] ?: emptyList()
                             val isSelected = currentSelectedList.any { it.optionId == option.id }
 
                             Row(
@@ -186,30 +209,20 @@ fun DishDetailDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable(role = if (group.maxSelection == 1) androidx.compose.ui.semantics.Role.RadioButton else androidx.compose.ui.semantics.Role.Checkbox) {
+                                        val selectedObj = SelectedOption(
+                                            optionGroupId = group.id,
+                                            optionGroupTitle = group.title,
+                                            optionId = option.id,
+                                            optionName = option.name,
+                                            optionPrice = option.price
+                                        )
                                         if (group.maxSelection == 1) {
-                                            currentSelectedList.clear()
-                                            currentSelectedList.add(
-                                                SelectedOption(
-                                                    optionGroupId = group.id,
-                                                    optionGroupTitle = group.title,
-                                                    optionId = option.id,
-                                                    optionName = option.name,
-                                                    optionPrice = option.price
-                                                )
-                                            )
+                                            selectedOptionMap[group.id] = listOf(selectedObj)
                                         } else {
-                                            if (isSelected) {
-                                                currentSelectedList.removeAll { it.optionId == option.id }
+                                            selectedOptionMap[group.id] = if (isSelected) {
+                                                currentSelectedList.filterNot { it.optionId == option.id }
                                             } else {
-                                                currentSelectedList.add(
-                                                    SelectedOption(
-                                                        optionGroupId = group.id,
-                                                        optionGroupTitle = group.title,
-                                                        optionId = option.id,
-                                                        optionName = option.name,
-                                                        optionPrice = option.price
-                                                    )
-                                                )
+                                                currentSelectedList + selectedObj
                                             }
                                         }
                                     }
@@ -282,7 +295,10 @@ fun DishDetailDialog(
                 Surface(
                     shadowElevation = 8.dp,
                     color = JagooCardWhite,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
                 ) {
                     Row(
                         modifier = Modifier

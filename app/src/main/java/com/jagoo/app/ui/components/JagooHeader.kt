@@ -1,35 +1,20 @@
-package com.jagoo.app.ui.components
+﻿package com.jagoo.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,6 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -46,22 +34,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.HeaderBottomShape
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenDark
 import com.jagoo.app.ui.theme.JagooSpacing
-import com.jagoo.app.ui.theme.JagooTextPrimary
-import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+
+private val HeaderDark   = Color(0xFF063D1E)
+private val HeaderMid    = Color(0xFF0B5D2E)
+private val SearchBg     = Color(0xFFFFFFFF)
+private val SearchStroke = Color(0xFFE4E8E5)
+private val AddressPill  = Color(0x26FFFFFF)   // white 15%
 
 @Composable
 fun JagooHeader(
     showSearchBar: Boolean = false,
     showBackButton: Boolean = false,
     categoryTitle: String? = null,
-    deliveryAddress: String = "Av. República del Salvador, Quito",
+    deliveryAddress: String = "Detectando tu ubicación...",
     searchQuery: String = "",
     placeholderText: String = "¿Qué se te antoja hoy?",
     onSearchQueryChange: (String) -> Unit = {},
+    onAddressClick: (() -> Unit)? = null,
     onBackClick: () -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -70,182 +63,161 @@ fun JagooHeader(
         modifier = Modifier
             .fillMaxWidth()
             .clip(HeaderBottomShape)
-            .background(JagooHeaderBrush)
+            .background(HeaderDark)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = JagooSpacing.md, vertical = 12.dp)
+            .padding(horizontal = JagooSpacing.md, vertical = 14.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+            // ── Top row: back | logo/title | (empty right) ──────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    if (showBackButton) {
-                        IconButton(onClick = onBackClick) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Regresar",
-                                tint = JagooGreen,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    // Logo de marca Jagoo
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                if (showBackButton) {
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.LocalShipping,
-                            contentDescription = null,
-                            tint = JagooGreen,
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Regresar",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
+
+                if (categoryTitle != null) {
+                    Text(
+                        text = categoryTitle,
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = Color.White,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                    )
+                } else {
+                    // Brand mark — yellow square + "Jagoo"
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(JagooYellow),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "J",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp,
+                                color = HeaderDark
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Jagoo",
                             fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = JagooGreen
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(JagooSpacing.sm))
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(20.dp)
-                            .background(JagooGreen.copy(alpha = 0.4f))
-                    )
-                    Spacer(modifier = Modifier.width(JagooSpacing.sm))
-
-                    if (categoryTitle != null) {
-                        Text(
-                            text = categoryTitle,
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = JagooGreen,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 22.sp,
+                            color = Color.White,
                             modifier = Modifier.semantics { heading() }
-                        )
-                    } else {
-                        // Información de dirección de entrega
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = JagooGreen,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(JagooSpacing.xs))
-                            Column {
-                                Text(
-                                    text = "Entregar en",
-                                    fontFamily = PoppinsFontFamily,
-                                    fontSize = 9.sp,
-                                    color = JagooTextSecondary,
-                                    lineHeight = 10.sp
-                                )
-                                Text(
-                                    text = deliveryAddress,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    color = JagooTextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (categoryTitle == null) {
-                    Spacer(modifier = Modifier.width(JagooSpacing.sm))
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.6f))
-                            .padding(horizontal = JagooSpacing.sm, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AccessTime,
-                            contentDescription = null,
-                            tint = JagooGreen,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(JagooSpacing.xs))
-                        Text(
-                            text = "20-35 min",
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = JagooGreen
                         )
                     }
                 }
             }
 
-            if (showSearchBar) {
-                Spacer(modifier = Modifier.height(JagooSpacing.sm))
-                BasicTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    modifier = Modifier.semantics { contentDescription = placeholderText },
-                    singleLine = true,
-                    cursorBrush = SolidColor(JagooGreen),
-                    textStyle = TextStyle(
+            // ── Address pill ─────────────────────────────────────────────────
+            if (!showBackButton) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(AddressPill)
+                        .clickable(enabled = onAddressClick != null) { onAddressClick?.invoke() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = JagooYellow,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = deliveryAddress,
                         fontFamily = PoppinsFontFamily,
-                        fontSize = 14.sp,
-                        color = JagooTextPrimary
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = { keyboardController?.hide() }
-                    ),
-                    decorationBox = { innerTextField ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.White)
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = Color(0xFF5A5A5A),
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(JagooSpacing.sm))
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = placeholderText,
-                                        fontFamily = PoppinsFontFamily,
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF5A5A5A)
-                                    )
-                                }
-                                innerTextField()
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Cambiar dirección",
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            // ── Search bar ───────────────────────────────────────────────────
+            if (showSearchBar) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SearchBg)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Buscar",
+                        tint = JagooGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = "Campo de búsqueda" },
+                        textStyle = TextStyle(
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 14.sp,
+                            color = Color(0xFF111816),
+                            fontWeight = FontWeight.Medium
+                        ),
+                        cursorBrush = SolidColor(JagooGreen),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
+                        decorationBox = { inner ->
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = placeholderText,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF9AA39F),
+                                    fontWeight = FontWeight.Normal
+                                )
                             }
+                            inner()
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

@@ -43,6 +43,7 @@ fun CategoryScreen(
     onBackClick: () -> Unit
 ) {
     val restaurants by productViewModel.visibleRestaurants.collectAsState()
+    val favoriteIds by productViewModel.favoriteRestaurantIds.collectAsState()
     val selectedFilter by productViewModel.selectedFilterChip.collectAsState()
     val filterChips = RestaurantData.filterChips
 
@@ -105,6 +106,8 @@ fun CategoryScreen(
                 items(categoryRestaurants) { restaurant ->
                     RestaurantCard(
                         restaurant = restaurant,
+                        isFavorite = favoriteIds.contains(restaurant.id),
+                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
                         onClick = { onNavigateToRestaurant(restaurant.id) }
                     )
                 }

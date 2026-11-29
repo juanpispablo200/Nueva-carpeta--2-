@@ -10,10 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -33,12 +38,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jagoo.app.ui.components.CategoryItem
 import com.jagoo.app.ui.components.DishCard
 import com.jagoo.app.ui.components.FilterChip
 import com.jagoo.app.ui.components.JagooHeader
 import com.jagoo.app.ui.components.RestaurantCard
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
@@ -53,9 +60,12 @@ fun SearchScreen(
     onNavigateToRestaurant: (String) -> Unit
 ) {
     val restaurants   by productViewModel.visibleRestaurants.collectAsState()
+    val favoriteIds   by productViewModel.favoriteRestaurantIds.collectAsState()
+    val categories    by productViewModel.categories.collectAsState()
     val dishes        by productViewModel.dishes.collectAsState()
     val searchQuery   by productViewModel.searchQuery.collectAsState()
     val selectedFilter by productViewModel.selectedFilterChip.collectAsState()
+    val selectedCategory by productViewModel.selectedCategory.collectAsState()
 
     // Debounce local: esperar 300ms después de que el usuario deja de escribir
     var debouncedQuery by remember { mutableStateOf(searchQuery) }
@@ -141,13 +151,27 @@ fun SearchScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 ) {
-                    Text("😕", fontSize = 40.sp, modifier = Modifier.clearAndSetSemantics {})
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(JagooGreenLight)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SearchOff,
+                            contentDescription = null,
+                            tint = JagooGreen,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text       = "Sin resultados para \"$debouncedQuery\"",
                         fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize   = 15.sp,
-                        color      = JagooTextMuted
+                        color      = JagooTextPrimary
                     )
                     Text(
                         text       = "Intenta con otro nombre o categoría",
@@ -165,6 +189,35 @@ fun SearchScreen(
             verticalArrangement   = Arrangement.spacedBy(14.dp),
             modifier              = Modifier.fillMaxSize()
         ) {
+            // Explorar categorías con fotos reales cuando no hay búsqueda activa
+            if (debouncedQuery.isBlank() && categories.isNotEmpty()) {
+                item {
+                    Text(
+                        text       = "Explorar categorías",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize   = 16.sp,
+                        color      = JagooTextPrimary,
+                        modifier   = Modifier
+                            .padding(top = 4.dp)
+                            .semantics { heading() }
+                    )
+                }
+                item {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(categories) { category ->
+                            CategoryItem(
+                                category   = category,
+                                isSelected = selectedCategory == category.name,
+                                onClick    = { productViewModel.updateSearchQuery(category.name) }
+                            )
+                        }
+                    }
+                }
+            }
             // Platos encontrados
             if (matchingDishes.isNotEmpty() && selectedFilter != "Negocios") {
                 item {
@@ -208,8 +261,10 @@ fun SearchScreen(
                 }
                 items(matchingRestaurants) { restaurant ->
                     RestaurantCard(
-                        restaurant = restaurant,
-                        onClick    = { onNavigateToRestaurant(restaurant.id) }
+                        restaurant       = restaurant,
+                        isFavorite       = favoriteIds.contains(restaurant.id),
+                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
+                        onClick          = { onNavigateToRestaurant(restaurant.id) }
                     )
                 }
             }

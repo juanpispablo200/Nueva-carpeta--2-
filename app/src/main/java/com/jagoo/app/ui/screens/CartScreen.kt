@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalOffer
@@ -308,9 +310,9 @@ fun CartScreen(
                     onContinueClick()
                 },
                 enabled = cartItems.isNotEmpty(),
-                shape = PillShape,
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = JagooYellow,
+                    containerColor = JagooGreen,
                     disabledContainerColor = Color.Gray.copy(alpha = 0.3f)
                 ),
                 modifier = Modifier
@@ -322,7 +324,7 @@ fun CartScreen(
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = if (cartItems.isEmpty()) JagooTextMuted else JagooGreen
+                    color = if (cartItems.isEmpty()) JagooTextMuted else Color.White
                 )
             }
             if (cartItems.isNotEmpty()) {

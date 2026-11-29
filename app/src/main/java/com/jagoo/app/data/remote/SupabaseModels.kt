@@ -2,6 +2,8 @@ package com.jagoo.app.data.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Modelos de Supabase.
@@ -54,8 +56,8 @@ data class DishDto(
     @SerialName("is_popular")      val isPopular: Boolean    = false,
     @SerialName("is_offer")        val isOffer: Boolean      = false,
     @SerialName("offer_badge")     val offerBadge: String?   = null,
-    // option_groups viene como JSON de Supabase; se parsea en el mapper
-    @SerialName("option_groups")   val optionGroupsJson: String = "[]",
+    // option_groups viene como jsonb (JsonArray) desde Postgres/Supabase
+    @SerialName("option_groups")   val optionGroupsJson: JsonElement = JsonArray(emptyList()),
     @SerialName("is_age_restricted")     val isAgeRestricted: Boolean = false,
     @SerialName("requires_prescription") val requiresPrescription: Boolean = false
 )
@@ -128,7 +130,7 @@ data class OrderItemDto(
     @SerialName("dish_name")             val dishName: String    = "",
     @SerialName("unit_price")            val unitPrice: Double   = 0.0,
     val quantity: Int                                             = 1,
-    @SerialName("selected_options_json") val selectedOptionsJson: String = "[]",
+    @SerialName("selected_options_json") val selectedOptionsJson: JsonElement = JsonArray(emptyList()),
     @SerialName("special_instructions")  val specialInstructions: String = ""
 )
 

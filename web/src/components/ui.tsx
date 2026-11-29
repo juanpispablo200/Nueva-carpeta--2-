@@ -14,17 +14,20 @@ const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }>
   on_the_way: { bg: 'var(--color-transit-bg)',    text: 'var(--color-transit-text)',    label: 'En camino'   },
   delivered:  { bg: 'var(--color-success-bg)',    text: 'var(--color-success-text)',    label: 'Entregado'   },
   cancelled:  { bg: 'var(--color-error-bg)',      text: 'var(--color-error-text)',      label: 'Cancelado'   },
-  customer:   { bg: 'var(--color-border)',        text: 'var(--color-ink)',             label: 'Cliente'     },
-  restaurant: { bg: 'var(--color-info-bg)',       text: 'var(--color-info-text)',       label: 'Restaurante' },
-  admin:      { bg: 'var(--color-border)',        text: 'var(--color-ink)',             label: 'Admin'       },
+  customer:   { bg: '#F1F5F9',                    text: '#334155',                    label: 'Cliente'     },
+  restaurant: { bg: 'var(--color-info-bg)',       text: 'var(--color-info-text)',       label: 'Negocio'     },
+  repartidor: { bg: '#EDE9FE',                    text: '#4C1D95',                    label: 'Repartidor'  },
+  admin:      { bg: '#FEF3C7',                    text: '#92400E',                    label: 'Admin'       },
   open:       { bg: 'var(--color-success-bg)',    text: 'var(--color-success-text)',    label: 'Abierto'     },
   closed:     { bg: 'var(--color-error-bg)',      text: 'var(--color-error-text)',      label: 'Cerrado'     },
+  inactive:   { bg: '#F1F5F9',                    text: '#64748B',                    label: 'Inactivo'    },
 }
 
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS_STYLES[status] ?? STATUS_STYLES.pending
   return (
     <span className="badge" style={{ background: s.bg, color: s.text }}>
+      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: s.text }} />
       {s.label}
     </span>
   )

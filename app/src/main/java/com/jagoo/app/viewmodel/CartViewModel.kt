@@ -108,7 +108,35 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         // Cargar historial al iniciar (desde local como fallback inicial)
-        _orderHistory.value = localRepo.getOrderHistory()
+        val localHistory = localRepo.getOrderHistory()
+        _orderHistory.value = localHistory
+        // Restaurar pedido activo en curso si existía antes de cerrar/cambiar de app
+        localHistory.firstOrNull {
+            it.rawStatus !in setOf("delivered", "cancelled", "rejected")
+        }?.let { _activeOrder.value = it }
+    }
+
+    /**
+     * Recupera desde Supabase el último pedido activo en curso para que nunca se pierda
+     * al salir a otra aplicación o reiniciar Jagoo.
+     */
+    fun restoreActiveOrderIfNeeded() {
+        viewModelScope.launch {
+            try {
+                val remote = supabaseRepo.getOrderHistorySuspend()
+                if (remote.isNotEmpty()) {
+                    _orderHistory.value = remote
+                    val latestActive = remote.firstOrNull {
+                        it.rawStatus !in setOf("delivered", "cancelled", "rejected")
+                    }
+                    if (latestActive != null) {
+                        _activeOrder.value = latestActive
+                    }
+                }
+            } catch (_: Exception) {
+                // Conserva el pedido activo local si no hay red
+            }
+        }
     }
 
     // ── Propiedades derivadas ─────────────────────────────────────────────────
@@ -612,7 +640,13 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
             _historyError.value   = null
             try {
                 val result = supabaseRepo.getOrderHistorySuspend()
-                _orderHistory.value = result
+                val active = _activeOrder.value
+                val merged = if (active != null && result.none { it.id == active.id }) {
+                    listOf(active) + result
+                } else {
+                    result
+                }
+                _orderHistory.value = merged
             } catch (e: Exception) {
                 _historyError.value = "No se pudo cargar el historial. Verifica tu conexión."
                 // Mantiene datos locales como fallback

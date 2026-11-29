@@ -2,7 +2,9 @@
  * Ejecuta en orden los scripts de despliegue de Jagoo contra tu proyecto Supabase
  * usando la API oficial de administración (Management API):
  *   00_extensiones.sql -> 01_parte_A.sql -> 02_parte_B.sql -> 03_parte_C.sql
- *   -> 04_hardening.sql -> 05_promociones.sql -> (opcional) 06_catalogo_demo.sql
+ *   -> 04_hardening.sql -> 05_promociones.sql
+ *   -> migrations/20240401000026_admin_delete_rpcs.sql
+ *   -> (opcional) 06_catalogo_demo.sql
  *   + NOTIFY pgrst, 'reload schema';
  *
  * Requisitos (NO guardes el token en archivos ni en git):
@@ -28,15 +30,17 @@ if (!TOKEN) {
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const deployDir = path.resolve(here, '..', 'deploy')
+const migrationsDir = path.resolve(here, '..', 'migrations')
 
 const STEPS = [
-  '00_extensiones.sql',
-  '01_parte_A.sql',
-  '02_parte_B.sql',
-  '03_parte_C.sql',
-  '04_hardening.sql',
-  '05_promociones.sql',
-  ...(WITH_DEMO ? ['06_catalogo_demo.sql'] : []),
+  { dir: deployDir, file: '00_extensiones.sql' },
+  { dir: deployDir, file: '01_parte_A.sql' },
+  { dir: deployDir, file: '02_parte_B.sql' },
+  { dir: deployDir, file: '03_parte_C.sql' },
+  { dir: deployDir, file: '04_hardening.sql' },
+  { dir: deployDir, file: '05_promociones.sql' },
+  { dir: migrationsDir, file: '20240401000026_admin_delete_rpcs.sql' },
+  ...(WITH_DEMO ? [{ dir: deployDir, file: '06_catalogo_demo.sql' }] : []),
 ]
 
 async function runSql(label, sql) {
@@ -56,9 +60,9 @@ async function runSql(label, sql) {
 }
 
 async function main() {
-  for (const file of STEPS) {
-    const sql = fs.readFileSync(path.join(deployDir, file), 'utf8')
-    await runSql(file, sql)
+  for (const step of STEPS) {
+    const sql = fs.readFileSync(path.join(step.dir, step.file), 'utf8')
+    await runSql(step.file, sql)
   }
   await runSql("NOTIFY pgrst, 'reload schema'", "NOTIFY pgrst, 'reload schema';")
   console.log('\nListo: base de datos actualizada y cache de PostgREST recargada.')
