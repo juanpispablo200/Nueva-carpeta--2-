@@ -105,10 +105,9 @@ fun RestaurantDetailScreen(
 
     val isFav = favoriteIds.contains(restaurantId)
 
-    // Ítems del restaurante actual en el carrito
-    val currentRestCartItems = cartItems.filter { it.restaurantId == restaurantId }
-    val cartItemCount = currentRestCartItems.sumOf { it.quantity }
-    val cartSubtotal = currentRestCartItems.sumOf { it.totalPrice }
+    // Mostrar todos los ítems del carrito (soporta compras en múltiples negocios)
+    val cartItemCount = cartItems.sumOf { it.quantity }
+    val cartSubtotal = cartItems.sumOf { it.totalPrice }
 
     var selectedSection by remember { mutableStateOf("Todos") }
     var selectedDishForDetail by remember { mutableStateOf<Dish?>(null) }

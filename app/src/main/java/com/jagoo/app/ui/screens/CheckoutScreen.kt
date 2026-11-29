@@ -156,13 +156,13 @@ fun CheckoutScreen(
         when (res) {
             is IdAgeResult.Adult -> {
                 ageConfirmed = true
-                ageVerifiedInfo = "{res.age} años · Nac. {res.birthDate}"
+                ageVerifiedInfo = "${res.age} años · Nac. ${res.birthDate}"
                 ageScanError = null
             }
             is IdAgeResult.Minor -> {
                 ageConfirmed = false
                 ageVerifiedInfo = null
-                ageScanError = "Menor de edad detectado ({res.age} años). Solo para mayores de 18."
+                ageScanError = "Menor de edad detectado (${res.age} años). Solo para mayores de 18."
             }
             is IdAgeResult.Unreadable -> {
                 ageConfirmed = false
@@ -225,10 +225,12 @@ fun CheckoutScreen(
         }
     }
 
+    // Si el usuario paga en efectivo y deja el campo vacío, se asume pago exacto para no bloquear el botón
+    val effectiveCashTendered = if (paymentMethod == "cash") (tendered ?: total) else null
     val canConfirm = primaryAddress != null && cartItems.isNotEmpty() && !loading &&
         !belowMinimum && !zoneMissing &&
         (!hasAgeRestricted || ageConfirmed) &&
-        (paymentMethod == "transfer" || (tendered != null && change != null)) &&
+        (paymentMethod == "transfer" || !cashError) &&
         (!needsPrescription || prescriptionUri != null)
 
     Column(
@@ -870,7 +872,7 @@ fun CheckoutScreen(
                 onClick = {
                     if (!canConfirm) return@Button
                     confirmHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    cartViewModel.placeOrder(paymentMethod, if (paymentMethod == "cash") tendered else null, ageConfirmed)
+                    cartViewModel.placeOrder(paymentMethod, effectiveCashTendered, ageConfirmed)
                 },
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),

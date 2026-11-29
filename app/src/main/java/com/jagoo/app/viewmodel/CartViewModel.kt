@@ -325,18 +325,8 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
         specialInstructions: String,
         quantity: Int = 1
     ) {
-        val currentRestId = currentRestaurantId
-        if (currentRestId != null && currentRestId != dish.restaurantId) {
-            _cartConflict.value = CartConflict(
-                newDish               = dish,
-                newRestaurantName     = dish.restaurantName,
-                currentRestaurantName = currentRestaurantName ?: "otro negocio",
-                selectedOptions       = selectedOptions,
-                specialInstructions   = specialInstructions,
-                quantity              = quantity
-            )
-            return
-        }
+        // Permite agregar productos de varios negocios sin vaciar el carrito;
+        // al confirmar el pedido se crea un pedido por cada negocio automáticamente.
         addDishDirectly(dish, selectedOptions, specialInstructions, quantity)
     }
 
@@ -566,44 +556,61 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     uploadedRxPath = path
                 }
 
-                // 2. Pedido en el servidor
-                val res = withTimeout(30_000L) {
-                    supabaseRepo.createOrderSuspend(
-                        restaurantId     = restId,
-                        items            = items,
-                        deliveryAddress  = address,
-                        zoneId           = zoneId,
-                        paymentMethod    = paymentMethod,
-                        cashTendered     = if (paymentMethod == "cash") cashTendered else null,
-                        couponCode       = coupon,
-                        prescriptionPath = uploadedRxPath,
-                        ageConfirmed     = ageConfirmed
+                // 2. Pedido(s) en el servidor (si el carrito tiene varios negocios, crea uno por negocio)
+                val groupedByStore = items.groupBy { it.restaurantId }
+                var lastOrder: ActiveOrder? = null
+                var storeIdx = 0
+                for ((storeId, storeItems) in groupedByStore) {
+                    val storeName = storeItems.first().restaurantName
+                    val storeObj = RestaurantData.restaurants.find { it.id == storeId }
+                    val storeSubtotal = storeItems.sumOf { it.totalPrice }
+                    val storeCash = if (paymentMethod == "cash") {
+                        if (groupedByStore.size == 1) (cashTendered ?: (storeSubtotal + deliveryFee))
+                        else (storeSubtotal + deliveryFee)
+                    } else null
+
+                    val res = withTimeout(30_000L) {
+                        supabaseRepo.createOrderSuspend(
+                            restaurantId     = storeId,
+                            items            = storeItems,
+                            deliveryAddress  = address,
+                            zoneId           = zoneId,
+                            paymentMethod    = paymentMethod,
+                            cashTendered     = storeCash,
+                            couponCode       = if (storeIdx == 0) coupon else null,
+                            prescriptionPath = if (storeItems.any { it.dish.requiresPrescription }) uploadedRxPath else null,
+                            ageConfirmed     = ageConfirmed
+                        )
+                    }
+
+                    val created = ActiveOrder(
+                        id                = res.orderId,
+                        restaurantId      = storeId,
+                        restaurantName    = storeName,
+                        restaurantLogoUrl = storeObj?.logoUrl ?: "",
+                        items             = storeItems,
+                        subtotal          = res.subtotal,
+                        deliveryFee       = res.deliveryFee,
+                        total             = res.total,
+                        estimatedMinutes  = 25,
+                        statusStep        = OrderStatusStep.CONFIRMED,
+                        timelineItems     = buildTimeline("pending"),
+                        courier           = null,
+                        rawStatus         = "pending",
+                        paymentMethod     = paymentMethod,
+                        changeDue         = res.changeDue,
+                        transferDeadlineMillis = parseIsoMillis(res.transferDeadline),
+                        ageCheckRequired  = res.ageCheckRequired,
+                        prescriptionRequired = res.prescriptionRequired,
+                        prescriptionStatus   = if (res.prescriptionRequired) "pending" else "none"
                     )
+                    localRepo.saveOrder(created)
+                    lastOrder = created
+                    storeIdx++
                 }
 
-                val newOrder = ActiveOrder(
-                    id                = res.orderId,
-                    restaurantId      = restId,
-                    restaurantName    = restName,
-                    restaurantLogoUrl = restaurant?.logoUrl ?: "",
-                    items             = items,
-                    subtotal          = res.subtotal,
-                    deliveryFee       = res.deliveryFee,
-                    total             = res.total,
-                    estimatedMinutes  = 25,
-                    statusStep        = OrderStatusStep.CONFIRMED,
-                    timelineItems     = buildTimeline("pending"),
-                    courier           = null,
-                    rawStatus         = "pending",
-                    paymentMethod     = paymentMethod,
-                    changeDue         = res.changeDue,
-                    transferDeadlineMillis = parseIsoMillis(res.transferDeadline),
-                    ageCheckRequired  = res.ageCheckRequired,
-                    prescriptionRequired = res.prescriptionRequired,
-                    prescriptionStatus   = if (res.prescriptionRequired) "pending" else "none"
-                )
+                val newOrder = lastOrder ?: throw IllegalStateException("No se pudo crear el pedido")
                 _activeOrder.value = newOrder
-                localRepo.saveOrder(newOrder)
 
                 _cartItems.value       = emptyList()
                 _couponApplied.value   = false
