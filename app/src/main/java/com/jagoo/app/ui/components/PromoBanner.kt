@@ -110,7 +110,7 @@ fun PromoBanner(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Super Ofertas Flash",
+                    text = "Ofertas de hoy",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,

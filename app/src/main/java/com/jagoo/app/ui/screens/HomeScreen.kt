@@ -37,8 +37,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.core.content.ContextCompat
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +60,9 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
+
+@Serializable
+private data class HomeProfileNameRow(@SerialName("full_name") val fullName: String = "")
 
 @Composable
 fun HomeScreen(
@@ -75,9 +83,29 @@ fun HomeScreen(
     val isLoading by productViewModel.isLoading.collectAsState()
     val isOnline by productViewModel.isOnline.collectAsState()
 
-    val primaryAddress = addresses.find { it.isPrimary }?.fullAddress ?: "Agrega tu dirección de entrega"
-    val offerRestaurants = restaurants.filter { it.isOffer }
+    val primaryAddress = addresses.find { it.isPrimary }?.fullAddress ?: "Detectando tu ubicación..."
     val promotions by productViewModel.promotions.collectAsState()
+
+    // Cargar primer nombre real del usuario para el saludo personalizado ("Buenos días, Juan")
+    var userFirstName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        try {
+            val user = com.jagoo.app.data.remote.SupabaseClient.client.auth.currentUserOrNull()
+            val metaName = user?.userMetadata?.get("full_name")?.toString()?.trim('"')?.trim()
+            if (!metaName.isNullOrBlank()) {
+                userFirstName = metaName.substringBefore(" ")
+            } else if (user != null) {
+                val row = com.jagoo.app.data.remote.SupabaseClient.client
+                    .from("profiles")
+                    .select { filter { eq("id", user.id) } }
+                    .decodeSingleOrNull<HomeProfileNameRow>()
+                val dbName = row?.fullName?.trim()
+                if (!dbName.isNullOrBlank()) {
+                    userFirstName = dbName.substringBefore(" ")
+                }
+            }
+        } catch (_: Exception) {}
+    }
 
     // ── Actualización automática de ubicación GPS al abrir la app ─────────────
     val context = LocalContext.current
@@ -128,6 +156,7 @@ fun HomeScreen(
             showSearchBar = true,
             searchQuery = searchQuery,
             deliveryAddress = primaryAddress,
+            greetingName = userFirstName,
             placeholderText = "¿Qué se te antoja hoy?",
             onSearchQueryChange = { productViewModel.updateSearchQuery(it) },
             onAddressClick = onNavigateToAddresses
@@ -261,57 +290,13 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            // 3. Super Ofertas Flash (carrusel vibrante con contador regresivo)
+            // 3. Única sección de ofertas: "Ofertas de hoy"
             if (promotions.isNotEmpty()) {
                 PromoBanner(promotions = promotions, onClick = onNavigateToRestaurant)
                 Spacer(modifier = Modifier.height(22.dp))
             }
 
-            // Seccion "Ofertas del día"
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = JagooSpacing.md),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocalOffer,
-                    contentDescription = null,
-                    tint = JagooGreen,
-                    modifier = Modifier.width(20.dp)
-                )
-                Text(
-                    text = "Ofertas del día",
-                    fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = JagooTextPrimary,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = JagooSpacing.md),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(offerRestaurants) { restaurant ->
-                    RestaurantCard(
-                        restaurant = restaurant,
-                        isFavorite = favoriteIds.contains(restaurant.id),
-                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
-                        onClick = { onNavigateToRestaurant(restaurant.id) },
-                        modifier = Modifier.width(280.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Sección "Restaurantes cerca de ti"
+            // Sección "Negocios cerca de ti"
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

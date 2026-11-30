@@ -73,15 +73,26 @@ fun JagooHeader(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val timeGreeting = when (hour) {
+        in 5..11 -> "Buenos días"
+        in 12..18 -> "Buenas tardes"
+        else -> "Buenas noches"
+    }
+    val fullGreeting = if (!greetingName.isNullOrBlank()) {
+        "$timeGreeting, $greetingName"
+    } else {
+        "$timeGreeting, bienvenido"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+            .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
             .background(HeaderBrush)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = JagooSpacing.md, vertical = 12.dp)
+            .padding(start = JagooSpacing.md, end = JagooSpacing.md, top = 10.dp, bottom = 12.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 
             // ── Fila superior: Jagoo. a la izquierda + píldora de dirección a la derecha ──
             Row(
@@ -174,14 +185,14 @@ fun JagooHeader(
                 }
             }
 
-            // ── Saludo personalizado compacto ──
+            // ── Saludo personalizado dinámico según hora del día y nombre del usuario ──
             if (showSearchBar && !showBackButton && categoryTitle == null) {
                 Text(
-                    text = if (!greetingName.isNullOrBlank()) "¡Hola, $greetingName!" else "¡Hola!",
+                    text = fullGreeting,
                     fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.94f)
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.92f)
                 )
             }
 
