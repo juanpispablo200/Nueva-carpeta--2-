@@ -62,28 +62,29 @@ fun JagooHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(HeaderBottomShape)
+            .clip(RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp))
             .background(HeaderDark)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = JagooSpacing.md, vertical = 14.dp)
+            .padding(horizontal = JagooSpacing.md, vertical = 10.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 
-            // ── Top row: back | logo/title | (empty right) ──────────────────
+            // ── Top row compacta: logo transparente a la izquierda + dirección GPS a la derecha ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 if (showBackButton) {
                     IconButton(
                         onClick = onBackClick,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Regresar",
                             tint = Color.White,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(Modifier.width(4.dp))
@@ -94,91 +95,82 @@ fun JagooHeader(
                         text = categoryTitle,
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         color = Color.White,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }
                     )
                 } else {
-                    // Brand mark — yellow square + "Jagoo"
+                    // Logo transparente minimalista (sin caja amarilla pesada)
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(JagooYellow),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "J",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp,
-                                color = HeaderDark
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Jagoo",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp,
+                            fontSize = 19.sp,
                             color = Color.White,
                             modifier = Modifier.semantics { heading() }
                         )
+                        Text(
+                            text = ".",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 22.sp,
+                            color = JagooYellow
+                        )
+                    }
+
+                    if (!showBackButton) {
+                        Spacer(Modifier.width(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AddressPill)
+                                .clickable(enabled = onAddressClick != null) { onAddressClick?.invoke() }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = JagooYellow,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = deliveryAddress,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = "Cambiar dirección",
+                                tint = Color.White.copy(alpha = 0.75f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // ── Address pill ─────────────────────────────────────────────────
-            if (!showBackButton) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(AddressPill)
-                        .clickable(enabled = onAddressClick != null) { onAddressClick?.invoke() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = JagooYellow,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = deliveryAddress,
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Cambiar dirección",
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            // ── Search bar ───────────────────────────────────────────────────
+            // ── Search bar compacta ──────────────────────────────────────────
             if (showSearchBar) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(SearchBg)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(

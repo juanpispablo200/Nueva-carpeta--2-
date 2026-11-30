@@ -212,26 +212,13 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(18.dp))
             }
 
-            // Tipos de negocio: restaurantes, tiendas, farmacias, licorerías
-            Text(
-                text = "¿Qué necesitas?",
-                fontFamily = PoppinsFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = JagooTextPrimary,
-                modifier = Modifier
-                    .padding(horizontal = JagooSpacing.md)
-                    .semantics { heading() }
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
+            // Accesos rápidos con fotos circulares limpias
             BusinessTypeTiles(
                 selectedType = selectedType,
                 onSelect = { productViewModel.selectType(it) }
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Categorías de comida: solo aplican a restaurantes
             if (selectedType == null || selectedType == "restaurante") {    

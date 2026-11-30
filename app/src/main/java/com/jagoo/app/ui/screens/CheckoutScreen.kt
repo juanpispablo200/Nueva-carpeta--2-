@@ -145,14 +145,12 @@ fun CheckoutScreen(
     // Método de pago: efectivo o transferencia
     var paymentMethod by rememberSaveable { mutableStateOf("cash") }
     var cashText by rememberSaveable { mutableStateOf("") }
-    val ageStatus by cartViewModel.ageStatus.collectAsState()
-    // Si el usuario ya verificó que es adulto (+18) en su perfil, se confirma automáticamente
-    var ageConfirmed by rememberSaveable { mutableStateOf(ageStatus == com.jagoo.app.viewmodel.AgeStatus.ADULT) }
-    LaunchedEffect(ageStatus) {
-        if (ageStatus == com.jagoo.app.viewmodel.AgeStatus.ADULT) {
-            ageConfirmed = true
-        }
-    }
+    // Verificación estricta +18 (cédula ecuatoriana Módulo 10 + fecha de nacimiento >= 18 años)
+    var cedulaInput by rememberSaveable { mutableStateOf("") }
+    var birthDayInput by rememberSaveable { mutableStateOf("") }
+    var birthMonthInput by rememberSaveable { mutableStateOf("") }
+    var birthYearInput by rememberSaveable { mutableStateOf("") }
+    var ageConfirmed by rememberSaveable { mutableStateOf(false) }
     var ageVerifiedInfo by rememberSaveable { mutableStateOf<String?>(null) }
     var ageScanLoading by remember { mutableStateOf(false) }
     var ageScanError by remember { mutableStateOf<String?>(null) }
@@ -535,33 +533,115 @@ fun CheckoutScreen(
 
                         Text(
                             text = if (ageConfirmed) {
-                                "Mayoría de edad confirmada (" + (ageVerifiedInfo ?: "+18 años") + "). La foto de cédula es opcional."
+                                "Cédula ecuatoriana y mayoría de edad verificadas (" + (ageVerifiedInfo ?: "+18 años") + ")."
                             } else {
-                                "Este pedido incluye productos +18. Confirma que eres mayor de 18 años (o escanea tu cédula de forma opcional)."
+                                "Venta exclusiva para mayores de 18 años. Ingresa tu cédula ecuatoriana (10 dígitos) y fecha de nacimiento para validar."
                             },
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.sp,
                             color = if (ageConfirmed) JagooGreen else JagooTextMuted
                         )
 
+                        OutlinedTextField(
+                            value = cedulaInput,
+                            onValueChange = {
+                                cedulaInput = it.filter(Char::isDigit).take(10)
+                                ageConfirmed = false
+                                ageVerifiedInfo = null
+                                ageScanError = null
+                            },
+                            label = { Text("Cédula ecuatoriana (10 dígitos)") },
+                            placeholder = { Text("Ej. 1104680135") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { ageConfirmed = !ageConfirmed }
-                                .padding(vertical = 4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            androidx.compose.material3.Checkbox(
-                                checked = ageConfirmed,
-                                onCheckedChange = { ageConfirmed = it }
+                            OutlinedTextField(
+                                value = birthDayInput,
+                                onValueChange = {
+                                    birthDayInput = it.filter(Char::isDigit).take(2)
+                                    ageConfirmed = false
+                                    ageScanError = null
+                                },
+                                label = { Text("Día") },
+                                placeholder = { Text("15") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            OutlinedTextField(
+                                value = birthMonthInput,
+                                onValueChange = {
+                                    birthMonthInput = it.filter(Char::isDigit).take(2)
+                                    ageConfirmed = false
+                                    ageScanError = null
+                                },
+                                label = { Text("Mes") },
+                                placeholder = { Text("05") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = birthYearInput,
+                                onValueChange = {
+                                    birthYearInput = it.filter(Char::isDigit).take(4)
+                                    ageConfirmed = false
+                                    ageScanError = null
+                                },
+                                label = { Text("Año") },
+                                placeholder = { Text("1995") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1.3f)
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                when (val res = com.jagoo.app.data.EcuadorCedulaValidator.verifyAdult(
+                                    cedulaRaw = cedulaInput,
+                                    dayRaw = birthDayInput,
+                                    monthRaw = birthMonthInput,
+                                    yearRaw = birthYearInput
+                                )) {
+                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.ValidAdult -> {
+                                        ageConfirmed = true
+                                        ageVerifiedInfo = "${res.age} años · C.I. ${res.cedula}"
+                                        ageScanError = null
+                                    }
+                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.InvalidCedula -> {
+                                        ageConfirmed = false
+                                        ageVerifiedInfo = null
+                                        ageScanError = res.reason
+                                    }
+                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.InvalidBirthDate -> {
+                                        ageConfirmed = false
+                                        ageVerifiedInfo = null
+                                        ageScanError = res.reason
+                                    }
+                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.UnderAge -> {
+                                        ageConfirmed = false
+                                        ageVerifiedInfo = null
+                                        ageScanError = "No autorizado: debes tener al menos 18 años para comprar alcohol (edad: ${res.age} años)."
+                                    }
+                                }
+                            },
+                            shape = PillShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
                             Text(
-                                text = "Confirmo que soy mayor de 18 años",
+                                text = if (ageConfirmed) "Cédula verificada (+18)" else "Validar cédula y edad (+18)",
                                 fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = JagooTextPrimary
+                                color = Color.White
                             )
                         }
 

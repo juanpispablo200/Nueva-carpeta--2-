@@ -359,24 +359,44 @@ fun RestaurantDetailScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Buscador dentro de este negocio
-            OutlinedTextField(
-                value = dishQuery,
-                onValueChange = { dishQuery = it },
-                label = { Text("Buscar en este negocio") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JagooGreen) },
-                trailingIcon = {
-                    if (dishQuery.isNotEmpty()) {
-                        IconButton(onClick = { dishQuery = "" }, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda", tint = JagooGreen)
-                        }
-                    }
-                },
-                singleLine = true,
+            // Buscador minimalista tipo pill (sin bordes duros)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFFF1F3F5),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-            )
+            ) {
+                OutlinedTextField(
+                    value = dishQuery,
+                    onValueChange = { dishQuery = it },
+                    placeholder = {
+                        Text(
+                            "Buscar en ${restaurant.name}...",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 13.sp,
+                            color = JagooTextMuted
+                        )
+                    },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp)) },
+                    trailingIcon = {
+                        if (dishQuery.isNotEmpty()) {
+                            IconButton(onClick = { dishQuery = "" }, modifier = Modifier.size(44.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda", tint = JagooTextSecondary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = JagooGreen.copy(alpha = 0.45f),
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color(0xFFF1F3F5)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(modifier = Modifier.height(6.dp))
             // Selector de secciones del menú en scroll horizontal

@@ -436,6 +436,55 @@ private fun AddAddressModal(
     }
 }
 
+private fun cleanGpsLine(addr: android.location.Address?): String? {
+    if (addr == null) return null
+    val rawLine = addr.getAddressLine(0)
+        ?.replace(Regex("^[A-Z0-9]{4}\\+[A-Z0-9]{2,3},?\\s*"), "")
+        ?.trim()
+    val street = listOfNotNull(
+        addr.thoroughfare?.takeIf { it.isNotBlank() && !it.contains("+") },
+        addr.subLocality?.takeIf { it.isNotBlank() && !it.contains("+") },
+        addr.locality?.takeIf { it.isNotBlank() }
+    ).distinct().joinToString(", ")
+    return when {
+        street.isNotBlank() -> street
+        !rawLine.isNullOrBlank() -> rawLine
+        else -> null
+    }
+}
+
+/**
+ * Obtiene calle exacta y barrio mediante OpenStreetMap Nominatim (gratis, sin API key),
+ * ideal para direcciones precisas en ciudades de Ecuador como Loja, Cuenca, Quito o Guayaquil.
+ */
+private fun fetchNominatimAddress(lat: Double, lon: Double): String? {
+    return try {
+        val url = java.net.URL(
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=18&addressdetails=1&accept-language=es"
+        )
+        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 5000
+            setRequestProperty("User-Agent", "JagooDeliveryEcuador/1.0")
+        }
+        if (conn.responseCode != 200) return null
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        val json = org.json.JSONObject(body)
+        val addr = json.optJSONObject("address") ?: return null
+        val road = addr.optString("road").ifBlank { addr.optString("pedestrian") }.ifBlank { addr.optString("residential") }
+        val house = addr.optString("house_number")
+        val barrio = addr.optString("neighbourhood").ifBlank { addr.optString("suburb") }.ifBlank { addr.optString("quarter") }
+        val city = addr.optString("city").ifBlank { addr.optString("town") }.ifBlank { addr.optString("village") }
+
+        val streetPart = listOf(road, house).filter { it.isNotBlank() }.joinToString(" ")
+        val parts = listOf(streetPart, barrio, city).filter { it.isNotBlank() }.distinct()
+        parts.joinToString(", ").takeIf { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
+    }
+}
+
 @SuppressLint("MissingPermission")
 internal fun detectGpsAddress(
     context: Context,
@@ -449,23 +498,24 @@ internal fun detectGpsAddress(
                 onResult(null)
                 return@addOnSuccessListener
             }
-            val geocoder = Geocoder(context, Locale("es", "EC"))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                geocoder.getFromLocation(loc.latitude, loc.longitude, 1) { list ->
-                    val line = list.firstOrNull()?.getAddressLine(0)
-                    onResult(line ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}")
-                }
-            } else {
-                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                    val line = try {
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                // 1) Intentar calle y barrio exactos vía Nominatim (OSM)
+                val osmAddress = fetchNominatimAddress(loc.latitude, loc.longitude)
+                val finalLine = if (!osmAddress.isNullOrBlank()) {
+                    osmAddress
+                } else {
+                    // 2) Fallback a Geocoder de Android sin códigos Plus
+                    try {
+                        val geocoder = Geocoder(context, Locale("es", "EC"))
                         @Suppress("DEPRECATION")
-                        geocoder.getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.getAddressLine(0)
+                        cleanGpsLine(geocoder.getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull())
                     } catch (_: Exception) {
                         null
                     }
-                    withContext(Dispatchers.Main) {
-                        onResult(line ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}")
-                    }
+                } ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}"
+
+                withContext(Dispatchers.Main) {
+                    onResult(finalLine)
                 }
             }
         }
