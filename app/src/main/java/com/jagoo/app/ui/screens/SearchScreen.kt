@@ -106,6 +106,8 @@ fun SearchScreen(
     ) {
         JagooHeader(
             showSearchBar       = true,
+            showAddressPill     = false,
+            showGreeting        = false,
             searchQuery         = searchQuery,
             placeholderText     = "Busca negocios o productos...",
             onSearchQueryChange = { productViewModel.updateSearchQuery(it) }

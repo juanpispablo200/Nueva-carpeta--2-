@@ -61,6 +61,8 @@ private val AddressPill = Color(0x2BFFFFFF)
 fun JagooHeader(
     showSearchBar: Boolean = false,
     showBackButton: Boolean = false,
+    showAddressPill: Boolean = true,
+    showGreeting: Boolean = true,
     categoryTitle: String? = null,
     deliveryAddress: String = "Detectando tu ubicación...",
     greetingName: String? = null,
@@ -145,7 +147,7 @@ fun JagooHeader(
                         )
                     }
 
-                    if (!showBackButton) {
+                    if (!showBackButton && showAddressPill) {
                         Spacer(Modifier.width(10.dp))
                         Row(
                             modifier = Modifier
@@ -186,7 +188,7 @@ fun JagooHeader(
             }
 
             // ── Saludo personalizado dinámico según hora del día y nombre del usuario ──
-            if (showSearchBar && !showBackButton && categoryTitle == null) {
+            if (showSearchBar && !showBackButton && showGreeting && categoryTitle == null) {
                 Text(
                     text = fullGreeting,
                     fontFamily = PoppinsFontFamily,

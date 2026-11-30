@@ -106,7 +106,11 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDeliveryAddress(address: String) { _deliveryAddress.value = address }
 
+    private val cartPrefs = application.getSharedPreferences("jagoo_cart_prefs", Context.MODE_PRIVATE)
+
     init {
+        // Restaurar carrito guardado en disco para que nunca se pierdan los productos agregados
+        _cartItems.value = loadPersistedCart()
         // Cargar historial al iniciar (desde local como fallback inicial)
         val localHistory = localRepo.getOrderHistory()
         _orderHistory.value = localHistory
@@ -114,6 +118,63 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
         localHistory.firstOrNull {
             it.rawStatus !in setOf("delivered", "cancelled", "rejected")
         }?.let { _activeOrder.value = it }
+    }
+
+    private fun persistCart(items: List<CartItem>) {
+        try {
+            val arr = org.json.JSONArray()
+            items.forEach { ci ->
+                val obj = org.json.JSONObject().apply {
+                    put("dishId", ci.dish.id)
+                    put("restaurantId", ci.restaurantId)
+                    put("restaurantName", ci.restaurantName)
+                    put("menuSection", ci.dish.menuSection)
+                    put("name", ci.dish.name)
+                    put("description", ci.dish.description)
+                    put("price", ci.dish.price)
+                    put("imageUrl", ci.dish.imageUrl)
+                    put("isAgeRestricted", ci.dish.isAgeRestricted)
+                    put("requiresPrescription", ci.dish.requiresPrescription)
+                    put("quantity", ci.quantity)
+                    put("specialInstructions", ci.specialInstructions)
+                }
+                arr.put(obj)
+            }
+            cartPrefs.edit().putString("cart_items_v1", arr.toString()).apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun loadPersistedCart(): List<CartItem> {
+        return try {
+            val raw = cartPrefs.getString("cart_items_v1", null) ?: return emptyList()
+            val arr = org.json.JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val dish = Dish(
+                    id = o.optString("dishId"),
+                    restaurantId = o.optString("restaurantId"),
+                    restaurantName = o.optString("restaurantName"),
+                    menuSection = o.optString("menuSection"),
+                    name = o.optString("name"),
+                    description = o.optString("description"),
+                    price = o.optDouble("price", 0.0),
+                    imageUrl = o.optString("imageUrl"),
+                    isAgeRestricted = o.optBoolean("isAgeRestricted", false),
+                    requiresPrescription = o.optBoolean("requiresPrescription", false)
+                )
+                val qty = o.optInt("quantity", 1).coerceAtLeast(1)
+                if (dish.id.isBlank()) null else CartItem(
+                    dish = dish,
+                    restaurantId = dish.restaurantId,
+                    restaurantName = dish.restaurantName,
+                    quantity = qty,
+                    selectedOptions = emptyList(),
+                    specialInstructions = o.optString("specialInstructions")
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     /**
@@ -431,6 +492,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+        persistCart(_cartItems.value)
     }
 
     fun updateQuantity(dishId: String, newQuantity: Int) {
@@ -443,13 +505,19 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                 } else items
             }
         }
+        persistCart(_cartItems.value)
     }
 
     fun removeItem(dishId: String) {
         _cartItems.update { it.filter { item -> item.dish.id != dishId } }
+        persistCart(_cartItems.value)
     }
 
-    fun clearCart() { _cartItems.value = emptyList(); _promo.value = null }
+    fun clearCart() {
+        _cartItems.value = emptyList()
+        _promo.value = null
+        persistCart(emptyList())
+    }
 
     // ── Cupón — validación real contra Supabase ───────────────────────────────
     fun setCouponCode(code: String) {
@@ -613,6 +681,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                 _activeOrder.value = newOrder
 
                 _cartItems.value       = emptyList()
+                persistCart(emptyList())
                 _couponApplied.value   = false
                 _couponCode.value      = ""
                 _couponDiscount.value  = 0.0

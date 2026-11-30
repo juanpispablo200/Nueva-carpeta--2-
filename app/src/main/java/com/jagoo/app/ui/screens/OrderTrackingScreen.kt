@@ -191,7 +191,10 @@ fun OrderTrackingScreen(
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        JagooHeader()
+        JagooHeader(
+            showAddressPill = false,
+            showGreeting = false
+        )
 
         // Banner animado de cambio de estado
         OrderStatusBanner(statusStep = displayOrder?.statusStep)
@@ -396,8 +399,13 @@ fun OrderTrackingScreen(
                                     fontSize = 15.sp,
                                     color = Color.White
                                 )
+                                val itemCountText = if (order.items.isNotEmpty()) {
+                                    "${order.items.sumOf { it.quantity }} productos"
+                                } else {
+                                    "Pedido activo"
+                                }
                                 Text(
-                                    text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · ${order.items.size} productos",
+                                    text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · $itemCountText",
                                     fontFamily = PoppinsFontFamily,
                                     fontSize = 11.sp,
                                     color = Color.White.copy(alpha = 0.8f)
@@ -467,8 +475,9 @@ fun OrderTrackingScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(JagooSpacing.sm))
+                            val qtyLabel = if (order.items.isNotEmpty()) "${order.items.sumOf { it.quantity }} productos" else "Pedido"
                             Text(
-                                text = "${order.items.size} platos · $${
+                                text = "$qtyLabel · $${
                                     String.format(Locale.US, "%.2f", order.total).replace('.', ',')
                                 } · ${if (order.paymentMethod == "transfer") "Transferencia" else "Efectivo"}",
                                 fontFamily = PoppinsFontFamily,

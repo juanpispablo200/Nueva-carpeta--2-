@@ -183,8 +183,21 @@ fun NavGraph(
 
         composable(Screen.Cart.route) {
             CartScreen(
-                cartViewModel   = cartViewModel,
-                onContinueClick = { navController.navigate(Screen.Checkout.route) }
+                cartViewModel    = cartViewModel,
+                onContinueClick  = { navController.navigate(Screen.Checkout.route) },
+                onExploreClick   = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onSelectCategory = { typeKey ->
+                    productViewModel.selectType(typeKey)
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Home.route) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
