@@ -60,9 +60,9 @@ fun OrderTimeline(
     val doneCount = items.count { it.isCompleted }
 
     val steps = listOf(
-        TimelineStep(Icons.Default.Store,     "Cocina",      done = doneCount >= 1, active = doneCount == 0),
-        TimelineStep(Icons.Default.TwoWheeler,"Repartidor",  done = doneCount >= 2, active = doneCount == 1),
-        TimelineStep(Icons.Default.Home,      "Tu puerta",   done = doneCount >= 3, active = doneCount == 2)
+        TimelineStep(Icons.Default.Store,     "Cocina/Tienda", done = doneCount >= 1, active = doneCount == 0),
+        TimelineStep(Icons.Default.TwoWheeler,"Repartidor",    done = doneCount >= 2, active = doneCount == 1),
+        TimelineStep(Icons.Default.Home,      "Tu puerta",     done = doneCount >= 3, active = doneCount == 2)
     )
 
     Column(modifier = Modifier.fillMaxWidth()) {

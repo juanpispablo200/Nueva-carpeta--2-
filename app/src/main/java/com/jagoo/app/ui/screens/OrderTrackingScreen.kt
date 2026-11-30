@@ -268,139 +268,136 @@ fun OrderTrackingScreen(
                     .padding(horizontal = JagooSpacing.md, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // ── Tarjeta del restaurante ───────────────────────────────────
+                // ── Tarjeta Hero Unificada (Tiempo 25 min + Estado + Negocio) ──
+                val statusLabel = com.jagoo.app.data.OrderStatusText.label(order)
+                val statusDesc  = com.jagoo.app.data.OrderStatusText.description(order)
+                val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    colors = listOf(Color(0xFF0A4A23), Color(0xFF136B36))
+                )
+
                 Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .background(heroBrush)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(JagooYellow)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AsyncImage(
-                                model = order.restaurantLogoUrl,
-                                contentDescription = order.restaurantName,
+                            // Bloque amarillo de tiempo estimado
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column {
-                            Text(
-                                text = order.restaurantName,
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = JagooTextPrimary
-                            )
-                            Text(
-                                text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · ${order.items.size} productos",
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 12.sp,
-                                color = Color(0xFF5A5A5A)
-                            )
-                        }
-                    }
-                }
-
-                // ── Hero: tiempo + estado ─────────────────────────────────────
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(110.dp),
-                    horizontalArrangement = Arrangement.spacedBy(JagooSpacing.sm)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(90.dp)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(JagooYellow)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "${order.estimatedMinutes}",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp,
-                                color = JagooGreen,
-                                lineHeight = 32.sp
-                            )
-                            Text(
-                                text = "min",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = JagooGreen
-                            )
-                        }
-                    }
-
-                    // Estado en texto según el estado real, pago y receta
-                    val statusLabel = com.jagoo.app.data.OrderStatusText.label(order)
-                    val statusDesc  = com.jagoo.app.data.OrderStatusText.description(order)
-
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = JagooGreen),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.TwoWheeler,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(JagooYellowBadge)
-                                        .padding(horizontal = JagooSpacing.sm, vertical = 2.dp)
-                                ) {
+                                    .size(82.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(JagooYellow)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        text = statusLabel,
+                                        text = "${order.estimatedMinutes}",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 30.sp,
+                                        color = Color(0xFF0A4A23),
+                                        lineHeight = 30.sp
+                                    )
+                                    Text(
+                                        text = "min",
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = JagooGreen
+                                        fontSize = 15.sp,
+                                        color = Color(0xFF0A4A23)
                                     )
                                 }
                             }
-                            Column {
+
+                            // Píldora de estado + titular + llegada aprox
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.TwoWheeler,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(JagooYellowBadge)
+                                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = statusLabel,
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF0A4A23)
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = statusDesc,
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
+                                    lineHeight = 19.sp,
                                     color = Color.White
                                 )
                                 Text(
-                                    text = "Llegada aprox. en ~${order.estimatedMinutes} min",
+                                    text = "Llegada aprox. ~${order.estimatedMinutes} min",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = Color.White.copy(alpha = 0.82f)
+                                )
+                            }
+                        }
+
+                        // Fila inferior del negocio dentro del mismo Hero
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(JagooYellow)
+                                    .padding(2.dp)
+                            ) {
+                                AsyncImage(
+                                    model = order.restaurantLogoUrl,
+                                    contentDescription = order.restaurantName,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(Color.White)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = order.restaurantName,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · ${order.items.size} productos",
                                     fontFamily = PoppinsFontFamily,
                                     fontSize = 11.sp,
                                     color = Color.White.copy(alpha = 0.8f)

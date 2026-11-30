@@ -287,149 +287,199 @@ fun ProfileScreen(
         )
     }
 
+    val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+        colors = listOf(Color(0xFF0A4A23), Color(0xFF0F6834))
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(JagooBackground)
+            .verticalScroll(rememberScrollState())
     ) {
-        JagooHeader(
-            deliveryAddress = primaryAddr,
-            onAddressClick = onNavigateToAddresses
-        )
-
-        Column(
+        // ── Cabecera verde degradada "Mi Perfil" ─────────────────────────────
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .fillMaxWidth()
+                .background(heroBrush)
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp)
         ) {
-            // ── Tarjeta de perfil editable ────────────────────────────────
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = "Mi Perfil",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    color = Color.White,
+                    modifier = Modifier.semantics { heading() }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(JagooYellow)
+                            .padding(2.5.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(CircleShape)
-                                .background(JagooYellow)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = JagooGreen,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        if (editing) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = editName,
-                                    onValueChange = { editName = it },
-                                    label = { Text("Nombre") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                OutlinedTextField(
-                                    value = editPhone,
-                                    onValueChange = { editPhone = it },
-                                    label = { Text("Teléfono") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        } else {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = displayName,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = JagooTextPrimary
-                                )
-                                Text(
-                                    text = displayPhone,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontSize = 13.sp,
-                                    color = JagooTextSecondary
-                                )
-                            }
-                        }
-
-                        if (editing) {
-                            if (saving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = JagooGreen,
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                IconButton(
-                                    onClick = {
-                                        saving = true
-                                        authViewModel.updateProfile(editName, editPhone) { ok ->
-                                            saving = false
-                                            if (ok) {
-                                                displayName  = editName
-                                                displayPhone = editPhone
-                                                saveMsg      = "Guardado"
-                                                editing      = false
-                                            } else {
-                                                saveMsg = "Error al guardar"
-                                            }
-                                        }
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(Icons.Default.Check, "Guardar perfil", tint = JagooGreen)
-                                }
-                            }
-                        } else {
-                            IconButton(
-                                onClick = {
-                                    editName  = displayName
-                                    editPhone = displayPhone
-                                    editing   = true
-                                    saveMsg   = null
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(Icons.Default.Edit, "Editar perfil", tint = JagooGreen, modifier = Modifier.size(20.dp))
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = JagooGreen,
+                            modifier = Modifier.size(34.dp)
+                        )
                     }
 
-                    if (saveMsg != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = saveMsg!!,
+                            text = displayName,
                             fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                            color = Color.White
+                        )
+                        Text(
+                            text = displayPhone,
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.82f)
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .clickable {
+                                editName = if (displayName == "Mi perfil") "" else displayName
+                                editPhone = if (displayPhone == "Sin teléfono") "" else displayPhone
+                                saveMsg = null
+                                editing = !editing
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar perfil",
+                            tint = Color.White,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (editing) "Cerrar" else "Editar",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = if (saveMsg == "Guardado") JagooGreen else JagooRed,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            color = Color.White
                         )
                     }
                 }
             }
+        }
 
-            // ── Opciones del menú ─────────────────────────────────────────
+        // ── Hoja blanca redondeada con opciones + Cerrar sesión ──────────────
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (editing) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = editName,
+                            onValueChange = { editName = it },
+                            label = { Text("Nombre completo") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = editPhone,
+                            onValueChange = { editPhone = it },
+                            label = { Text("Teléfono") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = { editing = false; saveMsg = null },
+                                shape = PillShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEEEEE)),
+                                modifier = Modifier.weight(1f).height(46.dp)
+                            ) {
+                                Text("Cancelar", color = JagooTextPrimary, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold)
+                            }
+                            Button(
+                                onClick = {
+                                    saving = true
+                                    saveMsg = null
+                                    authViewModel.updateProfile(editName, editPhone) { ok ->
+                                        saving = false
+                                        if (ok) {
+                                            displayName = editName.trim()
+                                            displayPhone = editPhone.trim().ifBlank { "Sin teléfono" }
+                                            editing = false
+                                            saveMsg = "Guardado"
+                                        } else {
+                                            saveMsg = "Error al guardar"
+                                        }
+                                    }
+                                },
+                                enabled = !saving && editName.isNotBlank(),
+                                shape = PillShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                                modifier = Modifier.weight(1f).height(46.dp)
+                            ) {
+                                if (saving) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                                } else {
+                                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Guardar", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (saveMsg != null) {
+                Text(
+                    text = saveMsg!!,
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 12.sp,
+                    color = if (saveMsg == "Guardado") JagooGreen else JagooRed,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -460,7 +510,7 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         icon     = Icons.Default.Notifications,
                         title    = "Notificaciones",
-                        subtitle = "Promociones y estado del pedido",
+                        subtitle = "Configura alertas y promociones",
                         onClick  = {
                             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -471,31 +521,51 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         icon     = Icons.AutoMirrored.Filled.HelpOutline,
                         title    = "Centro de Ayuda",
-                        subtitle = "Preguntas frecuentes y soporte",
+                        subtitle = "Preguntas frecuentes y ayuda",
                         onClick  = { showHelpDialog = true }
                     )
-                }
-            }
 
-            // ── Cerrar sesión ─────────────────────────────────────────────
-            Button(
-                onClick  = onLogout,
-                shape    = PillShape,
-                colors   = ButtonDefaults.buttonColors(containerColor = JagooRed),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Text(
-                    text       = "Cerrar sesión",
-                    fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize   = 15.sp,
-                    color      = Color.White
-                )
+                    androidx.compose.material3.HorizontalDivider(
+                        color = Color(0xFFF0F2F5),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onLogout() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFCE8E8))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = JagooRed,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Text(
+                            text = "Cerrar sesión",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = JagooRed
+                        )
+                    }
+                }
             }
 
             com.jagoo.app.ui.components.LegalLinks()
 
-            // ── Eliminar cuenta ───────────────────────────────────────────
             TextButton(
                 onClick  = { deleteConfirmText = ""; authViewModel.resetDeleteState(); showDeleteDialog = true },
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
@@ -504,8 +574,8 @@ fun ProfileScreen(
                     text       = "Eliminar mi cuenta",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize   = 14.sp,
-                    color      = JagooRed
+                    fontSize   = 13.sp,
+                    color      = JagooRed.copy(alpha = 0.85f)
                 )
             }
         }
