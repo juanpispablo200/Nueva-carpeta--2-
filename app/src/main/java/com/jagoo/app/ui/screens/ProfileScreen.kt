@@ -358,7 +358,11 @@ fun ProfileScreen(
                         ) {
                             if (avatarVersion > 0L && avatarFile.exists()) {
                                 AsyncImage(
-                                    model = "${avatarFile.absolutePath}?v=$avatarVersion",
+                                    model = coil.request.ImageRequest.Builder(context)
+                                        .data(avatarFile)
+                                        .memoryCacheKey("avatar_$avatarVersion")
+                                        .diskCacheKey("avatar_$avatarVersion")
+                                        .build(),
                                     contentDescription = "Foto de perfil",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize().clip(CircleShape)

@@ -173,39 +173,6 @@ fun CartScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(JagooSpacing.md))
-
-                    // Nota: los cupones se aplican en el checkout
-                    Card(
-                        shape = CouponShape,
-                        colors = CardDefaults.cardColors(containerColor = JagooYellow.copy(alpha = 0.2f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocalOffer,
-                                contentDescription = "Cupón",
-                                tint = JagooGreen,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Aplicarás tu cupón en el siguiente paso",
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 12.sp,
-                                color = JagooGreen
-                            )
-                        }
-                    }
-
                     Spacer(modifier = Modifier.height(JagooSpacing.lg))
 
                     Column(
