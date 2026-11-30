@@ -1,4 +1,35 @@
 workflows:
+  jagoo-ios-unsigned:
+    name: Jagoo Client iOS (Gratis sin Apple Developer)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen & generate project
+        script: |
+          brew install xcodegen
+          cd ios-app
+          xcodegen generate
+      - name: Build unsigned IPA for Sideloadly
+        script: |
+          cd ios-app
+          xcodebuild \
+            -project JagooClient.xcodeproj \
+            -scheme JagooClient \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/Jagoo.app Payload/
+          zip -r -y JagooClient-unsigned.ipa Payload
+    artifacts:
+      - ios-app/JagooClient-unsigned.ipa
+
   jagoo-ios-appstore:
     name: Jagoo Client iOS (TestFlight & App Store)
     max_build_duration: 60
