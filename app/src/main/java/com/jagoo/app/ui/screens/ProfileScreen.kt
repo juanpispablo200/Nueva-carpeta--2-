@@ -77,8 +77,14 @@ import androidx.compose.ui.semantics.semantics
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import com.jagoo.app.viewmodel.ProductViewModel
+import java.io.File
 
 @Composable
 fun ProfileScreen(
@@ -190,6 +196,23 @@ fun ProfileScreen(
     var showFavoritesDialog by remember { mutableStateOf(false) }
     var showPaymentDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
+
+    // Foto de perfil persistente en almacenamiento privado de la app
+    val avatarFile = remember(context) { File(context.filesDir, "profile_avatar.jpg") }
+    var avatarVersion by remember { mutableStateOf(if (avatarFile.exists()) avatarFile.lastModified() else 0L) }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    avatarFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                avatarVersion = System.currentTimeMillis()
+                saveMsg = "Foto actualizada"
+            }
+        }
+    }
 
     // Cargar perfil real desde Supabase al entrar
     LaunchedEffect(Unit) {
@@ -319,67 +342,144 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(JagooYellow)
-                            .padding(2.5.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
+                            .size(70.dp)
+                            .clickable { photoPickerLauncher.launch("image/*") }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = JagooGreen,
-                            modifier = Modifier.size(34.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(66.dp)
+                                .clip(CircleShape)
+                                .background(JagooYellow)
+                                .padding(2.5.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                        ) {
+                            if (avatarVersion > 0L && avatarFile.exists()) {
+                                AsyncImage(
+                                    model = "${avatarFile.absolutePath}?v=$avatarVersion",
+                                    contentDescription = "Foto de perfil",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Cambiar foto de perfil",
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(JagooYellow)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(JagooGreen)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = "Editar foto",
+                                tint = Color.White,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(14.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = displayName,
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
-                            color = Color.White
-                        )
-                        Text(
-                            text = displayPhone,
-                            fontFamily = PoppinsFontFamily,
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.82f)
-                        )
-                    }
+                    val completionPct = listOf(
+                        displayName.isNotBlank() && displayName != "Mi perfil",
+                        displayPhone.isNotBlank() && displayPhone != "Sin teléfono",
+                        avatarVersion > 0L && avatarFile.exists(),
+                        primaryAddr.isNotBlank() && !primaryAddr.contains("Sin dirección", ignoreCase = true)
+                    ).count { it } * 25
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable {
-                                editName = if (displayName == "Mi perfil") "" else displayName
-                                editPhone = if (displayPhone == "Sin teléfono") "" else displayPhone
-                                saveMsg = null
-                                editing = !editing
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = displayName,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 19.sp,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = displayPhone,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 13.sp,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
                             }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Editar perfil",
-                            tint = Color.White,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+
+                            androidx.compose.material3.Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.14f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                                modifier = Modifier.clickable {
+                                    editName = if (displayName == "Mi perfil") "" else displayName
+                                    editPhone = if (displayPhone == "Sin teléfono") "" else displayPhone
+                                    saveMsg = null
+                                    editing = !editing
+                                }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Editar perfil",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (editing) "Cerrar" else "Editar perfil",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Barra amarilla de progreso "Completa tu perfil (X%)"
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.25f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(completionPct / 100f)
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                                    .background(JagooYellow)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (editing) "Cerrar" else "Editar",
+                            text = if (completionPct >= 100) "Perfil completo (100%)" else "Completa tu perfil ($completionPct%)",
                             fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = Color.White
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -405,6 +505,28 @@ fun ProfileScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Text(
+                            text = "Editar perfil",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = JagooTextPrimary
+                        )
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { photoPickerLauncher.launch("image/*") },
+                            shape = PillShape,
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (avatarVersion > 0L) "Cambiar foto de perfil" else "Subir foto de perfil",
+                                color = JagooGreen,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
                         OutlinedTextField(
                             value = editName,
                             onValueChange = { editName = it },
