@@ -1,14 +1,15 @@
 package com.jagoo.app.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,15 +33,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,16 +52,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.jagoo.app.data.remote.PromotionDto
-import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import kotlinx.coroutines.delay
-import kotlin.math.abs
+import java.util.Locale
+
+private val FlashGradients = listOf(
+    listOf(Color(0xFFC81E1E), Color(0xFFEA580C), Color(0xFFF97316)),
+    listOf(Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFACC15)),
+    listOf(Color(0xFF065F46), Color(0xFF0B5D2E), Color(0xFF10B981))
+)
 
 /**
- * Hero Banner editorial full-bleed con fotografía real a pantalla completa,
- * degradado cinematográfico lateral, badge de descuento limpio y CTA "Pedir ahora".
+ * Sección "Super Ofertas Flash" con contador regresivo rojo en vivo
+ * y carrusel vibrante con vista previa de la siguiente tarjeta.
  */
 @Composable
 fun PromoBanner(
@@ -64,6 +77,14 @@ fun PromoBanner(
     if (promotions.isEmpty()) return
 
     val pagerState = rememberPagerState(pageCount = { promotions.size })
+    var secondsLeft by remember { mutableIntStateOf(12 * 60 + 45) }
+
+    LaunchedEffect(Unit) {
+        while (secondsLeft > 0) {
+            delay(1_000)
+            secondsLeft--
+        }
+    }
 
     LaunchedEffect(promotions.size) {
         if (promotions.size <= 1) return@LaunchedEffect
@@ -74,171 +95,228 @@ fun PromoBanner(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val mins = secondsLeft / 60
+    val secs = secondsLeft % 60
+    val countdownText = String.format(Locale.US, "Termina en %02d:%02d", mins, secs)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Cabecera: Super Ofertas Flash ⚡ + píldora roja de tiempo
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = JagooSpacing.md),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Super Ofertas Flash",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = JagooTextPrimary,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Bolt,
+                    contentDescription = null,
+                    tint = Color(0xFFF59E0B),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFFC62828)
+            ) {
+                Text(
+                    text = countdownText,
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
         HorizontalPager(
             state = pagerState,
+            contentPadding = PaddingValues(start = JagooSpacing.md, end = 40.dp),
             pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
             val promo = promotions[page]
-            val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-
-            // Limpiar porcentajes duplicados del título (ej. "-15%" o "15% OFF") para que solo luzca el badge
-            val cleanTitle = promo.title
-                .replace(Regex("\\s*-?\\d+%\\s*(OFF|off)?"), "")
-                .replace(Regex("\\s+"), " ")
-                .trim()
-                .ifBlank { promo.title }
+            val gradient = FlashGradients[page % FlashGradients.size]
+            val isLightBg = page % FlashGradients.size == 1
+            val textColor = if (isLightBg) Color(0xFF1F1611) else Color.White
 
             val imageUrl = promo.coverUrl?.takeIf { it.isNotBlank() }
                 ?: promo.logoUrl?.takeIf { it.isNotBlank() }
-                ?: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&q=85"
-
-            val descripcion = "Promoción de ${promo.restaurantName}: $cleanTitle, " +
-                "${promo.discountPercent} por ciento de descuento. Toca para ver el negocio."
+                ?: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&q=85"
 
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF102A1A)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                colors = CardDefaults.cardColors(containerColor = gradient.first()),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(152.dp)
-                    .graphicsLayer {
-                        val scale = 1f - (abs(pageOffset).coerceIn(0f, 1f) * 0.03f)
-                        scaleX = scale
-                        scaleY = scale
-                    }
+                    .height(168.dp)
                     .clickable(role = Role.Button) { onClick(promo.restaurantId) }
-                    .semantics { contentDescription = descripcion }
+                    .semantics {
+                        contentDescription = "Oferta ${promo.discountPercent}% OFF en ${promo.restaurantName}"
+                    }
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    // Fotografía editorial full-bleed
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.linearGradient(gradient))
+                ) {
+                    // Foto del producto/negocio a la derecha con degradado suave
                     AsyncImage(
                         model = imageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxWidth(0.52f)
+                            .fillMaxHeight()
                     )
-
-                    // Scrim cinematográfico izquierda -> derecha para máxima legibilidad
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0.0f to Color(0xEB0A1F13),
-                                    0.52f to Color(0xC20A1F13),
-                                    0.82f to Color(0x3D0A1F13),
+                                    0.0f to gradient[0],
+                                    0.48f to gradient[1].copy(alpha = 0.96f),
+                                    0.78f to gradient[2].copy(alpha = 0.25f),
                                     1.0f to Color.Transparent
                                 )
                             )
                     )
 
-                    // Contenido tipográfico limpio sobre el lado izquierdo
+                    // Logo circular del negocio arriba a la derecha
+                    if (!promo.logoUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = promo.logoUrl,
+                            contentDescription = promo.restaurantName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(12.dp)
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .border(2.dp, Color.White, CircleShape)
+                                .background(Color.White)
+                        )
+                    }
+
+                    // Contenido izquierdo + fila inferior con CTA "Pedir ya →"
                     Column(
                         verticalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 18.dp, vertical = 14.dp)
+                            .padding(16.dp)
                     ) {
-                        // Fila superior: badge amarillo de descuento + nombre del negocio
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Column {
+                            Text(
+                                text = "${promo.discountPercent}% OFF",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 32.sp,
+                                lineHeight = 34.sp,
+                                color = textColor
+                            )
+                            Text(
+                                text = "en ${promo.restaurantName}",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = textColor.copy(alpha = 0.92f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(0.68f)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
                             Surface(
                                 shape = CircleShape,
                                 color = JagooYellow
                             ) {
                                 Text(
-                                    text = "${promo.discountPercent}% OFF",
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 11.sp,
-                                    color = JagooTextPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                                )
-                            }
-                            Text(
-                                text = promo.restaurantName,
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.88f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                        }
-
-                        // Titular principal nítido
-                        Text(
-                            text = cleanTitle,
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            lineHeight = 22.sp,
-                            color = Color.White,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(0.74f)
-                        )
-
-                        // CTA limpio tipo píldora blanca
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "Pedir ahora",
+                                    text = "¡Solo hoy!",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
-                                    color = JagooGreen
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = JagooGreen,
-                                    modifier = Modifier.size(13.dp)
+                                    color = Color(0xFF1F1611),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                                 )
                             }
                         }
-                    }
-                }
-            }
-        }
 
-        // Indicadores minimalistas tipo píldora expansible
-        if (promotions.size > 1) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(promotions.size) { idx ->
-                    val active = pagerState.currentPage == idx
-                    val width by animateDpAsState(
-                        targetValue = if (active) 20.dp else 6.dp,
-                        animationSpec = tween(240),
-                        label = "promo_dot_width"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .height(6.dp)
-                            .width(width)
-                            .clip(CircleShape)
-                            .background(if (active) JagooGreen else Color(0xFFD1D5DB))
-                    )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccessTime,
+                                    contentDescription = null,
+                                    tint = textColor.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "15-25 min ·",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = textColor.copy(alpha = 0.9f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.TwoWheeler,
+                                    contentDescription = null,
+                                    tint = textColor.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Envío rápido",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = textColor.copy(alpha = 0.9f)
+                                )
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White,
+                                shadowElevation = 2.dp
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "Pedir ya",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF111827)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        tint = Color(0xFF111827),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

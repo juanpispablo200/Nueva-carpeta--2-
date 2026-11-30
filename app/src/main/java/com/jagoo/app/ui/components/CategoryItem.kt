@@ -3,16 +3,15 @@ package com.jagoo.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DinnerDining
 import androidx.compose.material.icons.rounded.Eco
@@ -33,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -48,8 +48,6 @@ import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import com.jagoo.app.data.Category
 import com.jagoo.app.ui.theme.JagooGreen
-import com.jagoo.app.ui.theme.JagooGreenLight
-import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 
@@ -75,6 +73,10 @@ private fun categoryVisual(category: Category): Pair<ImageVector, String> {
     }
 }
 
+/**
+ * Tarjeta premium oscura con foto circular con borde dorado sobresaliendo arriba
+ * y texto blanco nítido abajo (fiel al mockup de referencia).
+ */
 @Composable
 fun CategoryItem(
     category: Category,
@@ -86,63 +88,74 @@ fun CategoryItem(
         mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
+        contentAlignment = Alignment.TopCenter,
         modifier = Modifier
-            .width(76.dp)
+            .width(96.dp)
+            .height(106.dp)
             .clickable(role = Role.Button, onClickLabel = "Ver ${category.name}") { onClick() }
             .semantics { selected = isSelected }
     ) {
+        // Base oscura degradada inferior
+        Box(
+            contentAlignment = Alignment.BottomCenter,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(78.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = if (isSelected) {
+                            listOf(Color(0xFF0E6431), Color(0xFF08351B))
+                        } else {
+                            listOf(Color(0xFF5A3B28), Color(0xFF1F1611))
+                        }
+                    )
+                )
+                .padding(horizontal = 6.dp, vertical = 9.dp)
+        ) {
+            Text(
+                text = category.name,
+                fontFamily = PoppinsFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        // Foto circular con aro dorado en la parte superior
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(64.dp)
-                .shadow(if (isSelected) 4.dp else 2.dp, CircleShape, clip = false)
+                .size(68.dp)
+                .shadow(4.dp, CircleShape, clip = false)
                 .clip(CircleShape)
-                .background(if (isSelected) JagooGreenLight else Color.White)
                 .border(
-                    width = if (isSelected) 2.5.dp else 1.5.dp,
-                    color = if (isSelected) JagooGreen else JagooYellow.copy(alpha = 0.7f),
+                    width = 2.5.dp,
+                    color = if (isSelected) JagooYellow else Color(0xFFE7D3A3),
                     shape = CircleShape
                 )
-                .padding(3.dp)
+                .background(Color(0xFF2B211B))
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .background(JagooGreenLight)
-            ) {
-                if (imageState is AsyncImagePainter.State.Error || imageState is AsyncImagePainter.State.Loading) {
-                    Icon(
-                        imageVector = fallbackIcon,
-                        contentDescription = null,
-                        tint = JagooGreen,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-                AsyncImage(
-                    model = imageUrl,
+            if (imageState is AsyncImagePainter.State.Error || imageState is AsyncImagePainter.State.Loading) {
+                Icon(
+                    imageVector = fallbackIcon,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onState = { imageState = it },
-                    modifier = Modifier.fillMaxSize()
+                    tint = JagooYellow,
+                    modifier = Modifier.size(26.dp)
                 )
             }
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = category.name,
+                contentScale = ContentScale.Crop,
+                onState = { imageState = it },
+                modifier = Modifier.fillMaxSize()
+            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = category.name,
-            fontFamily = PoppinsFontFamily,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            fontSize = 11.sp,
-            color = if (isSelected) JagooGreen else JagooTextPrimary,
-            textAlign = TextAlign.Center,
-            lineHeight = 13.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

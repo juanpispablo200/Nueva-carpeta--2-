@@ -1,19 +1,18 @@
 package com.jagoo.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,7 +34,6 @@ import com.jagoo.app.data.BusinessType
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
-import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 
 private fun categoryVisual(key: String): Pair<String, String> = when (key) {
@@ -47,8 +45,8 @@ private fun categoryVisual(key: String): Pair<String, String> = when (key) {
 }
 
 /**
- * Fila limpia y minimalista de 4 accesos con fotografías circulares pequeñas,
- * sin recuadros ni fondos artificiales.
+ * 4 tarjetas blancas limpias y elevadas (Comida, Tiendas, Farmacia, Licores)
+ * con foto real arriba y etiqueta centrada abajo.
  */
 @Composable
 fun BusinessTypeTiles(
@@ -59,15 +57,21 @@ fun BusinessTypeTiles(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = JagooSpacing.md, vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = JagooSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         BusinessType.entries.forEach { type ->
             val selected = selectedType == type.key
             val (label, photoUrl) = categoryVisual(type.key)
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                shadowElevation = if (selected) 5.dp else 2.dp,
+                border = BorderStroke(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) JagooGreen else Color(0xFFF0F2F5)
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .selectable(
@@ -79,41 +83,32 @@ fun BusinessTypeTiles(
                         contentDescription = "$label, filtrar negocios"
                         stateDescription = if (selected) "Filtro activo" else "Filtro inactivo"
                     }
-                    .padding(vertical = 4.dp)
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(62.dp)
-                        .clip(CircleShape)
-                        .border(
-                            width = if (selected) 2.5.dp else 1.dp,
-                            color = if (selected) JagooGreen else Color(0xFFE5E7EB),
-                            shape = CircleShape
-                        )
-                        .padding(if (selected) 3.dp else 0.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
                 ) {
                     AsyncImage(
                         model = photoUrl,
                         contentDescription = label,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(Color(0xFFF3F4F6))
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF5F6F8))
+                    )
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Text(
+                        text = label,
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        color = if (selected) JagooGreen else JagooTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = label,
-                    fontFamily = PoppinsFontFamily,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = if (selected) JagooGreen else JagooTextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
             }
         }
     }

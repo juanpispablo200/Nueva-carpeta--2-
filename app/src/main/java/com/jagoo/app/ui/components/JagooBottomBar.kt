@@ -2,9 +2,6 @@ package com.jagoo.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,20 +25,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -53,10 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.navigation.Screen
-import com.jagoo.app.ui.theme.JagooCardWhite
-import com.jagoo.app.ui.theme.JagooDivider
 import com.jagoo.app.ui.theme.JagooGreen
-import com.jagoo.app.ui.theme.JagooYellow
+import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 
 data class BottomNavItem(
@@ -66,13 +60,17 @@ data class BottomNavItem(
 )
 
 val bottomNavItems = listOf(
-    BottomNavItem(Screen.Home.route, "Inicio", Icons.Default.Home),
-    BottomNavItem(Screen.Search.route, "Buscar", Icons.Default.Search),
-    BottomNavItem(Screen.Orders.route, "Pedidos", Icons.Default.Receipt),
-    BottomNavItem(Screen.Cart.route, "Carrito", Icons.Default.ShoppingCart),
-    BottomNavItem(Screen.Profile.route, "Perfil", Icons.Default.Person)
+    BottomNavItem(Screen.Home.route, "Inicio", Icons.Filled.Home),
+    BottomNavItem(Screen.Search.route, "Buscar", Icons.Outlined.Search),
+    BottomNavItem(Screen.Orders.route, "Pedidos", Icons.Outlined.ReceiptLong),
+    BottomNavItem(Screen.Cart.route, "Carrito", Icons.Outlined.ShoppingCart),
+    BottomNavItem(Screen.Profile.route, "Perfil", Icons.Outlined.Person)
 )
 
+/**
+ * Barra inferior flotante tipo píldora blanca con sombra suave,
+ * resalte verde menta en la pestaña activa y badge rojo en Carrito.
+ */
 @Composable
 fun JagooBottomBar(
     currentRoute: String?,
@@ -81,111 +79,96 @@ fun JagooBottomBar(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    Column(
+    Box(
         modifier = Modifier
-            .shadow(12.dp, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), clip = false)
-            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .fillMaxWidth()
-            .background(JagooCardWhite)
+            .background(Color.Transparent)
             .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = JagooDivider
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = RoundedCornerShape(30.dp),
+            color = Color.White,
+            shadowElevation = 12.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            bottomNavItems.forEach { item ->
-                val isSelected = currentRoute == item.route
-                val pillBg by animateColorAsState(
-                    targetValue = if (isSelected) JagooGreen else Color.Transparent,
-                    animationSpec = tween(200),
-                    label = "tabBg"
-                )
-                val iconTint by animateColorAsState(
-                    targetValue = if (isSelected) Color.White else Color(0xFF5A5A5A),
-                    animationSpec = tween(200),
-                    label = "tabTint"
-                )
-                val pillScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.06f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "tabScale"
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                bottomNavItems.forEach { item ->
+                    val isSelected = currentRoute == item.route
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) JagooGreen else Color(0xFF6B7280),
+                        animationSpec = tween(180),
+                        label = "navTint"
+                    )
+                    val bg by animateColorAsState(
+                        targetValue = if (isSelected) JagooGreenLight else Color.Transparent,
+                        animationSpec = tween(180),
+                        label = "navBg"
+                    )
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Tab) {
-                            if (!isSelected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(bg)
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Tab) {
+                                if (!isSelected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                onNavigate(item.route)
                             }
-                            onNavigate(item.route)
-                        }
-                        .semantics(mergeDescendants = true) { selected = isSelected }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Box(contentAlignment = Alignment.TopEnd) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .scale(pillScale)
-                                .clip(CircleShape)
-                                .background(pillBg)
-                        ) {
+                            .semantics(mergeDescendants = true) { selected = isSelected }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
                             Icon(
                                 imageVector = item.icon,
-                                contentDescription = null,
-                                tint = iconTint,
+                                contentDescription = item.title,
+                                tint = tint,
                                 modifier = Modifier.size(22.dp)
                             )
-                        }
-
-                        if (item.route == Screen.Cart.route) {
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = cartItemCount > 0,
-                                enter = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-                                exit = scaleOut() + fadeOut(),
-                                modifier = Modifier.offset(x = 6.dp, y = (-4).dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .clip(CircleShape)
-                                        .background(JagooYellow)
+                            if (item.route == Screen.Cart.route) {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = cartItemCount > 0,
+                                    enter = scaleIn() + fadeIn(),
+                                    exit = scaleOut() + fadeOut()
                                 ) {
-                                    Text(
-                                        text = if (cartItemCount > 9) "9+" else cartItemCount.toString(),
-                                        fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = JagooGreen
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .offset(x = 7.dp, y = (-5).dp)
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(JagooRed)
+                                    ) {
+                                        Text(
+                                            text = if (cartItemCount > 9) "9+" else "$cartItemCount",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = item.title,
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 10.sp,
+                            color = tint
+                        )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = item.title,
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 11.sp,
-                        color = if (isSelected) JagooGreen else Color(0xFF5A5A5A)
-                    )
                 }
             }
         }

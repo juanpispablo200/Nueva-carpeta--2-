@@ -204,40 +204,46 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)
         ) {
-            // Banner promocional: solo si hay promociones reales vigentes
-            if (promotions.isNotEmpty()) {
-                Box(modifier = Modifier.padding(horizontal = JagooSpacing.md)) {
-                    PromoBanner(promotions = promotions, onClick = onNavigateToRestaurant)
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-            }
-
-            // Accesos rápidos con fotos circulares limpias
+            // 1. 4 tarjetas blancas limpias (Comida, Tiendas, Farmacia, Licores)
             BusinessTypeTiles(
                 selectedType = selectedType,
                 onSelect = { productViewModel.selectType(it) }
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // Categorías de comida: solo aplican a restaurantes
-            if (selectedType == null || selectedType == "restaurante") {    
-                Text(
-                    text = "Categorías",
-                    fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = JagooTextPrimary,
+            // 2. Categorías con "Ver todo >"
+            if (selectedType == null || selectedType == "restaurante") {
+                Row(
                     modifier = Modifier
-                        .padding(horizontal = JagooSpacing.md)
-                        .semantics { heading() }
-                )
-    
+                        .fillMaxWidth()
+                        .padding(horizontal = JagooSpacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Categorías",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = JagooTextPrimary,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Text(
+                        text = "Ver todo >",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = JagooGreen,
+                        modifier = Modifier.clickable { onNavigateToCategory("Todos") }
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(10.dp))
-    
+
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = JagooSpacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(JagooSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(categories) { category ->
@@ -251,10 +257,15 @@ fun HomeScreen(
                         )
                     }
                 }
-    
-                }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // 3. Super Ofertas Flash (carrusel vibrante con contador regresivo)
+            if (promotions.isNotEmpty()) {
+                PromoBanner(promotions = promotions, onClick = onNavigateToRestaurant)
+                Spacer(modifier = Modifier.height(22.dp))
+            }
 
             // Seccion "Ofertas del día"
             Row(
