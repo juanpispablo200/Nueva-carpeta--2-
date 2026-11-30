@@ -1,0 +1,374 @@
+import SwiftUI
+import PhotosUI
+
+struct CartView: View {
+    @EnvironmentObject var store: JagooStore
+    @State private var showCheckout = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Tu Carrito")
+                        .font(.title2.bold())
+                        .foregroundColor(JagooTheme.greenDark)
+                    Spacer()
+                    if let firstStore = store.cartItems.first?.restaurantName {
+                        Label(firstStore, systemImage: "mappin.and.ellipse")
+                            .font(.caption.bold())
+                            .foregroundColor(JagooTheme.greenDark)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.white)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+
+                if store.cartItems.isEmpty {
+                    Spacer()
+                    VStack(spacing: 14) {
+                        Image(systemName: "cart.fill")
+                            .font(.system(size: 56))
+                            .foregroundColor(JagooTheme.greenDark)
+                            .padding(24)
+                            .background(JagooTheme.greenSoft)
+                            .clipShape(Circle())
+
+                        Text("Tu carrito está vacío")
+                            .font(.title3.bold())
+                            .foregroundColor(JagooTheme.textPrimary)
+
+                        Text("Explora tus negocios favoritos y agrega tus productos preferidos.")
+                            .font(.subheadline)
+                            .foregroundColor(JagooTheme.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+
+                        Button {
+                            store.selectedTab = 0
+                        } label: {
+                            Text("Explorar tiendas y restaurantes")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 14)
+                                .background(JagooTheme.greenDark)
+                                .clipShape(Capsule())
+                        }
+                        .padding(.top, 8)
+                    }
+                    Spacer()
+                } else {
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            ForEach(store.cartItems) { item in
+                                HStack(spacing: 12) {
+                                    AsyncImage(url: URL(string: item.dish.imageUrl)) { phase in
+                                        if let img = phase.image {
+                                            img.resizable().scaledToFill()
+                                        } else {
+                                            JagooTheme.greenSoft
+                                        }
+                                    }
+                                    .frame(width: 58, height: 58)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(item.dish.name)
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(JagooTheme.textPrimary)
+                                            .lineLimit(1)
+                                        Text(String(format: "$%.2f", item.dish.price))
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(JagooTheme.greenDark)
+                                    }
+                                    Spacer()
+                                    HStack(spacing: 8) {
+                                        Button { store.updateQuantity(dishId: item.dish.id, delta: -1) } label: {
+                                            Image(systemName: "minus")
+                                                .font(.caption.bold())
+                                                .frame(width: 28, height: 28)
+                                                .background(Color.red.opacity(0.12))
+                                                .foregroundColor(.red)
+                                                .clipShape(Circle())
+                                        }
+                                        Text("\(item.quantity)")
+                                            .font(.subheadline.bold())
+                                        Button { store.updateQuantity(dishId: item.dish.id, delta: 1) } label: {
+                                            Image(systemName: "plus")
+                                                .font(.caption.bold())
+                                                .frame(width: 28, height: 28)
+                                                .background(JagooTheme.greenDark)
+                                                .foregroundColor(.white)
+                                                .clipShape(Circle())
+                                        }
+                                    }
+                                }
+                                .padding(12)
+                                .background(Color.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+                            }
+
+                            VStack(spacing: 8) {
+                                summaryRow("Subtotal", store.cartSubtotal)
+                                summaryRow("Envío del negocio", store.cartDeliveryFee)
+                                Divider()
+                                HStack {
+                                    Text("Total a pagar")
+                                        .font(.headline.bold())
+                                        .foregroundColor(JagooTheme.greenDark)
+                                    Spacer()
+                                    Text(String(format: "$%.2f", store.cartTotal))
+                                        .font(.title3.bold())
+                                        .foregroundColor(JagooTheme.greenDark)
+                                }
+                            }
+                            .padding(16)
+                            .background(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                            Button {
+                                showCheckout = true
+                            } label: {
+                                Text("Continuar al Pago")
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 15)
+                                    .background(JagooTheme.greenDark)
+                                    .clipShape(Capsule())
+                            }
+                            .padding(.top, 4)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 24)
+                    }
+                }
+            }
+            .background(JagooTheme.background)
+            .navigationDestination(isPresented: $showCheckout) {
+                CheckoutView()
+            }
+        }
+    }
+
+    private func summaryRow(_ title: String, _ amount: Double) -> some View {
+        HStack {
+            Text(title).font(.subheadline).foregroundColor(JagooTheme.textSecondary)
+            Spacer()
+            Text(String(format: "$%.2f", amount)).font(.subheadline.weight(.semibold))
+        }
+    }
+}
+
+struct CheckoutView: View {
+    @EnvironmentObject var store: JagooStore
+    @EnvironmentObject var locationManager: LocationManager
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var paymentMethod = "cash"
+    @State private var addressInput = ""
+    @State private var cedulaInput = ""
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var transferProofData: Data?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                // Dirección de entrega
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Dirección de entrega", systemImage: "mappin.and.ellipse")
+                        .font(.subheadline.bold())
+                        .foregroundColor(JagooTheme.greenDark)
+                    TextField("Ej. Calle principal y referencia", text: $addressInput)
+                        .textFieldStyle(.roundedBorder)
+                }
+                .padding(16)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                // Método de pago unificado
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Método de pago", systemImage: "creditcard.fill")
+                        .font(.subheadline.bold())
+                        .foregroundColor(JagooTheme.greenDark)
+
+                    paymentOption(
+                        id: "cash",
+                        title: "Efectivo al recibir",
+                        subtitle: "Pagas al repartidor cuando llega tu pedido"
+                    )
+
+                    paymentOption(
+                        id: "transfer",
+                        title: "Transferencia bancaria",
+                        subtitle: "Subes el comprobante y lo verificamos."
+                    )
+
+                    if paymentMethod == "transfer" {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(String(format: "Monto a depositar: $%.2f", store.cartTotal))
+                                .font(.headline.bold())
+                                .foregroundColor(JagooTheme.greenDark)
+                            Text("Banco: \(AppConfig.bankName)")
+                            Text(AppConfig.bankAccount)
+                            Text("A nombre de: \(AppConfig.bankHolder)")
+                            Text("CI/RUC: \(AppConfig.bankRuc)")
+                            Text("Correo: \(AppConfig.bankEmail)")
+
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                HStack {
+                                    Image(systemName: transferProofData == nil ? "camera.fill" : "checkmark.circle.fill")
+                                    Text(transferProofData == nil ? "Subir comprobante de transferencia" : "Comprobante adjuntado")
+                                        .font(.subheadline.bold())
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(Color.white)
+                                .foregroundColor(JagooTheme.greenDark)
+                                .clipShape(Capsule())
+                                .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                            }
+                            .padding(.top, 4)
+                            .onChange(of: selectedPhotoItem) { newItem in
+                                Task {
+                                    transferProofData = try? await newItem?.loadTransferable(type: Data.self)
+                                }
+                            }
+                        }
+                        .font(.footnote)
+                        .foregroundColor(JagooTheme.textPrimary)
+                        .padding(14)
+                        .background(JagooTheme.greenSoft)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+                .padding(16)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                // Verificación +18 si lleva licores
+                if store.cartHasAgeRestricted {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Verificación de mayoría de edad (+18)", systemImage: "person.badge.shield.checkmark.fill")
+                            .font(.subheadline.bold())
+                            .foregroundColor(.red)
+                        TextField("Número de cédula ecuatoriana (10 dígitos)", text: $cedulaInput)
+                            .keyboardType(.numberPad)
+                            .textFieldStyle(.roundedBorder)
+                        if !cedulaInput.isEmpty && !EcuadorCedulaValidator.isValid(cedulaInput) {
+                            Text("Ingresa una cédula ecuatoriana válida.")
+                                .font(.caption)
+                                .foregroundColor(.red)
+                        }
+                    }
+                    .padding(16)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                }
+
+                // Resumen del pedido
+                VStack(spacing: 8) {
+                    Text("Resumen del pedido")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack {
+                        Text("Subtotal").foregroundColor(JagooTheme.textSecondary)
+                        Spacer()
+                        Text(String(format: "$%.2f", store.cartSubtotal))
+                    }
+                    HStack {
+                        Text("Envío").foregroundColor(JagooTheme.textSecondary)
+                        Spacer()
+                        Text(String(format: "$%.2f", store.cartDeliveryFee))
+                    }
+                    Divider()
+                    HStack {
+                        Text("Total a pagar").font(.headline.bold())
+                        Spacer()
+                        Text(String(format: "$%.2f", store.cartTotal)).font(.title3.bold())
+                    }
+                }
+                .font(.subheadline)
+                .padding(16)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                if let err = store.errorMessage {
+                    Text(err)
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Button {
+                    Task {
+                        let ok = await store.placeOrder(
+                            paymentMethod: paymentMethod,
+                            address: addressInput,
+                            transferProofData: transferProofData,
+                            ageConfirmed: store.cartHasAgeRestricted ? EcuadorCedulaValidator.isValid(cedulaInput) : false
+                        )
+                        if ok { dismiss() }
+                    }
+                } label: {
+                    HStack {
+                        if store.isPlacingOrder {
+                            ProgressView().tint(.white)
+                        } else {
+                            Text("Confirmar y Pedir")
+                                .font(.headline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(canSubmit ? JagooTheme.greenDark : Color.gray.opacity(0.4))
+                    .foregroundColor(.white)
+                    .clipShape(Capsule())
+                }
+                .disabled(!canSubmit || store.isPlacingOrder)
+            }
+            .padding(16)
+        }
+        .background(JagooTheme.background)
+        .navigationTitle("Confirmar Pedido")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if addressInput.isEmpty {
+                addressInput = locationManager.addressText
+            }
+        }
+    }
+
+    private var canSubmit: Bool {
+        if store.cartHasAgeRestricted && !EcuadorCedulaValidator.isValid(cedulaInput) {
+            return false
+        }
+        if paymentMethod == "transfer" && transferProofData == nil {
+            return false
+        }
+        return !store.cartItems.isEmpty
+    }
+
+    private func paymentOption(id: String, title: String, subtitle: String) -> some View {
+        let selected = paymentMethod == id
+        return Button {
+            paymentMethod = id
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+                    .foregroundColor(selected ? JagooTheme.greenDark : .gray)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.bold()).foregroundColor(JagooTheme.textPrimary)
+                    Text(subtitle).font(.caption).foregroundColor(JagooTheme.textSecondary)
+                }
+                Spacer()
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}

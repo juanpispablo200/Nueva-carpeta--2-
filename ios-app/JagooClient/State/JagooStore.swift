@@ -1,0 +1,266 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class JagooStore: ObservableObject {
+    @Published var isAuthenticated: Bool = false
+    @Published var profile: UserProfile = UserProfile()
+    @Published var userEmail: String = ""
+
+    @Published var restaurants: [Restaurant] = []
+    @Published var allDishes: [Dish] = []
+    @Published var promotions: [PromotionItem] = []
+    @Published var zones: [DeliveryZone] = []
+    @Published var orders: [OrderRecord] = []
+
+    @Published var cartItems: [CartItem] = [] {
+        didSet { persistCart() }
+    }
+    @Published var deliveryAddress: String = ""
+    @Published var selectedTab: Int = 0
+
+    @Published var isLoadingCatalog: Bool = false
+    @Published var isPlacingOrder: Bool = false
+    @Published var errorMessage: String?
+
+    private let cartStorageKey = "jagoo_ios_cart_items_v1"
+    private let avatarStorageKey = "jagoo_ios_avatar_data_v1"
+    @Published var avatarData: Data?
+
+    init() {
+        loadPersistedCart()
+        avatarData = UserDefaults.standard.data(forKey: avatarStorageKey)
+        if let session = SupabaseService.shared.currentSession {
+            isAuthenticated = true
+            userEmail = session.user.email ?? ""
+            Task { await loadInitialData() }
+        }
+    }
+
+    var firstName: String {
+        let trimmed = profile.fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = trimmed.split(separator: " ").first {
+            return String(first)
+        }
+        return "bienvenido"
+    }
+
+    var greetingText: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        let base: String
+        switch hour {
+        case 5..<12: base = "Buenos días"
+        case 12..<19: base = "Buenas tardes"
+        default: base = "Buenas noches"
+        }
+        return "\(base), \(firstName)"
+    }
+
+    var cartCount: Int {
+        cartItems.reduce(0) { $0 + $1.quantity }
+    }
+
+    var cartSubtotal: Double {
+        cartItems.reduce(0) { $0 + $1.totalPrice }
+    }
+
+    var cartDeliveryFee: Double {
+        guard let firstStoreId = cartItems.first?.restaurantId else { return 0 }
+        if let zone = zones.first { return zone.fee }
+        return restaurants.first(where: { $0.id == firstStoreId })?.deliveryFee ?? 1.50
+    }
+
+    var cartTotal: Double {
+        cartSubtotal + cartDeliveryFee
+    }
+
+    var cartHasAgeRestricted: Bool {
+        cartItems.contains { $0.dish.isAgeRestricted }
+    }
+
+    var activeOrder: OrderRecord? {
+        orders.first(where: { $0.isActiveOrder })
+    }
+
+    var profileCompletionPercent: Int {
+        var score = 20
+        if !profile.fullName.trimmingCharacters(in: .whitespaces).isEmpty { score += 30 }
+        if !profile.phone.trimmingCharacters(in: .whitespaces).isEmpty { score += 25 }
+        if avatarData != nil { score += 25 }
+        return min(score, 100)
+    }
+
+    // MARK: - Auth
+
+    func signIn(email: String, password: String) async {
+        errorMessage = nil
+        do {
+            let session = try await SupabaseService.shared.signIn(email: email, password: password)
+            userEmail = session.user.email ?? email
+            isAuthenticated = true
+            await loadInitialData()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func signUp(email: String, password: String, fullName: String, phone: String) async {
+        errorMessage = nil
+        do {
+            let session = try await SupabaseService.shared.signUp(email: email, password: password, fullName: fullName, phone: phone)
+            userEmail = session.user.email ?? email
+            isAuthenticated = true
+            await loadInitialData()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func signOut() {
+        SupabaseService.shared.signOut()
+        isAuthenticated = false
+        orders = []
+        profile = UserProfile()
+        selectedTab = 0
+    }
+
+    // MARK: - Data
+
+    func loadInitialData() async {
+        isLoadingCatalog = true
+        defer { isLoadingCatalog = false }
+
+        async let fetchedRestaurants = try? SupabaseService.shared.fetchRestaurants()
+        async let fetchedDishes = try? SupabaseService.shared.fetchDishes()
+        async let fetchedPromos = try? SupabaseService.shared.fetchPromotions()
+        async let fetchedZones = try? SupabaseService.shared.fetchDeliveryZones()
+
+        restaurants = (await fetchedRestaurants) ?? []
+        allDishes = (await fetchedDishes) ?? []
+        promotions = (await fetchedPromos) ?? []
+        zones = (await fetchedZones) ?? []
+
+        if let uid = SupabaseService.shared.currentSession?.user.id {
+            if let p = try? await SupabaseService.shared.fetchProfile(userId: uid) {
+                profile = p
+            }
+            if let o = try? await SupabaseService.shared.fetchOrders(customerId: uid) {
+                orders = o
+            }
+        }
+    }
+
+    func refreshOrders() async {
+        guard let uid = SupabaseService.shared.currentSession?.user.id else { return }
+        if let o = try? await SupabaseService.shared.fetchOrders(customerId: uid) {
+            orders = o
+        }
+    }
+
+    func saveProfile(fullName: String, phone: String) async -> Bool {
+        guard let uid = SupabaseService.shared.currentSession?.user.id else { return false }
+        do {
+            try await SupabaseService.shared.updateProfile(userId: uid, fullName: fullName, phone: phone)
+            profile.fullName = fullName
+            profile.phone = phone
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func saveAvatar(_ data: Data) {
+        avatarData = data
+        UserDefaults.standard.set(data, forKey: avatarStorageKey)
+    }
+
+    // MARK: - Cart (Persisted in UserDefaults)
+
+    func addToCart(_ dish: Dish) {
+        if let idx = cartItems.firstIndex(where: { $0.dish.id == dish.id }) {
+            cartItems[idx].quantity += 1
+        } else {
+            cartItems.append(
+                CartItem(
+                    dish: dish,
+                    restaurantId: dish.restaurantId,
+                    restaurantName: dish.restaurantName,
+                    quantity: 1
+                )
+            )
+        }
+    }
+
+    func updateQuantity(dishId: String, delta: Int) {
+        guard let idx = cartItems.firstIndex(where: { $0.dish.id == dishId }) else { return }
+        let next = cartItems[idx].quantity + delta
+        if next <= 0 {
+            cartItems.remove(at: idx)
+        } else {
+            cartItems[idx].quantity = next
+        }
+    }
+
+    func quantity(for dishId: String) -> Int {
+        cartItems.first(where: { $0.dish.id == dishId })?.quantity ?? 0
+    }
+
+    private func persistCart() {
+        if let data = try? JSONEncoder().encode(cartItems) {
+            UserDefaults.standard.set(data, forKey: cartStorageKey)
+        }
+    }
+
+    private func loadPersistedCart() {
+        if let data = UserDefaults.standard.data(forKey: cartStorageKey),
+           let decoded = try? JSONDecoder().decode([CartItem].self, from: data) {
+            cartItems = decoded
+        }
+    }
+
+    // MARK: - Checkout
+
+    func placeOrder(
+        paymentMethod: String,
+        address: String,
+        transferProofData: Data?,
+        ageConfirmed: Bool
+    ) async -> Bool {
+        guard !cartItems.isEmpty else { return false }
+        isPlacingOrder = true
+        errorMessage = nil
+        defer { isPlacingOrder = false }
+
+        do {
+            let grouped = Dictionary(grouping: cartItems, by: { $0.restaurantId })
+            for (storeId, items) in grouped {
+                let subtotal = items.reduce(0) { $0 + $1.totalPrice }
+                let fee = restaurants.first(where: { $0.id == storeId })?.deliveryFee ?? cartDeliveryFee
+                let res = try await SupabaseService.shared.createOrder(
+                    restaurantId: storeId,
+                    items: items,
+                    deliveryAddress: address.isEmpty ? "Ubicación actual (GPS)" : address,
+                    zoneId: zones.first?.id,
+                    paymentMethod: paymentMethod,
+                    cashTendered: paymentMethod == "cash" ? (subtotal + fee) : nil,
+                    ageConfirmed: ageConfirmed
+                )
+                if paymentMethod == "transfer", let proof = transferProofData {
+                    try await SupabaseService.shared.uploadPaymentProof(
+                        orderId: res.orderId,
+                        imageData: proof,
+                        amount: res.total
+                    )
+                }
+            }
+            cartItems = []
+            await refreshOrders()
+            selectedTab = 2 // Ir directo a Pedidos
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+}

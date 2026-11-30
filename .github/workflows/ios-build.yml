@@ -1,0 +1,52 @@
+name: Build Jagoo Client iOS
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios-app
+        run: xcodegen generate
+
+      - name: Build Jagoo Client for iPhone (unsigned)
+        working-directory: ios-app
+        run: |
+          xcodebuild \
+            -project JagooClient.xcodeproj \
+            -scheme JagooClient \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package unsigned IPA
+        working-directory: ios-app
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/Jagoo.app Payload/
+          zip -r -y JagooClient-unsigned.ipa Payload
+
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JagooClient-iOS-IPA
+          path: ios-app/JagooClient-unsigned.ipa
+          retention-days: 30

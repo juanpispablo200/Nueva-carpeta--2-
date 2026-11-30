@@ -1,0 +1,260 @@
+import Foundation
+import CoreLocation
+
+enum SupabaseError: LocalizedError {
+    case invalidURL
+    case serverError(String)
+    case unauthorized
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            return "No se pudo conectar con el servidor."
+        case .serverError(let msg):
+            return msg
+        case .unauthorized:
+            return "Tu sesión expiró. Inicia sesión nuevamente."
+        }
+    }
+}
+
+final class SupabaseService {
+    static let shared = SupabaseService()
+    private let sessionKey = "jagoo_ios_auth_session_v1"
+
+    private(set) var currentSession: AuthSession? {
+        didSet {
+            if let session = currentSession, let data = try? JSONEncoder().encode(session) {
+                UserDefaults.standard.set(data, forKey: sessionKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: sessionKey)
+            }
+        }
+    }
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: sessionKey),
+           let saved = try? JSONDecoder().decode(AuthSession.self, from: data) {
+            currentSession = saved
+        }
+    }
+
+    private func makeRequest(path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json") throws -> URLRequest {
+        guard let url = URL(string: "\(AppConfig.supabaseUrl)\(path)") else {
+            throw SupabaseError.invalidURL
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.timeoutInterval = 25
+        req.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
+        req.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        if let token = currentSession?.accessToken {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } else {
+            req.setValue("Bearer \(AppConfig.supabaseAnonKey)", forHTTPHeaderField: "Authorization")
+        }
+        req.httpBody = body
+        return req
+    }
+
+    private func perform(_ request: URLRequest) async throws -> Data {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw SupabaseError.serverError("Respuesta inválida del servidor.")
+        }
+        if http.statusCode == 401 {
+            throw SupabaseError.unauthorized
+        }
+        guard (200...299).contains(http.statusCode) else {
+            let msg = extractErrorMessage(from: data) ?? "Error del servidor (\(http.statusCode))."
+            throw SupabaseError.serverError(msg)
+        }
+        return data
+    }
+
+    private func extractErrorMessage(from data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return (json["msg"] as? String)
+            ?? (json["error_description"] as? String)
+            ?? (json["message"] as? String)
+            ?? (json["error"] as? String)
+    }
+
+    // MARK: - Auth
+
+    func signIn(email: String, password: String) async throws -> AuthSession {
+        let payload: [String: String] = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines), "password": password]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/auth/v1/token?grant_type=password", method: "POST", body: body)
+        let data = try await perform(req)
+        let session = try JSONDecoder().decode(AuthSession.self, from: data)
+        currentSession = session
+        return session
+    }
+
+    func signUp(email: String, password: String, fullName: String, phone: String) async throws -> AuthSession {
+        let payload: [String: Any] = [
+            "email": email.trimmingCharacters(in: .whitespacesAndNewlines),
+            "password": password,
+            "data": [
+                "full_name": fullName,
+                "phone": phone,
+                "role": "customer"
+            ]
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/auth/v1/signup", method: "POST", body: body)
+        let data = try await perform(req)
+        if let session = try? JSONDecoder().decode(AuthSession.self, from: data) {
+            currentSession = session
+            return session
+        }
+        return try await signIn(email: email, password: password)
+    }
+
+    func signOut() {
+        currentSession = nil
+    }
+
+    // MARK: - Profile
+
+    func fetchProfile(userId: String) async throws -> UserProfile? {
+        let req = try makeRequest(path: "/rest/v1/profiles?id=eq.\(userId)&select=id,full_name,phone,role")
+        let data = try await perform(req)
+        return try JSONDecoder().decode([UserProfile].self, from: data).first
+    }
+
+    func updateProfile(userId: String, fullName: String, phone: String) async throws {
+        let payload = ["full_name": fullName, "phone": phone]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        var req = try makeRequest(path: "/rest/v1/profiles?id=eq.\(userId)", method: "PATCH", body: body)
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        _ = try await perform(req)
+    }
+
+    // MARK: - Catalog
+
+    func fetchRestaurants() async throws -> [Restaurant] {
+        let req = try makeRequest(path: "/rest/v1/restaurants?is_active=eq.true&order=is_featured.desc,rating.desc")
+        let data = try await perform(req)
+        return try JSONDecoder().decode([Restaurant].self, from: data)
+    }
+
+    func fetchDishes(restaurantId: String? = nil) async throws -> [Dish] {
+        let filter = restaurantId.map { "restaurant_id=eq.\($0)&" } ?? ""
+        let req = try makeRequest(path: "/rest/v1/dishes?\(filter)is_available=eq.true&order=is_popular.desc,name.asc")
+        let data = try await perform(req)
+        return try JSONDecoder().decode([Dish].self, from: data)
+    }
+
+    func fetchPromotions() async throws -> [PromotionItem] {
+        let req = try makeRequest(path: "/rest/v1/rpc/list_active_promotions", method: "POST", body: Data("{}".utf8))
+        let data = try await perform(req)
+        return (try? JSONDecoder().decode([PromotionItem].self, from: data)) ?? []
+    }
+
+    func fetchDeliveryZones() async throws -> [DeliveryZone] {
+        let req = try makeRequest(path: "/rest/v1/delivery_zones?is_active=eq.true&order=sort_order.asc")
+        let data = try await perform(req)
+        return (try? JSONDecoder().decode([DeliveryZone].self, from: data)) ?? []
+    }
+
+    // MARK: - Orders
+
+    func fetchOrders(customerId: String) async throws -> [OrderRecord] {
+        let req = try makeRequest(path: "/rest/v1/orders?customer_id=eq.\(customerId)&order=created_at.desc&limit=30")
+        let data = try await perform(req)
+        return try JSONDecoder().decode([OrderRecord].self, from: data)
+    }
+
+    func createOrder(
+        restaurantId: String,
+        items: [CartItem],
+        deliveryAddress: String,
+        zoneId: String?,
+        paymentMethod: String,
+        cashTendered: Double?,
+        ageConfirmed: Bool
+    ) async throws -> CreateOrderResponse {
+        let itemsPayload: [[String: Any]] = items.map { item in
+            [
+                "dish_id": item.dish.id,
+                "quantity": item.quantity,
+                "unit_price": item.dish.price,
+                "special_instructions": "",
+                "selected_options_json": []
+            ]
+        }
+        var params: [String: Any] = [
+            "p_restaurant_id": restaurantId,
+            "p_items": itemsPayload,
+            "p_delivery_address": deliveryAddress,
+            "p_payment_method": paymentMethod,
+            "p_age_confirmed": ageConfirmed
+        ]
+        if let zoneId { params["p_zone_id"] = zoneId }
+        if let cashTendered { params["p_cash_tendered"] = cashTendered }
+
+        let body = try JSONSerialization.data(withJSONObject: params)
+        let req = try makeRequest(path: "/rest/v1/rpc/create_order", method: "POST", body: body)
+        let data = try await perform(req)
+        return try JSONDecoder().decode(CreateOrderResponse.self, from: data)
+    }
+
+    func uploadPaymentProof(orderId: String, imageData: Data, amount: Double) async throws {
+        guard let uid = currentSession?.user.id else { throw SupabaseError.unauthorized }
+        let filePath = "\(uid)/\(orderId)_\(Int(Date().timeIntervalSince1970)).jpg"
+        let uploadReq = try makeRequest(
+            path: "/storage/v1/object/payment-proofs/\(filePath)",
+            method: "POST",
+            body: imageData,
+            contentType: "image/jpeg"
+        )
+        _ = try await perform(uploadReq)
+
+        let rpcPayload: [String: Any] = [
+            "p_order_id": orderId,
+            "p_image_url": filePath,
+            "p_reference_number": NSNull(),
+            "p_amount": amount
+        ]
+        let rpcBody = try JSONSerialization.data(withJSONObject: rpcPayload)
+        let rpcReq = try makeRequest(path: "/rest/v1/rpc/upload_payment_proof", method: "POST", body: rpcBody)
+        _ = try await perform(rpcReq)
+    }
+}
+
+final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+    @Published var addressText: String = "Ubicación actual (GPS)"
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    }
+
+    func requestLocation() {
+        manager.requestWhenInUseAuthorization()
+        manager.requestLocation()
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let location = locations.first else { return }
+        CLGeocoder().reverseGeocodeLocation(location) { [weak self] placemarks, _ in
+            guard let place = placemarks?.first else { return }
+            let parts = [place.thoroughfare, place.subLocality, place.locality]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+            if !parts.isEmpty {
+                DispatchQueue.main.async {
+                    self?.addressText = parts.joined(separator: ", ")
+                }
+            }
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // Conserva la dirección actual si el usuario niega GPS o no hay señal
+    }
+}

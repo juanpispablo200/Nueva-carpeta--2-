@@ -1,0 +1,30 @@
+name: JagooClient
+options:
+  bundleIdPrefix: com.jagoo
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  JagooClient:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: JagooClient
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jagoo.client.ios
+        PRODUCT_NAME: Jagoo
+        INFOPLIST_FILE: JagooClient/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+    scheme:
+      testTargets: []
