@@ -113,9 +113,17 @@ import java.util.Locale
 fun CheckoutScreen(
     cartViewModel: CartViewModel,
     productViewModel: ProductViewModel,
+    settingsViewModel: com.jagoo.app.viewmodel.SettingsViewModel? = null,
     onBackClick: () -> Unit,
     onOrderPlaced: (orderId: String, total: Double, isTransfer: Boolean) -> Unit
 ) {
+    val bankInfoState = settingsViewModel?.bankInfo?.collectAsState()
+    val bankInfo = bankInfoState?.value ?: com.jagoo.app.viewmodel.BankInfo()
+    var transferProofUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var uploadingTransferProof by remember { mutableStateOf(false) }
+    val transferProofPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) transferProofUri = uri }
     val cartItems by cartViewModel.cartItems.collectAsState()
     val subtotal  = cartViewModel.getSubtotal()
     val fee       = cartViewModel.deliveryFee
@@ -222,18 +230,40 @@ fun CheckoutScreen(
         cartViewModel.loadCheckoutConfig()
     }
 
-    // Pedido creado: se usa el id REAL que devolvió el servidor
+    // Pedido creado: si ya adjuntó comprobante de transferencia, se sube directo y va a Pedidos
     LaunchedEffect(orderState) {
         val state = orderState
         if (state is OrderPlacement.Placed) {
-            onOrderPlaced(state.order.id, state.order.total, state.order.paymentMethod == "transfer")
-            cartViewModel.resetOrderState()
+            val proofUri = transferProofUri
+            if (state.order.paymentMethod == "transfer" && proofUri != null) {
+                uploadingTransferProof = true
+                cartViewModel.uploadPaymentProof(
+                    orderId = state.order.id,
+                    imageUri = proofUri,
+                    referenceNumber = null,
+                    amount = state.order.total,
+                    context = checkoutContext,
+                    onSuccess = {
+                        uploadingTransferProof = false
+                        onOrderPlaced(state.order.id, state.order.total, false)
+                        cartViewModel.resetOrderState()
+                    },
+                    onError = {
+                        uploadingTransferProof = false
+                        onOrderPlaced(state.order.id, state.order.total, true)
+                        cartViewModel.resetOrderState()
+                    }
+                )
+            } else {
+                onOrderPlaced(state.order.id, state.order.total, state.order.paymentMethod == "transfer")
+                cartViewModel.resetOrderState()
+            }
         }
     }
 
     // Si el usuario paga en efectivo y deja el campo vacío, se asume pago exacto para no bloquear el botón
     val effectiveCashTendered = if (paymentMethod == "cash") (tendered ?: total) else null
-    val canConfirm = primaryAddress != null && cartItems.isNotEmpty() && !loading &&
+    val canConfirm = primaryAddress != null && cartItems.isNotEmpty() && !loading && !uploadingTransferProof &&
         !belowMinimum && !zoneMissing &&
         (!hasAgeRestricted || ageConfirmed) &&
         (paymentMethod == "transfer" || !cashError) &&
@@ -244,25 +274,25 @@ fun CheckoutScreen(
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        // ── Header ────────────────────────────────────────────────────────────
+        // ── Header limpio estilo mockup ──────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(JagooHeaderBrush)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .background(JagooBackground)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = onBackClick,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(Color.White)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Volver",
-                    tint = JagooGreen,
+                    tint = JagooTextPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -273,7 +303,7 @@ fun CheckoutScreen(
                 imageVector = Icons.Default.Receipt,
                 contentDescription = null,
                 tint = JagooGreen,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -282,7 +312,7 @@ fun CheckoutScreen(
                 text = "Confirmar Pedido",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 color = JagooGreen,
                 modifier = Modifier.semantics { heading() }
             )
@@ -430,10 +460,65 @@ fun CheckoutScreen(
                     )
                     ChoiceRow(
                         title = "Transferencia bancaria",
-                        subtitle = "Subes el comprobante y lo verificamos. Tienes 30 minutos para subirlo.",
+                        subtitle = "Subes el comprobante y lo verificamos.",
                         selected = paymentMethod == "transfer",
                         onSelect = { paymentMethod = "transfer"; cashText = "" }
                     )
+
+                    if (paymentMethod == "transfer") {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFEEF7E8))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Monto a depositar: $${String.format(Locale.US, "%.2f", total).replace('.', ',')}",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = JagooGreen
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text("Banco: ${bankInfo.bankName}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
+                            Text("Cuenta ${bankInfo.accountType}: ${bankInfo.accountNumber}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
+                            Text("A nombre de: ${bankInfo.holder}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
+                            Text("CI/RUC: ${bankInfo.ruc}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            androidx.compose.material3.Surface(
+                                shape = PillShape,
+                                color = if (transferProofUri != null) JagooGreen else Color.White,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { transferProofPicker.launch("image/*") }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (transferProofUri != null) Icons.Default.CheckCircle else Icons.Default.CameraAlt,
+                                        contentDescription = null,
+                                        tint = if (transferProofUri != null) Color.White else JagooGreen,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (transferProofUri != null) "Comprobante adjuntado (cambiar)" else "Subir comprobante de transferencia",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = if (transferProofUri != null) Color.White else JagooGreen
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     if (paymentMethod == "cash") {
                         val haptic = LocalHapticFeedback.current
@@ -991,16 +1076,20 @@ fun CheckoutScreen(
                     .navigationBarsPadding()
                     .heightIn(min = 52.dp)
             ) {
-                if (loading) {
+                if (loading || uploadingTransferProof) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Creando pedido…", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (uploadingTransferProof) "Subiendo comprobante…" else "Creando pedido…",
+                        color = Color.White,
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold
+                    )
                 } else {
                     Text(
                         text = when {
                             primaryAddress == null -> "Configura una dirección primero"
-                            paymentMethod == "transfer" -> "Confirmar y pagar por transferencia"
-                            else -> "Confirmar pedido"
+                            else -> "Confirmar y Pedir"
                         },
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,

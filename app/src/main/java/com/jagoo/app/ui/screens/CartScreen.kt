@@ -89,7 +89,12 @@ fun CartScreen(
     val context = LocalContext.current
     var whatsappBusy by remember { mutableStateOf(false) }
     var whatsappMessage by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(cartItems) { cartViewModel.refreshPromo() }
+    LaunchedEffect(cartItems) {
+        cartViewModel.refreshPromo()
+        if (cartItems.isNotEmpty()) {
+            cartViewModel.loadCheckoutConfig()
+        }
+    }
 
     Column(
         modifier = Modifier

@@ -203,11 +203,12 @@ fun NavGraph(
 
         composable(Screen.Checkout.route) {
             CheckoutScreen(
-                cartViewModel    = cartViewModel,
-                productViewModel = productViewModel,
-                onBackClick      = { navController.popBackStack() },
-                onOrderPlaced    = { orderId, total, isTransfer ->
-                    val target = if (isTransfer) Screen.PaymentInstructions.createRoute(orderId, total)
+                cartViewModel     = cartViewModel,
+                productViewModel  = productViewModel,
+                settingsViewModel = settingsViewModel,
+                onBackClick       = { navController.popBackStack() },
+                onOrderPlaced     = { orderId, total, needsTransferScreen ->
+                    val target = if (needsTransferScreen) Screen.PaymentInstructions.createRoute(orderId, total)
                                  else Screen.Orders.route
                     navController.navigate(target) {
                         popUpTo(Screen.Home.route) { inclusive = false }
