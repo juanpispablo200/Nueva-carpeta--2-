@@ -146,12 +146,63 @@ fun HomeScreen(
         }
     }
 
+    var showHomeFilterDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    if (showHomeFilterDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showHomeFilterDialog = false },
+            title = { Text("Filtrar negocios", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val opts = listOf(
+                        null to "Todos los negocios",
+                        "restaurante" to "Comida y Restaurantes",
+                        "tienda" to "Tiendas y Supermercado",
+                        "farmacia" to "Farmacias OTC",
+                        "licoreria" to "Licorerías (+18)"
+                    )
+                    opts.forEach { (key, label) ->
+                        val active = selectedType == key
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (key == null) {
+                                        selectedType?.let { productViewModel.selectType(it) }
+                                    } else if (selectedType != key) {
+                                        productViewModel.selectType(key)
+                                    }
+                                    showHomeFilterDialog = false
+                                }
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = label,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = if (active) JagooGreen else JagooTextPrimary
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHomeFilterDialog = false }) {
+                    Text("Cerrar", color = JagooGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        // Header amarillo con buscador "¿Qué se te antoja hoy?" y dirección principal
+        // Header verde compacto con buscador "¿Qué se te antoja hoy?", filtros y dirección GPS
         JagooHeader(
             showSearchBar = true,
             searchQuery = searchQuery,
@@ -159,7 +210,8 @@ fun HomeScreen(
             greetingName = userFirstName,
             placeholderText = "¿Qué se te antoja hoy?",
             onSearchQueryChange = { productViewModel.updateSearchQuery(it) },
-            onAddressClick = onNavigateToAddresses
+            onAddressClick = onNavigateToAddresses,
+            onFilterClick = { showHomeFilterDialog = true }
         )
 
         // Banner de modo sin conexión (si aún no hay error explícito arriba)

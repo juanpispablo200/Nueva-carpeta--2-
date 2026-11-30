@@ -9,6 +9,7 @@ import com.jagoo.app.data.Restaurant
 import com.jagoo.app.data.RestaurantData
 import com.jagoo.app.data.network.ConnectivityObserver
 import com.jagoo.app.data.remote.SupabaseClient
+import com.jagoo.app.data.remote.toDish
 import com.jagoo.app.data.repository.AddressItem
 import com.jagoo.app.data.repository.LocalJagooRepository
 import com.jagoo.app.data.repository.SupabaseJagooRepository
@@ -254,6 +255,28 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     // ── Platos — carga reactiva desde Supabase con fallback a local ──────────
     private val _dishesLoading = MutableStateFlow(false)
     val dishesLoading: StateFlow<Boolean> = _dishesLoading.asStateFlow()
+
+    private var allDishesLoaded = false
+
+    fun loadAllDishesIfNeeded() {
+        if (allDishesLoaded && _dishes.value.size > 20) return
+        viewModelScope.launch {
+            try {
+                val all = kotlinx.coroutines.withTimeout(12_000L) {
+                    SupabaseClient.client.from("dishes")
+                        .select()
+                        .decodeList<com.jagoo.app.data.remote.DishDto>()
+                        .map { it.toDish() }
+                }
+                if (all.isNotEmpty()) {
+                    _dishes.value = all
+                    allDishesLoaded = true
+                }
+            } catch (_: Exception) {
+                // Conserva los platos ya cargados en memoria
+            }
+        }
+    }
 
     fun loadDishesForRestaurant(restaurantId: String) {
         viewModelScope.launch {

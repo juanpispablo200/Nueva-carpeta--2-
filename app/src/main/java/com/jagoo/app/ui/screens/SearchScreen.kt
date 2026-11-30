@@ -1,10 +1,12 @@
 package com.jagoo.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,10 +18,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,29 +64,38 @@ fun SearchScreen(
     cartViewModel: CartViewModel,
     onNavigateToRestaurant: (String) -> Unit
 ) {
-    val restaurants   by productViewModel.visibleRestaurants.collectAsState()
-    val favoriteIds   by productViewModel.favoriteRestaurantIds.collectAsState()
-    val categories    by productViewModel.categories.collectAsState()
-    val dishes        by productViewModel.dishes.collectAsState()
-    val searchQuery   by productViewModel.searchQuery.collectAsState()
-    val selectedFilter by productViewModel.selectedFilterChip.collectAsState()
+    val restaurants      by productViewModel.visibleRestaurants.collectAsState()
+    val favoriteIds      by productViewModel.favoriteRestaurantIds.collectAsState()
+    val categories       by productViewModel.categories.collectAsState()
+    val dishes           by productViewModel.dishes.collectAsState()
+    val cartItems        by cartViewModel.cartItems.collectAsState()
+    val searchQuery      by productViewModel.searchQuery.collectAsState()
+    val selectedFilter   by productViewModel.selectedFilterChip.collectAsState()
     val selectedCategory by productViewModel.selectedCategory.collectAsState()
 
-    // Debounce local: esperar 300ms después de que el usuario deja de escribir
+    var showFilterDialog by remember { mutableStateOf(false) }
+
+    // Cargar todos los productos de Supabase al entrar para buscar en todo el catálogo
+    LaunchedEffect(Unit) {
+        productViewModel.loadAllDishesIfNeeded()
+    }
+
+    // Debounce local: esperar 250ms después de dejar de escribir
     var debouncedQuery by remember { mutableStateOf(searchQuery) }
     var isDebouncing   by remember { mutableStateOf(false) }
 
     LaunchedEffect(searchQuery) {
         isDebouncing = searchQuery.isNotBlank()
-        delay(300)
+        delay(250)
         debouncedQuery = searchQuery
         isDebouncing = false
     }
 
     val searchFilters = listOf("Todos", "Negocios", "Platos", "Mejor Evaluados", "< 30 min", "Ofertas")
 
-    val matchingRestaurants = if (debouncedQuery.isBlank()) {
-        productViewModel.getFilteredRestaurants()
+    // Filtrado real de restaurantes aplicando búsqueda + chip de filtro activo
+    val baseRestaurants = if (debouncedQuery.isBlank()) {
+        restaurants
     } else {
         restaurants.filter {
             it.name.contains(debouncedQuery, ignoreCase = true) ||
@@ -90,13 +104,67 @@ fun SearchScreen(
         }
     }
 
-    val matchingDishes = if (debouncedQuery.isBlank()) {
-        emptyList()
-    } else {
-        dishes.filter {
-            it.name.contains(debouncedQuery, ignoreCase = true) ||
-            it.description.contains(debouncedQuery, ignoreCase = true)
+    val matchingRestaurants = when (selectedFilter) {
+        "Mejor Evaluados" -> baseRestaurants.filter { it.rating >= 4.6 }.sortedByDescending { it.rating }
+        "< 30 min"        -> baseRestaurants.filter {
+            val firstNum = Regex("\\d+").find(it.deliveryTime)?.value?.toIntOrNull() ?: 30
+            firstNum <= 25
         }
+        "Ofertas"         -> baseRestaurants.filter { it.isOffer }
+        else              -> baseRestaurants
+    }
+
+    // Filtrado real de platos/productos (también visible cuando se elige el chip "Platos" u "Ofertas")
+    val matchingDishes = when {
+        debouncedQuery.isNotBlank() -> dishes.filter {
+            it.name.contains(debouncedQuery, ignoreCase = true) ||
+            it.description.contains(debouncedQuery, ignoreCase = true) ||
+            it.menuSection.contains(debouncedQuery, ignoreCase = true)
+        }
+        selectedFilter == "Platos" -> dishes
+        selectedFilter == "Ofertas" -> dishes.filter { it.isOffer }
+        else -> emptyList()
+    }
+
+    if (showFilterDialog) {
+        AlertDialog(
+            onDismissRequest = { showFilterDialog = false },
+            title = { Text("Filtrar búsqueda", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    searchFilters.forEach { f ->
+                        val active = selectedFilter == f
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    productViewModel.selectFilterChip(f)
+                                    showFilterDialog = false
+                                }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = f,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = if (active) JagooGreen else JagooTextPrimary
+                            )
+                            if (active) {
+                                Icon(Icons.Rounded.Check, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFilterDialog = false }) {
+                    Text("Cerrar", color = JagooGreen, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
     Column(
@@ -110,12 +178,13 @@ fun SearchScreen(
             showGreeting        = false,
             searchQuery         = searchQuery,
             placeholderText     = "Busca negocios o productos...",
-            onSearchQueryChange = { productViewModel.updateSearchQuery(it) }
+            onSearchQueryChange = { productViewModel.updateSearchQuery(it) },
+            onFilterClick       = { showFilterDialog = true }
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Filtros
+        // Filtros interactivos
         LazyRow(
             contentPadding        = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -132,7 +201,6 @@ fun SearchScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Spinner mientras debounce
         if (isDebouncing) {
             Box(
                 modifier = Modifier
@@ -146,8 +214,10 @@ fun SearchScreen(
             return@Column
         }
 
-        // Sin resultados
-        if (debouncedQuery.isNotBlank() && matchingRestaurants.isEmpty() && matchingDishes.isEmpty()) {
+        val showDishesSection = matchingDishes.isNotEmpty() && selectedFilter != "Negocios"
+        val showRestaurantsSection = selectedFilter != "Platos" && matchingRestaurants.isNotEmpty()
+
+        if (!showDishesSection && !showRestaurantsSection && (debouncedQuery.isNotBlank() || selectedFilter != "Todos")) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -169,14 +239,15 @@ fun SearchScreen(
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text       = "Sin resultados para \"$debouncedQuery\"",
+                        text = if (debouncedQuery.isNotBlank()) "Sin resultados para \"$debouncedQuery\""
+                        else "No hay resultados con el filtro \"$selectedFilter\"",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize   = 15.sp,
-                        color      = JagooTextPrimary
+                        fontSize = 15.sp,
+                        color = JagooTextPrimary
                     )
                     Text(
-                        text       = "Intenta con otro nombre o categoría",
+                        text       = "Intenta con otro término o limpia el filtro",
                         fontFamily = PoppinsFontFamily,
                         fontSize   = 13.sp,
                         color      = JagooTextMuted
@@ -191,8 +262,8 @@ fun SearchScreen(
             verticalArrangement   = Arrangement.spacedBy(14.dp),
             modifier              = Modifier.fillMaxSize()
         ) {
-            // Explorar categorías con fotos reales cuando no hay búsqueda activa
-            if (debouncedQuery.isBlank() && categories.isNotEmpty()) {
+            // Explorar categorías cuando no hay búsqueda ni filtro de solo platos
+            if (debouncedQuery.isBlank() && selectedFilter == "Todos" && categories.isNotEmpty()) {
                 item {
                     Text(
                         text       = "Explorar categorías",
@@ -220,11 +291,12 @@ fun SearchScreen(
                     }
                 }
             }
-            // Platos encontrados
-            if (matchingDishes.isNotEmpty() && selectedFilter != "Negocios") {
+
+            // Productos / Platos encontrados (con actualización reactiva de cantidad)
+            if (showDishesSection) {
                 item {
                     Text(
-                        text       = "Platos (${matchingDishes.size})",
+                        text       = "Productos (${matchingDishes.size})",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize   = 16.sp,
@@ -232,8 +304,8 @@ fun SearchScreen(
                         modifier   = Modifier.semantics { heading() }
                     )
                 }
-                items(matchingDishes) { dish ->
-                    val qty = cartViewModel.getItemQuantity(dish.id)
+                items(matchingDishes, key = { it.id }) { dish ->
+                    val qty = cartItems.filter { it.dish.id == dish.id }.sumOf { it.quantity }
                     DishCard(
                         dish             = dish,
                         quantityInCart   = qty,
@@ -244,11 +316,11 @@ fun SearchScreen(
                 }
             }
 
-            // Restaurantes
-            if (selectedFilter != "Platos") {
+            // Negocios
+            if (showRestaurantsSection) {
                 item {
                     Text(
-                        text = if (debouncedQuery.isBlank())
+                        text = if (debouncedQuery.isBlank() && selectedFilter == "Todos")
                             "Negocios destacados"
                         else
                             "Negocios (${matchingRestaurants.size})",
@@ -261,7 +333,7 @@ fun SearchScreen(
                             .semantics { heading() }
                     )
                 }
-                items(matchingRestaurants) { restaurant ->
+                items(matchingRestaurants, key = { it.id }) { restaurant ->
                     RestaurantCard(
                         restaurant       = restaurant,
                         isFavorite       = favoriteIds.contains(restaurant.id),
