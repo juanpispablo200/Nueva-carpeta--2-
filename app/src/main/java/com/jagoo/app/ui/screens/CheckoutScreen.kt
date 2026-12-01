@@ -97,6 +97,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.jagoo.app.BuildConfig
 import com.jagoo.app.data.CashRules
 import com.jagoo.app.ui.components.ErrorCard
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Surface
 import com.jagoo.app.ui.components.NoticeCard
 import com.jagoo.app.viewmodel.OrderPlacement
 import com.jagoo.app.viewmodel.CartViewModel
@@ -164,6 +166,21 @@ fun CheckoutScreen(
     var ageScanError by remember { mutableStateOf<String?>(null) }
     val checkoutContext = LocalContext.current
     val ageScope = rememberCoroutineScope()
+
+    // Referencia obligatoria del lugar: se guarda 1 sola vez por dirección;
+    // si el usuario cambia a otra ubicación/dirección, vuelve a pedirla automáticamente.
+    val refPrefs = remember {
+        checkoutContext.getSharedPreferences("jagoo_address_refs", android.content.Context.MODE_PRIVATE)
+    }
+    val addressKey = remember(primaryAddress?.fullAddress) {
+        primaryAddress?.fullAddress?.trim()?.lowercase()?.replace(Regex("\\s+"), " ") ?: ""
+    }
+    var savedReference by remember(addressKey) {
+        mutableStateOf(if (addressKey.isNotBlank()) refPrefs.getString("ref_$addressKey", "") ?: "" else "")
+    }
+    var referenceInput by remember(addressKey) { mutableStateOf(savedReference) }
+    var editingReference by remember(addressKey) { mutableStateOf(savedReference.isBlank()) }
+    val referenceMissing = primaryAddress != null && referenceInput.trim().length < 4
 
     fun handleAgeResult(res: IdAgeResult) {
         ageScanLoading = false
@@ -263,7 +280,7 @@ fun CheckoutScreen(
 
     // Si el usuario paga en efectivo y deja el campo vacío, se asume pago exacto para no bloquear el botón
     val effectiveCashTendered = if (paymentMethod == "cash") (tendered ?: total) else null
-    val canConfirm = primaryAddress != null && cartItems.isNotEmpty() && !loading && !uploadingTransferProof &&
+    val canConfirm = primaryAddress != null && !referenceMissing && cartItems.isNotEmpty() && !loading && !uploadingTransferProof &&
         !belowMinimum && !zoneMissing &&
         (!hasAgeRestricted || ageConfirmed) &&
         (paymentMethod == "transfer" || !cashError) &&
@@ -378,6 +395,76 @@ fun CheckoutScreen(
                                 contentDescription = null,
                                 tint = JagooGreen,
                                 modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        if (savedReference.isNotBlank() && !editingReference) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFEBF5EE),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Ref: $savedReference",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = JagooGreen,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = { editingReference = true },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Text(
+                                            "Cambiar",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = JagooGreen
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            OutlinedTextField(
+                                value = referenceInput,
+                                onValueChange = { referenceInput = it },
+                                label = {
+                                    Text(
+                                        "Referencia de tu ubicación (obligatoria)",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                placeholder = {
+                                    Text(
+                                        "Ej. Casa verde 2 pisos, portón negro, frente a la farmacia",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 12.sp
+                                    )
+                                },
+                                singleLine = false,
+                                maxLines = 2,
+                                isError = referenceMissing,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Se guarda automáticamente para esta dirección; solo vuelve a pedirse si pides desde otro lugar.",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 11.sp,
+                                color = if (referenceMissing) JagooRed else JagooTextMuted
                             )
                         }
                     } else {
@@ -1065,6 +1152,15 @@ fun CheckoutScreen(
             Button(
                 onClick = {
                     if (!canConfirm) return@Button
+                    val cleanRef = referenceInput.trim()
+                    if (addressKey.isNotBlank() && cleanRef.isNotBlank()) {
+                        refPrefs.edit().putString("ref_$addressKey", cleanRef).apply()
+                        savedReference = cleanRef
+                        editingReference = false
+                    }
+                    val baseAddr = primaryAddress?.fullAddress ?: ""
+                    val fullWithRef = if (cleanRef.isNotBlank()) "$baseAddr · Ref: $cleanRef" else baseAddr
+                    cartViewModel.setDeliveryAddress(fullWithRef)
                     confirmHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     cartViewModel.placeOrder(paymentMethod, effectiveCashTendered, ageConfirmed)
                 },
@@ -1089,6 +1185,7 @@ fun CheckoutScreen(
                     Text(
                         text = when {
                             primaryAddress == null -> "Configura una dirección primero"
+                            referenceMissing -> "Agrega una referencia de tu ubicación"
                             else -> "Confirmar y Pedir"
                         },
                         fontFamily = PoppinsFontFamily,
