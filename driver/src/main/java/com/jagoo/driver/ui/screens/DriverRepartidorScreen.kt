@@ -69,6 +69,8 @@ fun DriverRepartidorScreen(
     onLogout: () -> Unit
 ) {
     val isAvailable        by repartidorViewModel.isAvailable.collectAsState()
+    val driverName         by repartidorViewModel.driverName.collectAsState()
+    val driverPlate        by repartidorViewModel.driverPlate.collectAsState()
     val disponibles        by repartidorViewModel.pedidosDisponibles.collectAsState()
     val misPedidos         by repartidorViewModel.misPedidos.collectAsState()
     val earningsToday      by repartidorViewModel.earnings.collectAsState()
@@ -235,11 +237,14 @@ fun DriverRepartidorScreen(
 
                 else -> {
                     DriverProfileTabContent(
+                        driverName = driverName,
+                        remotePlate = driverPlate,
                         isAvailable = isAvailable,
                         hoyGanado = hoyGanado,
                         hoyEntregas = hoyEntregas,
                         activasCount = misPedidos.size,
                         onToggleAvailable = { repartidorViewModel.toggleDisponible() },
+                        onSavePlateToSupabase = { plate -> repartidorViewModel.guardarPlacaEnSupabase(plate) },
                         onOpenGanancias = { selectedTab = 1 },
                         onLogout = onLogout
                     )
@@ -1200,11 +1205,14 @@ private fun DriverRouteMapCanvas(
 
 @Composable
 private fun DriverProfileTabContent(
+    driverName: String,
+    remotePlate: String,
     isAvailable: Boolean,
     hoyGanado: Double,
     hoyEntregas: Long,
     activasCount: Int,
     onToggleAvailable: () -> Unit,
+    onSavePlateToSupabase: (String) -> Unit,
     onOpenGanancias: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -1218,7 +1226,17 @@ private fun DriverProfileTabContent(
 
     var vehicleModel by remember { mutableStateOf(prefs.getString("vehicle_model", "Honda XR 150") ?: "Honda XR 150") }
     var vehicleColor by remember { mutableStateOf(prefs.getString("vehicle_color", "Negro / Verde") ?: "Negro / Verde") }
-    var vehiclePlate by remember { mutableStateOf(prefs.getString("vehicle_plate", "ABC-1234") ?: "ABC-1234") }
+    var vehiclePlate by remember {
+        mutableStateOf(
+            remotePlate.ifBlank { prefs.getString("vehicle_plate", "ABC-1234") ?: "ABC-1234" }
+        )
+    }
+    LaunchedEffect(remotePlate) {
+        if (remotePlate.isNotBlank()) {
+            vehiclePlate = remotePlate
+            prefs.edit().putString("vehicle_plate", remotePlate).apply()
+        }
+    }
     var showEditVehicleDialog by remember { mutableStateOf(false) }
 
     val avatarPicker = rememberLauncherForActivityResult(
@@ -1330,7 +1348,7 @@ private fun DriverProfileTabContent(
 
                     Column {
                         Text(
-                            "Repartidor Jagoo",
+                            driverName,
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp,
@@ -1639,6 +1657,7 @@ private fun DriverProfileTabContent(
                             .putString("vehicle_color", vehicleColor)
                             .putString("vehicle_plate", vehiclePlate)
                             .apply()
+                        onSavePlateToSupabase(vehiclePlate)
                         showEditVehicleDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624))

@@ -192,7 +192,10 @@ struct AuthView: View {
                             .foregroundColor(Color(red: 18/255, green: 26/255, blue: 21/255))
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
-                        .disabled(isSubmitting || email.isEmpty || password.isEmpty)
+                        .disabled(
+                            isSubmitting || email.isEmpty || password.isEmpty ||
+                            (isRegister && (fullName.trimmingCharacters(in: .whitespaces).isEmpty || phone.filter { $0.isNumber }.count < 9))
+                        )
                         .padding(.top, 6)
 
                         Button {

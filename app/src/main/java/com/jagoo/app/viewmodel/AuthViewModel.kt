@@ -71,9 +71,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _fullName = MutableStateFlow("")
     val fullName: StateFlow<String> = _fullName.asStateFlow()
 
+    private val _phone = MutableStateFlow("")
+    val phone: StateFlow<String> = _phone.asStateFlow()
+
     fun onEmailChange(v: String)    { _email.value    = v }
     fun onPasswordChange(v: String) { _password.value = v }
     fun onFullNameChange(v: String) { _fullName.value = v }
+    fun onPhoneChange(v: String)    { _phone.value    = v }
 
     init { checkExistingSession() }
 
@@ -146,6 +150,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun register() {
+        val cleanPhone = _phone.value.trim()
+        val phoneDigits = cleanPhone.filter { it.isDigit() }
+        if (_fullName.value.isBlank()) {
+            _state.value = AuthState.Error("Ingresa tu nombre completo")
+            return
+        }
+        if (phoneDigits.length < 9) {
+            _state.value = AuthState.Error("Ingresa tu número de celular (obligatorio para que el repartidor te contacte)")
+            return
+        }
         if (_email.value.isBlank() || _password.value.isBlank()) {
             _state.value = AuthState.Error("Completa email y contraseña")
             return
@@ -166,6 +180,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         password = _password.value
                         data     = kotlinx.serialization.json.buildJsonObject {
                             put("full_name", kotlinx.serialization.json.JsonPrimitive(_fullName.value.trim()))
+                            put("phone",     kotlinx.serialization.json.JsonPrimitive(cleanPhone))
                         }
                     }
                 }
@@ -174,6 +189,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 if (auth.currentSessionOrNull() == null) {
                     _state.value = AuthState.ConfirmEmail(_email.value.trim())
                     return@launch
+                }
+
+                // Asegurar que profiles.phone quede guardado para que el repartidor pueda llamar o escribir por WhatsApp
+                auth.currentUserOrNull()?.id?.let { uid ->
+                    try {
+                        supabase.from("profiles").update({
+                            set("full_name", _fullName.value.trim())
+                            set("phone", cleanPhone)
+                        }) { filter { eq("id", uid) } }
+                    } catch (_: Exception) {}
                 }
 
                 resolveRole()

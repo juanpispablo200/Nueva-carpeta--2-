@@ -42,6 +42,13 @@ private data class OrderContactRow(
     @SerialName("customer_phone")   val customerPhone: String?   = null
 )
 
+@Serializable
+private data class DriverProfileSyncRow(
+    @SerialName("full_name")    val fullName: String?    = null,
+    @SerialName("is_available") val isAvailable: Boolean = false,
+    val plate: String?                                   = null
+)
+
 class DriverRepartidorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val supabase = SupabaseClient.client
@@ -51,6 +58,12 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
     private val _isAvailable = MutableStateFlow(false)
     val isAvailable: StateFlow<Boolean> = _isAvailable.asStateFlow()
+
+    private val _driverName = MutableStateFlow("Repartidor Jagoo")
+    val driverName: StateFlow<String> = _driverName.asStateFlow()
+
+    private val _driverPlate = MutableStateFlow("")
+    val driverPlate: StateFlow<String> = _driverPlate.asStateFlow()
 
     private val _pedidosDisponibles = MutableStateFlow<List<DriverOrderDto>>(emptyList())
     val pedidosDisponibles: StateFlow<List<DriverOrderDto>> = _pedidosDisponibles.asStateFlow()
@@ -98,11 +111,31 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             val userId = auth.currentUserOrNull()?.id ?: return@launch
             try {
-                val profileMap = supabase.from("profiles")
+                val row = supabase.from("profiles")
                     .select { filter { eq("id", userId) } }
-                    .decodeSingle<Map<String, Boolean>>()
-                _isAvailable.value = profileMap["is_available"] ?: false
+                    .decodeSingle<DriverProfileSyncRow>()
+                _isAvailable.value = row.isAvailable
+                row.fullName?.takeIf { it.isNotBlank() }?.let { _driverName.value = it }
+                row.plate?.takeIf { it.isNotBlank() }?.let { _driverPlate.value = it.uppercase() }
             } catch (_: Exception) {}
+        }
+    }
+
+    fun guardarPlacaEnSupabase(placa: String) {
+        val cleanPlate = placa.trim().uppercase()
+        if (cleanPlate.isBlank()) return
+        _driverPlate.value = cleanPlate
+        viewModelScope.launch {
+            val userId = auth.currentUserOrNull()?.id ?: return@launch
+            try {
+                supabase.from("profiles")
+                    .update({
+                        set("plate", cleanPlate)
+                        set("vehicle_type", "moto")
+                    }) { filter { eq("id", userId) } }
+            } catch (_: Exception) {
+                // Conserva la placa guardada localmente aunque no haya red
+            }
         }
     }
 

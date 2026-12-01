@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -71,6 +73,7 @@ fun RegisterScreen(
     val email    by authViewModel.email.collectAsState()
     val password by authViewModel.password.collectAsState()
     val fullName by authViewModel.fullName.collectAsState()
+    val phone    by authViewModel.phone.collectAsState()
 
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -96,6 +99,7 @@ fun RegisterScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = JagooSpacing.xl, vertical = JagooSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,6 +149,23 @@ fun RegisterScreen(
                 leadingIcon = {
                     Icon(Icons.Default.Person, contentDescription = null, tint = JagooGreen)
                 },
+                singleLine = true,
+                colors = textFieldColorsRegister(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(JagooSpacing.sm))
+
+            // ── Teléfono celular (obligatorio para llamadas/WhatsApp del repartidor) ──
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { authViewModel.onPhoneChange(it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' }.take(15)) },
+                label = { Text("Teléfono / WhatsApp (obligatorio)", fontFamily = PoppinsFontFamily) },
+                placeholder = { Text("Ej. 0991234567", fontFamily = PoppinsFontFamily) },
+                leadingIcon = {
+                    Icon(Icons.Default.Phone, contentDescription = null, tint = JagooGreen)
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
