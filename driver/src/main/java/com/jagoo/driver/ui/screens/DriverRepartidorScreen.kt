@@ -8,7 +8,9 @@ import com.jagoo.driver.data.IdAgeResult
 import com.jagoo.driver.data.IdAgeVerifier
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +26,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,7 +73,8 @@ fun DriverRepartidorScreen(
         repartidorViewModel.cargarGanancias("today")
     }
 
-    var pedidoOferta    by remember { mutableStateOf<DriverOrderDto?>(null) }
+    var selectedTab     by remember { mutableIntStateOf(0) }
+    var dismissedIds    by remember { mutableStateOf(setOf<String>()) }
     var pedidoDetalleId by remember { mutableStateOf<String?>(null) }
     var isAccepting     by remember { mutableStateOf(false) }
     var errorDialog     by remember { mutableStateOf<String?>(null) }
@@ -73,6 +83,10 @@ fun DriverRepartidorScreen(
         pedidoDetalleId?.let { id ->
             misPedidos.firstOrNull { it.id == id } ?: disponibles.firstOrNull { it.id == id }
         }
+    }
+
+    val visibleOffers = remember(disponibles, dismissedIds) {
+        disponibles.filterNot { it.id in dismissedIds }
     }
 
     LaunchedEffect(error) {
@@ -88,18 +102,8 @@ fun DriverRepartidorScreen(
         val found = misPedidos.firstOrNull { it.id == targetId }
             ?: disponibles.firstOrNull { it.id == targetId }
         if (found != null) {
-            pedidoOferta = null
             pedidoDetalleId = found.id
             repartidorViewModel.consumePendingOrderId()
-        }
-    }
-
-    // Modal de Nueva Oferta con contador de 30s (solo si no está aceptando ni viendo un detalle)
-    LaunchedEffect(disponibles, isAvailable, misPedidos, pedidoDetalleId, isAccepting) {
-        if (isAvailable && disponibles.isNotEmpty() && misPedidos.isEmpty() && pedidoDetalleId == null && !isAccepting) {
-            pedidoOferta = disponibles.first()
-        } else if (disponibles.isEmpty() && !isAccepting) {
-            pedidoOferta = null
         }
     }
 
@@ -109,34 +113,6 @@ fun DriverRepartidorScreen(
             title = { Text("Aviso de Entrega", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
             text  = { Text(msg, fontFamily = PoppinsFontFamily) },
             confirmButton = { TextButton(onClick = { errorDialog = null }) { Text("OK", color = JagooGreen) } }
-        )
-    }
-
-    // Modal Nueva Oferta estilo Rider moderno
-    pedidoOferta?.let { oferta ->
-        NuevaOfertaModal(
-            pedido = oferta,
-            isAccepting = isAccepting,
-            onAceptar = {
-                if (isAccepting) return@NuevaOfertaModal
-                isAccepting = true
-                repartidorViewModel.aceptarPedido(
-                    orderId = oferta.id,
-                    onSuccess = {
-                        isAccepting = false
-                        pedidoOferta = null
-                        pedidoDetalleId = oferta.id
-                    },
-                    onError = { msg ->
-                        isAccepting = false
-                        pedidoOferta = null
-                        errorDialog = msg
-                    }
-                )
-            },
-            onRechazar = {
-                if (!isAccepting) pedidoOferta = null
-            }
         )
     }
 
@@ -176,264 +152,947 @@ fun DriverRepartidorScreen(
         return
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF2F3F5))
-    ) {
-        // ── Header premium oscuro estilo profesional ───────────────────────────
+    val hoyGanado = earningsToday?.totalEarnings ?: 0.0
+    val hoyEntregas = earningsToday?.totalDeliveries ?: 0L
+
+    Scaffold(
+        containerColor = Color(0xFFF4F6F4),
+        bottomBar = {
+            DriverBottomNavBar(
+                selectedTab = selectedTab,
+                onSelectTab = { tab ->
+                    selectedTab = tab
+                    if (tab == 1) {
+                        repartidorViewModel.cargarGanancias("all")
+                    } else if (tab == 0) {
+                        repartidorViewModel.cargarGanancias("today")
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(HeaderBottomShape)
-                .background(JagooRiderHeroBrush)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .fillMaxSize()
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(JagooYellow)
-                        ) {
-                            Icon(Icons.Rounded.TwoWheeler, contentDescription = null, tint = JagooGreenDark, modifier = Modifier.size(26.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("Jagoo Rider", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White, modifier = Modifier.semantics { heading() })
-                            Text("Panel de entregas", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = Color.White.copy(alpha = 0.55f))
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(onClick = onNavigateToGanancias, shape = RoundedCornerShape(10.dp), color = Color.White.copy(alpha = 0.12f), modifier = Modifier.heightIn(min = 38.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                Icon(Icons.Rounded.Payments, "Ganancias", tint = JagooYellow, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("Ganancias", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color.White)
-                            }
-                        }
-                        IconButton(onClick = onLogout, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f))) {
-                            Icon(Icons.AutoMirrored.Filled.ExitToApp, "Cerrar sesión", tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White.copy(alpha = if (isAvailable) 0.08f else 0.14f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = isAvailable, role = Role.Switch, onValueChange = { repartidorViewModel.toggleDisponible() })
-                        .semantics { contentDescription = if (isAvailable) "Estado: En línea" else "Estado: Desconectado" }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(if (isAvailable) JagooOnline else JagooOffline))
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = if (isAvailable) "En línea" else "Desconectado",
-                                    fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                                    color = if (isAvailable) JagooYellow else Color.White.copy(alpha = 0.55f)
-                                )
-                                Text(
-                                    text = if (isAvailable) "Recibiendo pedidos cercanos" else "Actívate para recibir entregas",
-                                    fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = Color.White.copy(alpha = 0.4f)
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = isAvailable, onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = JagooGreenDark, checkedTrackColor = JagooYellow,
-                                uncheckedThumbColor = Color.White.copy(alpha = 0.4f), uncheckedTrackColor = Color.White.copy(alpha = 0.18f)
+            when (selectedTab) {
+                0 -> {
+                    DriverMapHomeContent(
+                        isAvailable = isAvailable,
+                        hoyGanado = hoyGanado,
+                        misPedidos = misPedidos,
+                        visibleOffers = visibleOffers,
+                        totalAvailableCount = disponibles.size,
+                        loading = loading,
+                        isAccepting = isAccepting,
+                        onToggleAvailable = { repartidorViewModel.toggleDisponible() },
+                        onOpenGanancias = { selectedTab = 1 },
+                        onRefresh = {
+                            dismissedIds = emptySet()
+                            repartidorViewModel.cargarPedidos()
+                            repartidorViewModel.cargarGanancias("today")
+                        },
+                        onOpenOrder = { order -> pedidoDetalleId = order.id },
+                        onAcceptOffer = { oferta ->
+                            if (isAccepting) return@DriverMapHomeContent
+                            isAccepting = true
+                            repartidorViewModel.aceptarPedido(
+                                orderId = oferta.id,
+                                onSuccess = {
+                                    isAccepting = false
+                                    pedidoDetalleId = oferta.id
+                                },
+                                onError = { msg ->
+                                    isAccepting = false
+                                    errorDialog = msg
+                                }
                             )
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                // ── Barra KPI en vivo de la jornada del repartidor ────────────
-                val hoyEntregas = earningsToday?.totalDeliveries ?: 0L
-                val hoyGanado = earningsToday?.totalEarnings ?: 0.0
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        onClick = onNavigateToGanancias,
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.10f),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                            Text("Ganado hoy", fontFamily = PoppinsFontFamily, fontSize = 10.sp, color = Color.White.copy(alpha = 0.65f))
-                            Text(
-                                "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = JagooYellow
-                            )
+                        },
+                        onRejectOffer = { oferta ->
+                            dismissedIds = dismissedIds + oferta.id
                         }
-                    }
-                    Surface(
-                        onClick = onNavigateToGanancias,
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.10f),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                            Text("Entregas hoy", fontFamily = PoppinsFontFamily, fontSize = 10.sp, color = Color.White.copy(alpha = 0.65f))
-                            Text(
-                                "$hoyEntregas",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = Color.White
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.10f),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                            Text("Activas", fontFamily = PoppinsFontFamily, fontSize = 10.sp, color = Color.White.copy(alpha = 0.65f))
-                            Text(
-                                "${misPedidos.size}",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = if (misPedidos.isNotEmpty()) JagooOnline else Color.White
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (loading && misPedidos.isEmpty() && disponibles.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = JagooGreen)
-            }
-            return@Column
-        }
-
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (misPedidos.isNotEmpty()) {
-                item {
-                    SectionHeader(
-                        icon = Icons.Rounded.TwoWheeler,
-                        title = "Entregas activas (${misPedidos.size})"
                     )
                 }
-                items(misPedidos, key = { it.id }) { pedido ->
-                    DriverPedidoCard(pedido = pedido, isMyOrder = true, onClick = { pedidoDetalleId = pedido.id })
+
+                1 -> {
+                    DriverGananciasScreen(
+                        repartidorViewModel = repartidorViewModel,
+                        onBackClick = { selectedTab = 0 },
+                        showTopBackButton = false
+                    )
                 }
-                item { Spacer(Modifier.height(4.dp)) }
-            }
 
-            item {
-                SectionHeader(
-                    icon = Icons.Rounded.NotificationsActive,
-                    title = "Ofertas disponibles (${disponibles.size})"
-                )
+                else -> {
+                    DriverProfileTabContent(
+                        isAvailable = isAvailable,
+                        hoyGanado = hoyGanado,
+                        hoyEntregas = hoyEntregas,
+                        activasCount = misPedidos.size,
+                        onToggleAvailable = { repartidorViewModel.toggleDisponible() },
+                        onOpenGanancias = { selectedTab = 1 },
+                        onLogout = onLogout
+                    )
+                }
             }
+        }
+    }
+}
 
-            if (disponibles.isEmpty()) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, Color(0xFFECEEF2)),
-                        elevation = CardDefaults.cardElevation(0.dp),
-                        modifier = Modifier.fillMaxWidth()
+@Composable
+private fun DriverBottomNavBar(
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit
+) {
+    val items = listOf(
+        Triple(0, "Inicio", Icons.Rounded.Home),
+        Triple(1, "Ganancias", Icons.Rounded.Payments),
+        Triple(2, "Perfil", Icons.Rounded.Person)
+    )
+    Surface(
+        color = Color.White,
+        shadowElevation = 10.dp
+    ) {
+        Column(modifier = Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = Color(0xFFEAECEB))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(62.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { (idx, label, icon) ->
+                    val selected = selectedTab == idx
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable { onSelectTab(idx) },
+                        contentAlignment = Alignment.Center
                     ) {
+                        if (selected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .width(34.dp)
+                                    .height(3.dp)
+                                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                                    .background(JagooYellow)
+                            )
+                        }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 24.dp)
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(72.dp)
-                                        .clip(CircleShape)
-                                        .background(JagooGreenLight)
-                                )
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(CircleShape)
-                                        .background(JagooGreen)
-                                ) {
-                                    Icon(Icons.Rounded.TwoWheeler, null, tint = JagooYellow, modifier = Modifier.size(28.dp))
-                                }
-                            }
-                            Spacer(Modifier.height(16.dp))
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580),
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(Modifier.height(2.dp))
                             Text(
-                                if (isAvailable) "Todo tranquilo por aqui" else "Estas desconectado",
+                                text = label,
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverMapHomeContent(
+    isAvailable: Boolean,
+    hoyGanado: Double,
+    misPedidos: List<DriverOrderDto>,
+    visibleOffers: List<DriverOrderDto>,
+    totalAvailableCount: Int,
+    loading: Boolean,
+    isAccepting: Boolean,
+    onToggleAvailable: () -> Unit,
+    onOpenGanancias: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenOrder: (DriverOrderDto) -> Unit,
+    onAcceptOffer: (DriverOrderDto) -> Unit,
+    onRejectOffer: (DriverOrderDto) -> Unit
+) {
+    val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || misPedidos.isNotEmpty())
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 1. Fondo estilo mapa de entregas en vivo con ruta verde + punteada
+        DriverRouteMapCanvas(
+            showRoute = hasRouteTarget,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // 2. Píldoras flotantes superiores: [● Conectado (switch)]  [💵 $X,XX hoy]
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .align(Alignment.TopCenter),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .toggleable(
+                        value = isAvailable,
+                        role = Role.Switch,
+                        onValueChange = { onToggleAvailable() }
+                    )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(if (isAvailable) Color(0xFF1DB954) else Color(0xFF9EA6A1))
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (isAvailable) "Conectado" else "Desconectado",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = JagooTextPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = isAvailable,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF0B4624),
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = Color(0xFFC5CBC8)
+                        )
+                    )
+                }
+            }
+
+            Surface(
+                onClick = onOpenGanancias,
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Payments,
+                        contentDescription = "Ganancias hoy",
+                        tint = Color(0xFF0B4624),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        color = JagooTextPrimary
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "hoy",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 11.sp,
+                        color = JagooTextSecondary
+                    )
+                }
+            }
+        }
+
+        // 3. Hoja inferior blanca estilo Uber/Rappi
+        Surface(
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            color = Color.White,
+            shadowElevation = 14.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
+            ) {
+                // Manija superior
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFD5DBD7))
+                )
+                Spacer(Modifier.height(14.dp))
+
+                when {
+                    misPedidos.isNotEmpty() -> {
+                        SectionHeader(
+                            icon = Icons.Rounded.TwoWheeler,
+                            title = "Entregas activas (${misPedidos.size})"
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        misPedidos.take(2).forEach { pedido ->
+                            DriverPedidoCard(
+                                pedido = pedido,
+                                isMyOrder = true,
+                                onClick = { onOpenOrder(pedido) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+
+                    isAvailable && visibleOffers.isNotEmpty() -> {
+                        val oferta = visibleOffers.first()
+                        val offerNumber = (totalAvailableCount - visibleOffers.size + 1).coerceAtLeast(1)
+                        DriverOfferBottomSheetBody(
+                            oferta = oferta,
+                            offerIndex = offerNumber,
+                            totalOffers = totalAvailableCount.coerceAtLeast(1),
+                            isAccepting = isAccepting,
+                            onAccept = { onAcceptOffer(oferta) },
+                            onReject = { onRejectOffer(oferta) }
+                        )
+                    }
+
+                    else -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isAvailable) Color(0xFFEBF5EE) else Color(0xFFF1F3F2))
+                            ) {
+                                Icon(
+                                    Icons.Rounded.TwoWheeler,
+                                    contentDescription = null,
+                                    tint = if (isAvailable) Color(0xFF0B4624) else Color(0xFF7B8580),
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = if (isAvailable) "Buscando pedidos cerca de ti..." else "Estás desconectado",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 color = JagooTextPrimary,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(
-                                if (isAvailable) "No hay pedidos en tu zona. Te avisamos al llegar uno." else "Activa el switch de arriba para empezar.",
+                                text = if (isAvailable) "Te avisaremos apenas llegue una nueva oferta en tu zona."
+                                else "Conéctate para empezar a recibir entregas y generar ganancias.",
                                 fontFamily = PoppinsFontFamily,
                                 fontSize = 12.sp,
-                                color = JagooTextMuted,
+                                color = JagooTextSecondary,
                                 textAlign = TextAlign.Center
                             )
-                            if (isAvailable) {
-                                Spacer(Modifier.height(16.dp))
-                                Surface(shape = CircleShape, color = JagooOnline.copy(alpha = 0.12f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
-                                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(JagooOnline))
-                                        Spacer(Modifier.width(7.dp))
-                                        Text("En linea - Esperando pedidos", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = JagooOnline)
+                            Spacer(Modifier.height(16.dp))
+                            if (!isAvailable) {
+                                Button(
+                                    onClick = onToggleAvailable,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                ) {
+                                    Text(
+                                        "Conectarme ahora",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = onRefresh,
+                                    enabled = !loading,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, Color(0xFF0B4624)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    if (loading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            color = Color(0xFF0B4624),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(Icons.Rounded.Refresh, null, tint = Color(0xFF0B4624), modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            "Actualizar ofertas",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0B4624)
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                 }
-            } else {
-                items(disponibles, key = { it.id }) { pedido ->
-                    DriverPedidoCard(pedido = pedido, isMyOrder = false, onClick = { pedidoDetalleId = pedido.id })
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverOfferBottomSheetBody(
+    oferta: DriverOrderDto,
+    offerIndex: Int,
+    totalOffers: Int,
+    isAccepting: Boolean,
+    onAccept: () -> Unit,
+    onReject: () -> Unit
+) {
+    var timeLeft by remember(oferta.id) { mutableIntStateOf(30) }
+    LaunchedEffect(oferta.id, isAccepting) {
+        if (isAccepting) return@LaunchedEffect
+        while (timeLeft > 0) {
+            delay(1000L)
+            timeLeft--
+        }
+        onReject()
+    }
+
+    val isCash = oferta.paymentMethod.equals("cash", ignoreCase = true)
+    val ganancia = oferta.driverAmount ?: 1.50
+    val itemCount = oferta.items.sumOf { it.quantity }.takeIf { it > 0 }
+    val businessLabel = when (oferta.businessType.lowercase()) {
+        "farmacia" -> "Farmacia"
+        "tienda" -> "Tienda"
+        "licoreria" -> "Licorería"
+        else -> "Restaurante"
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "NUEVA OFERTA · $offerIndex DE $totalOffers",
+                fontFamily = PoppinsFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.6.sp,
+                color = Color(0xFF0B4624)
+            )
+            Text(
+                "Expira en ${timeLeft} s",
+                fontFamily = PoppinsFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = if (timeLeft <= 8) Color(0xFFD32F2F) else JagooTextPrimary
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { (timeLeft / 30f).coerceIn(0f, 1f) },
+            color = Color(0xFF0B4624),
+            trackColor = Color(0xFFE7ECE9),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+        )
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    oferta.restaurantName,
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    color = JagooTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (itemCount != null) "$businessLabel · pedido de $itemCount ${if (itemCount == 1) "producto" else "productos"}"
+                    else "$businessLabel · entrega lista",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 12.sp,
+                    color = JagooTextSecondary
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    "$${String.format(Locale.US, "%.2f", ganancia).replace('.', ',')}",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    color = JagooTextPrimary
+                )
+                Text(
+                    "Tu ganancia",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 11.sp,
+                    color = JagooTextSecondary
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Caja de 3 métricas: Distancia | Tiempo | Pago
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xFFFAFBFB),
+            border = BorderStroke(1.dp, Color(0xFFE5E9E6)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OfferMetricCell(
+                    top = oferta.zoneName?.take(12) ?: "Zona local",
+                    bottom = "Sector",
+                    modifier = Modifier.weight(1f)
+                )
+                Box(Modifier.height(28.dp).width(1.dp).background(Color(0xFFE5E9E6)))
+                OfferMetricCell(
+                    top = "~10 min",
+                    bottom = "Tiempo",
+                    modifier = Modifier.weight(1f)
+                )
+                Box(Modifier.height(28.dp).width(1.dp).background(Color(0xFFE5E9E6)))
+                OfferMetricCell(
+                    top = if (isCash) "Efectivo" else "Transfer.",
+                    bottom = if (isCash && oferta.total > 0) "Cobrar $${String.format(Locale.US, "%.2f", oferta.total).replace('.', ',')}" else "Pago",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Ruta vertical: RECOGER → ENTREGAR
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(top = 4.dp, end = 10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0B4624))
+                        .padding(3.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(26.dp)
+                        .background(Color(0xFFD5DBD7))
+                )
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0xFF0B4624))
+                        .padding(2.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(JagooYellow)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("RECOGER", fontFamily = PoppinsFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                Text(
+                    oferta.restaurantName,
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = JagooTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("ENTREGAR", fontFamily = PoppinsFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                Text(
+                    oferta.deliveryAddress?.takeIf { it.isNotBlank() }
+                        ?: oferta.zoneName?.takeIf { it.isNotBlank() }
+                        ?: "Dirección exacta visible al aceptar",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = JagooTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Botones Rechazar + Aceptar entrega
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onReject,
+                enabled = !isAccepting,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFD5DBD7)),
+                modifier = Modifier
+                    .weight(0.38f)
+                    .height(50.dp)
+            ) {
+                Text(
+                    "Rechazar",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = JagooTextPrimary
+                )
+            }
+            Button(
+                onClick = onAccept,
+                enabled = !isAccepting,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                modifier = Modifier
+                    .weight(0.62f)
+                    .height(50.dp)
+            ) {
+                if (isAccepting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        "Aceptar entrega",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfferMetricCell(top: String, bottom: String, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(horizontal = 4.dp)
+    ) {
+        Text(
+            top,
+            fontFamily = PoppinsFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = JagooTextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            bottom,
+            fontFamily = PoppinsFontFamily,
+            fontSize = 10.sp,
+            color = JagooTextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun DriverRouteMapCanvas(
+    showRoute: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.background(Color(0xFFECF1ED))) {
+        val w = size.width
+        val h = size.height
+
+        // Parques suaves
+        drawRoundRect(
+            color = Color(0xFFD9E9DC),
+            topLeft = Offset(w * 0.04f, h * 0.28f),
+            size = Size(w * 0.30f, h * 0.14f),
+            cornerRadius = CornerRadius(24f, 24f)
+        )
+        drawRoundRect(
+            color = Color(0xFFD9E9DC),
+            topLeft = Offset(w * 0.56f, h * 0.30f),
+            size = Size(w * 0.38f, h * 0.12f),
+            cornerRadius = CornerRadius(24f, 24f)
+        )
+
+        // Río suave superior
+        drawLine(
+            color = Color(0xFFD0E3F0),
+            start = Offset(0f, h * 0.17f),
+            end = Offset(w, h * 0.14f),
+            strokeWidth = 42f,
+            cap = StrokeCap.Round
+        )
+
+        // Cuadrícula de calles principales
+        val roadColor = Color.White
+        listOf(0.18f, 0.45f, 0.74f).forEach { rx ->
+            drawLine(roadColor, Offset(w * rx, 0f), Offset(w * rx, h * 0.65f), strokeWidth = 18f)
+        }
+        listOf(0.22f, 0.38f, 0.50f).forEach { ry ->
+            drawLine(roadColor, Offset(0f, h * ry), Offset(w, h * ry), strokeWidth = 16f)
+        }
+
+        // Punto azul del repartidor
+        val driverPos = Offset(w * 0.18f, h * 0.38f)
+        drawCircle(Color(0xFF2563EB).copy(alpha = 0.22f), radius = 34f, center = driverPos)
+        drawCircle(Color.White, radius = 18f, center = driverPos)
+        drawCircle(Color(0xFF2563EB), radius = 12f, center = driverPos)
+
+        if (showRoute) {
+            val pickupPos = Offset(w * 0.45f, h * 0.24f)
+            val corner1 = Offset(w * 0.45f, h * 0.38f)
+            val corner2 = Offset(w * 0.74f, h * 0.24f)
+            val dropoffPos = Offset(w * 0.74f, h * 0.12f)
+
+            // Ruta sólida al negocio
+            drawLine(Color(0xFF0B4624), driverPos, corner1, strokeWidth = 9f, cap = StrokeCap.Round)
+            drawLine(Color(0xFF0B4624), corner1, pickupPos, strokeWidth = 9f, cap = StrokeCap.Round)
+
+            // Ruta punteada al cliente
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 18f), 0f)
+            drawLine(Color(0xFF0B4624), pickupPos, corner2, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
+            drawLine(Color(0xFF0B4624), corner2, dropoffPos, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
+
+            // Pin de recogida
+            drawCircle(Color.White, radius = 22f, center = pickupPos)
+            drawCircle(Color(0xFF0B4624), radius = 18f, center = pickupPos)
+            drawCircle(JagooYellow, radius = 7f, center = pickupPos)
+
+            // Pin de entrega (amarillo con borde verde)
+            drawRoundRect(
+                color = Color(0xFF0B4624),
+                topLeft = Offset(dropoffPos.x - 22f, dropoffPos.y - 22f),
+                size = Size(44f, 44f),
+                cornerRadius = CornerRadius(14f, 14f)
+            )
+            drawRoundRect(
+                color = JagooYellow,
+                topLeft = Offset(dropoffPos.x - 17f, dropoffPos.y - 17f),
+                size = Size(34f, 34f),
+                cornerRadius = CornerRadius(10f, 10f)
+            )
+            drawCircle(Color(0xFF0B4624), radius = 5f, center = dropoffPos)
+        }
+    }
+}
+
+@Composable
+private fun DriverProfileTabContent(
+    isAvailable: Boolean,
+    hoyGanado: Double,
+    hoyEntregas: Long,
+    activasCount: Int,
+    onToggleAvailable: () -> Unit,
+    onOpenGanancias: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF6F7F6))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(HeaderBottomShape)
+                .background(Color(0xFF0B4624))
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 20.dp, vertical = 22.dp)
+        ) {
+            Column {
+                Text(
+                    "Mi Perfil",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    color = Color.White
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(JagooYellow)
+                    ) {
+                        Icon(
+                            Icons.Rounded.TwoWheeler,
+                            contentDescription = null,
+                            tint = Color(0xFF0B4624),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            "Repartidor Jagoo",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = Color.White
+                        )
+                        Text(
+                            if (isAvailable) "En línea · Recibiendo entregas" else "Desconectado",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.78f)
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE7EAE8)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Estado de conexión", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
+                        Text(
+                            if (isAvailable) "Visible para nuevos pedidos" else "Actívate para recibir ofertas",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.sp,
+                            color = JagooTextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = isAvailable,
+                        onCheckedChange = { onToggleAvailable() },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF0B4624)
+                        )
+                    )
                 }
             }
 
-            item {
-                TextButton(
-                    onClick = { repartidorViewModel.cargarPedidos() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            Card(
+                onClick = onOpenGanancias,
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE7EAE8)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Refresh, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Actualizar lista", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, color = JagooGreen, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Payments, null, tint = Color(0xFF0B4624))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Resumen de hoy", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
+                            Text(
+                                "$hoyEntregas entregas · $activasCount activas",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.sp,
+                                color = JagooTextSecondary
+                            )
+                        }
+                    }
+                    Text(
+                        "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 16.sp,
+                        color = Color(0xFF0B4624)
+                    )
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onLogout,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFFE53935).copy(alpha = 0.4f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Cerrar sesión",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
             }
         }
     }
