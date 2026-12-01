@@ -194,6 +194,9 @@ fun DriverRepartidorScreen(
                             repartidorViewModel.cargarGanancias("today")
                         },
                         onOpenOrder = { order -> pedidoDetalleId = order.id },
+                        onAdvanceActiveOrder = { order, nextStatus ->
+                            repartidorViewModel.cambiarEstado(order.id, nextStatus)
+                        },
                         onAcceptOffer = { oferta ->
                             if (isAccepting) return@DriverMapHomeContent
                             isAccepting = true
@@ -274,9 +277,8 @@ private fun DriverBottomNavBar(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
-                                    .width(34.dp)
+                                    .fillMaxWidth()
                                     .height(3.dp)
-                                    .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
                                     .background(JagooYellow)
                             )
                         }
@@ -319,17 +321,87 @@ private fun DriverMapHomeContent(
     onOpenGanancias: () -> Unit,
     onRefresh: () -> Unit,
     onOpenOrder: (DriverOrderDto) -> Unit,
+    onAdvanceActiveOrder: (DriverOrderDto, String) -> Unit,
     onAcceptOffer: (DriverOrderDto) -> Unit,
     onRejectOffer: (DriverOrderDto) -> Unit
 ) {
     val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || misPedidos.isNotEmpty())
+    val activeOrder = misPedidos.firstOrNull()
+    val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Fondo estilo mapa de entregas en vivo con ruta verde + punteada
+        // 1. Fondo estilo mapa de entregas en vivo con ruta verde + punteada + etiquetas
         DriverRouteMapCanvas(
             showRoute = hasRouteTarget,
             modifier = Modifier.fillMaxSize()
         )
+
+        // Etiquetas flotantes sobre el mapa cuando hay entrega en curso u oferta
+        if (hasRouteTarget) {
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 22.dp, top = 164.dp)
+            ) {
+                Text(
+                    text = "Restaurante",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = Color(0xFF0B4624),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 4.dp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 26.dp, top = 96.dp)
+            ) {
+                Text(
+                    text = "Cliente",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = Color(0xFF0B4624),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 16.dp, top = 10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "8 min",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        color = JagooTextPrimary
+                    )
+                    Text(
+                        text = " · 2,1 km",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 12.sp,
+                        color = JagooTextSecondary
+                    )
+                }
+            }
+        }
 
         // 2. Píldoras flotantes superiores: [● Conectado (switch)]  [💵 $X,XX hoy]
         Row(
@@ -445,19 +517,207 @@ private fun DriverMapHomeContent(
                 Spacer(Modifier.height(14.dp))
 
                 when {
-                    misPedidos.isNotEmpty() -> {
-                        SectionHeader(
-                            icon = Icons.Rounded.TwoWheeler,
-                            title = "Entregas activas (${misPedidos.size})"
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        misPedidos.take(2).forEach { pedido ->
-                            DriverPedidoCard(
-                                pedido = pedido,
-                                isMyOrder = true,
-                                onClick = { onOpenOrder(pedido) }
+                    activeOrder != null -> {
+                        val isCash = activeOrder.paymentMethod.equals("cash", ignoreCase = true)
+                        val clienteNombre = activeOrder.customerName?.takeIf { it.isNotBlank() } ?: "Cliente"
+                        val direccionCliente = activeOrder.deliveryAddress?.takeIf { it.isNotBlank() }
+                            ?: activeOrder.zoneName?.takeIf { it.isNotBlank() }
+                            ?: "Dirección del cliente"
+                        val (ctaLabel, nextStatus) = when (activeOrder.status.lowercase()) {
+                            "ready", "preparing", "confirmed", "pending" -> "Llegué al local" to "picked_up"
+                            "picked_up" -> "En camino al cliente" to "on_the_way"
+                            else -> "Marcar entregado" to "delivered"
+                        }
+
+                        // Fila título: Entrega en curso + pill Efectivo / Transferencia
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenOrder(activeOrder) },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Entrega en curso",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 20.sp,
+                                color = JagooTextPrimary
                             )
-                            Spacer(Modifier.height(8.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isCash) Color(0xFFFFF5B8) else Color(0xFFE6F4EA)
+                            ) {
+                                Text(
+                                    text = if (isCash) "Efectivo" else "Transferencia",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF0B4624),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+
+                        // 1. Recoger en + 2. Entregar a + botón circular de llamada
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenOrder(activeOrder) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(Color(0xFF0B4624))
+                                            .padding(2.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(JagooYellow)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text("1. Recoger en", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
+                                        Text(
+                                            activeOrder.restaurantName,
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = JagooTextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .size(14.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(Color(0xFF0B4624))
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text("2. Entregar a", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
+                                        Text(
+                                            clienteNombre,
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = JagooTextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            direccionCliente,
+                                            fontFamily = PoppinsFontFamily,
+                                            fontSize = 12.sp,
+                                            color = JagooTextSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(Modifier.width(10.dp))
+
+                            OutlinedIconButton(
+                                onClick = {
+                                    val rawPhone = activeOrder.customerPhone?.takeIf { it.isNotBlank() }
+                                        ?: activeOrder.restaurantPhone?.takeIf { it.isNotBlank() }
+                                    if (rawPhone != null) {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$rawPhone")))
+                                        }
+                                    } else {
+                                        onOpenOrder(activeOrder)
+                                    }
+                                },
+                                border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Phone,
+                                    contentDescription = "Llamar",
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+
+                        // Botones pill: Abrir en Google Maps + Llegué al local / Entregado
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val destQuery = Uri.encode(
+                                        if (activeOrder.status.lowercase() in setOf("picked_up", "on_the_way"))
+                                            direccionCliente
+                                        else
+                                            activeOrder.restaurantName
+                                    )
+                                    val navIntent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("google.navigation:q=$destQuery&mode=d")
+                                    )
+                                    runCatching { context.startActivity(navIntent) }.onFailure {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$destQuery"))
+                                            )
+                                        }
+                                    }
+                                },
+                                shape = CircleShape,
+                                border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                            ) {
+                                Text(
+                                    "Abrir en Google Maps",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF0B4624),
+                                    maxLines = 1
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    if (activeOrder.ageCheckRequired && nextStatus == "delivered" && activeOrder.ageVerifiedAt == null) {
+                                        onOpenOrder(activeOrder)
+                                    } else {
+                                        onAdvanceActiveOrder(activeOrder, nextStatus)
+                                    }
+                                },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                            ) {
+                                Text(
+                                    ctaLabel,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
 
@@ -967,7 +1227,7 @@ private fun DriverProfileTabContent(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(68.dp)
                             .clip(CircleShape)
                             .background(JagooYellow)
                     ) {
@@ -975,24 +1235,34 @@ private fun DriverProfileTabContent(
                             Icons.Rounded.TwoWheeler,
                             contentDescription = null,
                             tint = Color(0xFF0B4624),
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(16.dp))
                     Column {
                         Text(
                             "Repartidor Jagoo",
                             fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 19.sp,
                             color = Color.White
                         )
-                        Text(
-                            if (isAvailable) "En línea · Recibiendo entregas" else "Desconectado",
-                            fontFamily = PoppinsFontFamily,
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
+                        Spacer(Modifier.height(3.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isAvailable) Color(0xFF22C55E) else Color(0xFF9EA6A1))
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (isAvailable) "Conectado" else "Desconectado",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 13.sp,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
                     }
                 }
             }
