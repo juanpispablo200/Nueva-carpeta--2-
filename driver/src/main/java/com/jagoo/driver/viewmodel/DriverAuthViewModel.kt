@@ -214,6 +214,21 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
 
     fun clearError() { _state.value = DriverAuthState.LoggedOut }
 
+    fun resetPassword(emailAddress: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+        if (emailAddress.isBlank()) {
+            onError("Ingresa tu correo")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                auth.resetPasswordForEmail(emailAddress.trim())
+                onSuccess()
+            } catch (e: Exception) {
+                onError("No se pudo enviar el correo. Verifica tu email e intenta de nuevo.")
+            }
+        }
+    }
+
     private fun friendlyError(e: Exception): String {
         val msg = e.message?.lowercase() ?: ""
         return when {
