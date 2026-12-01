@@ -31,6 +31,8 @@
         <activity
             android:name=".DriverMainActivity"
             android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.JagooDriver">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

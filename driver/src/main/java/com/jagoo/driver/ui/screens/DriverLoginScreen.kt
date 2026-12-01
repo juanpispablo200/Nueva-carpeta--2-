@@ -122,6 +122,7 @@ fun DriverLoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             // Cabecera Hero verde bosque
@@ -129,7 +130,7 @@ fun DriverLoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 24.dp, vertical = 20.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -158,14 +159,14 @@ fun DriverLoginScreen(
                     )
                 }
 
-                Spacer(Modifier.height(64.dp))
+                Spacer(Modifier.height(30.dp))
 
                 Text(
                     text = "Pide fácil.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
                     color = Color.White
                 )
@@ -173,33 +174,33 @@ fun DriverLoginScreen(
                     text = "Llega rápido.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
                     color = DriverAccentGold
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
                 Text(
                     text = "Los restaurantes de tu ciudad, a un toque.\nSigue tu pedido en vivo.",
                     fontFamily = PoppinsFontFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
                     color = Color.White.copy(alpha = 0.85f)
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
             }
 
-            // Hoja blanca inferior (sin botón de registro, solo Ingresar)
+            // Hoja blanca inferior
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = Color.White,
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = true)
+                    .heightIn(min = 480.dp)
             ) {
                 Column(
                     modifier = Modifier

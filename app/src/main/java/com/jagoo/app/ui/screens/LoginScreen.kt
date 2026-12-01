@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -167,6 +168,7 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
             // ── Cabecera Hero verde bosque ────────────────────────────────────
@@ -174,7 +176,7 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 24.dp, vertical = 20.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 // Logo amarillo + jagoo
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,14 +206,14 @@ fun LoginScreen(
                     )
                 }
 
-                Spacer(Modifier.height(64.dp))
+                Spacer(Modifier.height(30.dp))
 
                 Text(
                     text = "Pide fácil.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
                     color = Color.White
                 )
@@ -219,23 +221,23 @@ fun LoginScreen(
                     text = "Llega rápido.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
                     color = LoginAccentGold
                 )
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
                 Text(
                     text = "Los restaurantes de tu ciudad, a un toque.\nSigue tu pedido en vivo.",
                     fontFamily = PoppinsFontFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
                     color = Color.White.copy(alpha = 0.85f)
                 )
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
             }
 
             // ── Hoja blanca inferior ──────────────────────────────────────────
@@ -245,7 +247,7 @@ fun LoginScreen(
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = true)
+                    .heightIn(min = 480.dp)
             ) {
                 Column(
                     modifier = Modifier
