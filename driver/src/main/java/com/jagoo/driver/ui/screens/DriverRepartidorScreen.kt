@@ -1,9 +1,16 @@
 ﻿package com.jagoo.driver.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import java.io.File
 import com.jagoo.driver.data.IdAgeResult
 import com.jagoo.driver.data.IdAgeVerifier
 import kotlinx.coroutines.launch
@@ -1201,11 +1208,52 @@ private fun DriverProfileTabContent(
     onOpenGanancias: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("jagoo_driver_profile", Context.MODE_PRIVATE) }
+
+    val avatarFile = remember { File(context.filesDir, "driver_avatar.jpg") }
+    val vehicleFile = remember { File(context.filesDir, "driver_vehicle.jpg") }
+    var avatarVersion by remember { mutableIntStateOf(if (avatarFile.exists()) 1 else 0) }
+    var vehicleVersion by remember { mutableIntStateOf(if (vehicleFile.exists()) 1 else 0) }
+
+    var vehicleModel by remember { mutableStateOf(prefs.getString("vehicle_model", "Honda XR 150") ?: "Honda XR 150") }
+    var vehicleColor by remember { mutableStateOf(prefs.getString("vehicle_color", "Negro / Verde") ?: "Negro / Verde") }
+    var vehiclePlate by remember { mutableStateOf(prefs.getString("vehicle_plate", "ABC-1234") ?: "ABC-1234") }
+    var showEditVehicleDialog by remember { mutableStateOf(false) }
+
+    val avatarPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    avatarFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                avatarVersion++
+            }
+        }
+    }
+
+    val vehiclePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    vehicleFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                vehicleVersion++
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF6F7F6))
+            .verticalScroll(rememberScrollState())
     ) {
+        // Cabecera verde bosque con avatar editable + estado en vivo
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1218,33 +1266,74 @@ private fun DriverProfileTabContent(
                 Text(
                     "Mi Perfil",
                     fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
                     color = Color.White
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(68.dp)
-                            .clip(CircleShape)
-                            .background(JagooYellow)
+                            .size(72.dp)
+                            .clickable { avatarPicker.launch("image/*") }
                     ) {
-                        Icon(
-                            Icons.Rounded.TwoWheeler,
-                            contentDescription = null,
-                            tint = Color(0xFF0B4624),
-                            modifier = Modifier.size(34.dp)
-                        )
+                        if (avatarVersion > 0 && avatarFile.exists()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(avatarFile)
+                                    .memoryCacheKey("driver_avatar_$avatarVersion")
+                                    .diskCacheKey("driver_avatar_$avatarVersion")
+                                    .build(),
+                                contentDescription = "Foto de perfil",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(70.dp)
+                                    .clip(CircleShape)
+                                    .background(JagooYellow)
+                            )
+                        } else {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(70.dp)
+                                    .clip(CircleShape)
+                                    .background(JagooYellow)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Person,
+                                    contentDescription = "Foto de perfil",
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(40.dp)
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .size(26.dp)
+                                .align(Alignment.BottomEnd)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.CameraAlt,
+                                    contentDescription = "Cambiar foto",
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
                     }
+
                     Spacer(Modifier.width(16.dp))
+
                     Column {
                         Text(
                             "Repartidor Jagoo",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 19.sp,
+                            fontSize = 20.sp,
                             color = Color.White
                         )
                         Spacer(Modifier.height(3.dp))
@@ -1274,6 +1363,7 @@ private fun DriverProfileTabContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Estado de conexión
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1283,14 +1373,14 @@ private fun DriverProfileTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
                         Text("Estado de conexión", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
                         Text(
-                            if (isAvailable) "Visible para nuevos pedidos" else "Actívate para recibir ofertas",
+                            if (isAvailable) "Recibiendo ofertas" else "Actívate para recibir ofertas",
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.sp,
                             color = JagooTextSecondary
@@ -1307,6 +1397,7 @@ private fun DriverProfileTabContent(
                 }
             }
 
+            // Resumen de hoy
             Card(
                 onClick = onOpenGanancias,
                 shape = RoundedCornerShape(18.dp),
@@ -1317,7 +1408,7 @@ private fun DriverProfileTabContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1338,22 +1429,155 @@ private fun DriverProfileTabContent(
                         "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp,
+                        fontSize = 18.sp,
                         color = Color(0xFF0B4624)
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            // Tarjeta "Mi vehículo" con foto de la moto + placa editable
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE7EAE8)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Área superior de foto de la moto
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(155.dp)
+                            .background(Color(0xFFE7EFE9))
+                    ) {
+                        if (vehicleVersion > 0 && vehicleFile.exists()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(vehicleFile)
+                                    .memoryCacheKey("driver_vehicle_$vehicleVersion")
+                                    .diskCacheKey("driver_vehicle_$vehicleVersion")
+                                    .build(),
+                                contentDescription = "Foto de mi moto",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            // Ilustración limpia de moto por defecto
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    Icons.Rounded.TwoWheeler,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(92.dp)
+                                )
+                            }
+                        }
+
+                        // Botón flotante blanco "Cambiar foto"
+                        Surface(
+                            onClick = { vehiclePicker.launch("image/*") },
+                            shape = CircleShape,
+                            color = Color.White,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.CameraAlt,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    "Cambiar foto",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF0B4624)
+                                )
+                            }
+                        }
+                    }
+
+                    // Pie con datos de la moto + placa editable
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showEditVehicleDialog = true }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Mi vehículo",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                color = JagooTextPrimary
+                            )
+                            Text(
+                                "Moto · $vehicleModel · $vehicleColor",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.sp,
+                                color = JagooTextSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "PLACA",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.8.sp,
+                                color = JagooTextSecondary
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.5.dp, Color(0xFF1F2937))
+                            ) {
+                                Text(
+                                    text = vehiclePlate.uppercase(),
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    letterSpacing = 1.6.sp,
+                                    color = Color(0xFF111827),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
 
             OutlinedButton(
                 onClick = onLogout,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFE53935).copy(alpha = 0.4f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828)),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, Color(0xFFE53935).copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = Color.White,
+                    contentColor = Color(0xFFC62828)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -1364,7 +1588,70 @@ private fun DriverProfileTabContent(
                     fontSize = 14.sp
                 )
             }
+
+            Spacer(Modifier.height(12.dp))
         }
+    }
+
+    if (showEditVehicleDialog) {
+        var modelInput by remember { mutableStateOf(vehicleModel) }
+        var colorInput by remember { mutableStateOf(vehicleColor) }
+        var plateInput by remember { mutableStateOf(vehiclePlate) }
+
+        AlertDialog(
+            onDismissRequest = { showEditVehicleDialog = false },
+            title = {
+                Text("Datos de mi vehículo", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = modelInput,
+                        onValueChange = { modelInput = it },
+                        label = { Text("Marca y modelo") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = colorInput,
+                        onValueChange = { colorInput = it },
+                        label = { Text("Color") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = plateInput,
+                        onValueChange = { plateInput = it.uppercase().take(10) },
+                        label = { Text("Placa (ej. ABC-1234)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        vehicleModel = modelInput.trim().ifBlank { "Moto" }
+                        vehicleColor = colorInput.trim().ifBlank { "Negro" }
+                        vehiclePlate = plateInput.trim().uppercase().ifBlank { "ABC-1234" }
+                        prefs.edit()
+                            .putString("vehicle_model", vehicleModel)
+                            .putString("vehicle_color", vehicleColor)
+                            .putString("vehicle_plate", vehiclePlate)
+                            .apply()
+                        showEditVehicleDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624))
+                ) {
+                    Text("Guardar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditVehicleDialog = false }) {
+                    Text("Cancelar", color = JagooTextSecondary)
+                }
+            }
+        )
     }
 }
 
