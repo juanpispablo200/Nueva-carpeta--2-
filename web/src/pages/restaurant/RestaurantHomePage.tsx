@@ -243,7 +243,7 @@ export default function RestaurantHomePage() {
   const businessName = restaurant?.name ?? 'Mi Restaurante'
 
   return (
-    <AppLayout role="restaurant" userName={businessName}>
+    <AppLayout role="restaurant" userName={businessName} businessType={restaurant?.business_type}>
       {/* Barra segmentada de 4 pestañas */}
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([

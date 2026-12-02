@@ -1,16 +1,38 @@
 import { NavLink } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { ShoppingBag, Wine } from 'lucide-react'
 import { NAV } from '../../lib/nav'
 import { supabase } from '../../lib/supabase'
 import type { UserRole } from '../../lib/supabase'
+import type { BusinessType } from '../../lib/types'
 
 interface Props {
   role: UserRole
+  businessType?: BusinessType
   onNavigate?: () => void
 }
 
-export default function Sidebar({ role, onNavigate }: Props) {
-  const items = NAV[role] || []
+export default function Sidebar({ role, businessType, onNavigate }: Props) {
+  const isLicoreria = role === 'restaurant' && businessType === 'licoreria'
+  const items = (NAV[role] || []).map(item => {
+    if (isLicoreria && item.key === 'pedidos') {
+      return { ...item, icon: ShoppingBag }
+    }
+    if (isLicoreria && item.key === 'menu') {
+      return { ...item, label: 'Productos', icon: Wine }
+    }
+    return item
+  })
+  const footerLabel =
+    role === 'admin'
+      ? 'Panel Administrador'
+      : businessType === 'licoreria'
+      ? 'Panel Licorería'
+      : businessType === 'farmacia'
+      ? 'Panel Farmacia'
+      : businessType === 'tienda'
+      ? 'Panel Tienda'
+      : 'Panel Restaurante'
 
   // Badge de pagos pendientes — solo admin, actualizado en tiempo real
   const [pendingPayments, setPendingPayments] = useState(0)
@@ -97,7 +119,7 @@ export default function Sidebar({ role, onNavigate }: Props) {
 
       {/* Footer */}
       <div className="px-5 py-3.5 border-t border-white/10 text-xs text-emerald-200/60">
-        Panel {role === 'admin' ? 'Administrador' : role === 'restaurant' ? 'Restaurante' : 'Jagoo'}
+        {footerLabel}
       </div>
     </aside>
   )
