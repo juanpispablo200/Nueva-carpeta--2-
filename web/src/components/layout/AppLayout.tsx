@@ -1,5 +1,5 @@
-﻿import { useState, type ReactNode } from 'react'
-import { Menu, LogOut, Bell, ChevronDown } from 'lucide-react'
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Menu, LogOut, Bell, ChevronDown, RefreshCw, ShoppingBag, CreditCard, CheckCircle2 } from 'lucide-react'
 import Sidebar from './Sidebar'
 import { supabase } from '../../lib/supabase'
 import { useNavigate } from 'react-router-dom'
@@ -11,9 +11,66 @@ interface Props {
   children: ReactNode
 }
 
+interface AlertOrder {
+  id: string
+  restaurant_name: string | null
+  total: number
+  status: string
+  payment_status: string | null
+  created_at: string
+}
+
 export default function AppLayout({ role, userName, children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const [alerts, setAlerts] = useState<AlertOrder[]>([])
+  const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [browserNotif, setBrowserNotif] = useState(
+    () => typeof Notification !== 'undefined' && Notification.permission === 'granted'
+  )
+  const bellRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+
+  async function loadAlerts() {
+    setLoadingAlerts(true)
+    try {
+      const { data } = await supabase
+        .from('orders')
+        .select('id, restaurant_name, total, status, payment_status, created_at')
+        .or('status.eq.pending,payment_status.eq.verifying')
+        .order('created_at', { ascending: false })
+        .limit(10)
+      setAlerts((data as AlertOrder[]) ?? [])
+    } catch {
+      // Mantiene alertas previas si no hay red
+    } finally {
+      setLoadingAlerts(false)
+    }
+  }
+
+  useEffect(() => {
+    loadAlerts()
+    const timer = window.setInterval(loadAlerts, 25000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  // Cerrar el menú de notificaciones al hacer clic fuera
+  useEffect(() => {
+    if (!bellOpen) return
+    function onDocClick(e: MouseEvent) {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [bellOpen])
+
+  async function requestBrowserNotifications() {
+    if (!('Notification' in window)) return
+    const perm = await Notification.requestPermission()
+    setBrowserNotif(perm === 'granted')
+  }
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -61,12 +118,110 @@ export default function AppLayout({ role, userName, children }: Props) {
 
           {/* Right: notifications + user */}
           <div className="flex items-center gap-2">
-            <button
-              aria-label="Notificaciones"
-              className="relative w-9 h-9 flex items-center justify-center rounded-lg text-[var(--color-ink-muted)] hover:bg-[var(--color-bg)] transition-colors"
-            >
-              <Bell size={18} />
-            </button>
+            {/* Campana de notificaciones en vivo */}
+            <div ref={bellRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !bellOpen
+                  setBellOpen(next)
+                  if (next) loadAlerts()
+                }}
+                aria-label="Notificaciones"
+                title="Notificaciones en vivo"
+                className={`relative w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
+                  bellOpen
+                    ? 'bg-[#0F5132]/10 text-[#0F5132]'
+                    : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-bg)]'
+                }`}
+              >
+                <Bell size={18} />
+                {alerts.length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {alerts.length}
+                  </span>
+                )}
+              </button>
+
+              {bellOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-[var(--color-border)] rounded-2xl shadow-xl z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-[var(--color-ink)]">Notificaciones</p>
+                      <p className="text-[11px] text-[var(--color-ink-muted)]">
+                        {alerts.length > 0
+                          ? `${alerts.length} pendiente${alerts.length > 1 ? 's' : ''} de atención`
+                          : 'Todo al día'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadAlerts}
+                      title="Actualizar alertas"
+                      className="p-1.5 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-ink-muted)]"
+                    >
+                      <RefreshCw size={14} className={loadingAlerts ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
+
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[var(--color-border)]">
+                    {alerts.length === 0 ? (
+                      <div className="p-6 text-center space-y-1.5">
+                        <CheckCircle2 size={26} className="mx-auto text-emerald-600/60" />
+                        <p className="text-xs font-semibold text-[var(--color-ink)]">Sin alertas pendientes</p>
+                        <p className="text-[11px] text-[var(--color-ink-muted)]">
+                          Aquí aparecerán nuevos pedidos y comprobantes por revisar.
+                        </p>
+                      </div>
+                    ) : (
+                      alerts.map(a => {
+                        const isTransferVerify = a.payment_status === 'verifying'
+                        const dest = role === 'admin'
+                          ? (isTransferVerify ? '/admin/pagos' : '/admin/pedidos')
+                          : '/restaurante'
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setBellOpen(false)
+                              navigate(dest)
+                            }}
+                            className="w-full px-4 py-3 text-left hover:bg-[var(--color-bg)] flex items-start gap-3 transition-colors"
+                          >
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                              isTransferVerify ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'
+                            }`}>
+                              {isTransferVerify ? <CreditCard size={15} /> : <ShoppingBag size={15} />}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-[var(--color-ink)] truncate">
+                                {isTransferVerify ? 'Comprobante por verificar' : 'Nuevo pedido pendiente'}
+                              </p>
+                              <p className="text-[11px] text-[var(--color-ink-muted)] truncate">
+                                {a.restaurant_name || 'Negocio'} · #{a.id.slice(0, 6).toUpperCase()} · ${Number(a.total || 0).toFixed(2)}
+                              </p>
+                            </div>
+                          </button>
+                        )
+                      })
+                    )}
+                  </div>
+
+                  {!browserNotif && typeof Notification !== 'undefined' && Notification.permission !== 'denied' && (
+                    <div className="p-2.5 bg-[#F4F6F3] border-t border-[var(--color-border)]">
+                      <button
+                        type="button"
+                        onClick={requestBrowserNotifications}
+                        className="w-full py-2 rounded-xl bg-[#0F5132] hover:bg-[#082A1A] text-white text-xs font-bold transition-colors"
+                      >
+                        Activar alertas en el navegador
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)] hover:border-[var(--color-brand-200)] transition-colors cursor-default">
               <div className="w-7 h-7 rounded-lg bg-[var(--color-brand-700)] flex items-center justify-center text-white font-bold text-xs select-none">
