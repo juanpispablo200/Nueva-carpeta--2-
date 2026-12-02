@@ -65,6 +65,8 @@ export interface Dish {
   requires_prescription?: boolean
   /** Lo fija el servidor: todo producto de una licorería es +18. */
   is_age_restricted?: boolean
+  /** Inventario opcional (usado en farmacias para alertas de stock bajo). */
+  stock?: number | null
 }
 
 export interface DaySchedule {

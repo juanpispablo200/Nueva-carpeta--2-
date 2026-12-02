@@ -191,7 +191,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
 
           <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
             <label className="flex items-center gap-1.5 text-xs font-bold text-[#6B7A70] mb-2">
-              <Phone size={14} /> Teléfono del restaurante
+              <Phone size={14} /> {restaurant.business_type === 'farmacia' ? 'Teléfono de la farmacia' : 'Teléfono del restaurante'}
             </label>
             <input
               type="tel"

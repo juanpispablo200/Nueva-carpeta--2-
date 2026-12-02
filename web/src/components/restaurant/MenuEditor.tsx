@@ -10,7 +10,7 @@ interface Props { restaurantId: string }
 
 const EMPTY: Omit<Dish, 'id' | 'restaurant_id' | 'restaurant_name'> = {
   section_name: '', name: '', description: '', price: 0,
-  image_url: '', is_available: true, is_popular: false, is_offer: false, offer_badge: null, requires_prescription: false,
+  image_url: '', is_available: true, is_popular: false, is_offer: false, offer_badge: null, requires_prescription: false, stock: null,
 }
 
 export default function MenuEditor({ restaurantId }: Props) {
@@ -78,7 +78,9 @@ export default function MenuEditor({ restaurantId }: Props) {
     setForm({
       section_name: dish.section_name, name: dish.name, description: dish.description,
       price: dish.price, image_url: dish.image_url, is_available: dish.is_available,
-      is_popular: dish.is_popular, is_offer: dish.is_offer, offer_badge: dish.offer_badge, requires_prescription: dish.requires_prescription ?? false,
+      is_popular: dish.is_popular, is_offer: dish.is_offer, offer_badge: dish.offer_badge,
+      requires_prescription: dish.requires_prescription ?? false,
+      stock: dish.stock ?? null,
     })
     setImageFile(null)
     setImagePreview(dish.image_url || null)
@@ -230,7 +232,7 @@ export default function MenuEditor({ restaurantId }: Props) {
 
   return (
     <div>
-      <SectionHeader title="Catálogo / Menú">
+      <SectionHeader title={isPharmacy ? 'Productos' : 'Catálogo / Menú'}>
         <div className="flex items-center gap-2">
           <button className="btn-ghost" onClick={openCsvImport}>
             <FileSpreadsheet size={15} /> Importar CSV
@@ -353,7 +355,7 @@ export default function MenuEditor({ restaurantId }: Props) {
         <form onSubmit={save} className="card p-5 mb-6 animate-in">
           <div className="flex items-center justify-between mb-4">
             <p className="font-display font-bold text-[var(--color-ink)]">
-              {editing === 'new' ? 'Nuevo plato' : `Editar: ${(editing as Dish).name}`}
+              {editing === 'new' ? (isPharmacy ? 'Nuevo producto' : 'Nuevo plato') : `Editar: ${(editing as Dish).name}`}
             </p>
             <button type="button" onClick={() => setEditing(null)} className="btn-ghost p-1">
               <X size={16} />
@@ -449,6 +451,20 @@ export default function MenuEditor({ restaurantId }: Props) {
               value={form.offer_badge ?? ''}
               onChange={e => setForm(f => ({ ...f, offer_badge: e.target.value || null }))}
             />
+
+            {isPharmacy && (
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                placeholder="Stock en unidades (ej: 12)"
+                value={form.stock ?? ''}
+                onChange={e => {
+                  const raw = e.target.value
+                  setForm(f => ({ ...f, stock: raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0) }))
+                }}
+              />
+            )}
           </div>
 
           {/* Toggles */}
@@ -487,7 +503,7 @@ export default function MenuEditor({ restaurantId }: Props) {
               ) : saving ? (
                 <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Guardando…</>
               ) : (
-                'Guardar plato'
+                isPharmacy ? 'Guardar producto' : 'Guardar plato'
               )}
             </button>
             <button type="button" onClick={() => setEditing(null)} className="btn-ghost">
@@ -590,19 +606,40 @@ export default function MenuEditor({ restaurantId }: Props) {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-bold text-[var(--color-brand-700)]">${dish.price.toFixed(2)}</p>
+                    <p className="text-xs font-bold text-[var(--color-brand-700)]">
+                      ${dish.price.toFixed(2)}
+                      {isPharmacy && typeof dish.stock === 'number' && (
+                        <span className={`ml-2 font-semibold ${dish.stock <= 6 ? 'text-[#B42318]' : 'text-[#55635B]'}`}>
+                          · {dish.stock} unid.
+                        </span>
+                      )}
+                    </p>
                   </div>
 
-                  {/* Toggle disponible */}
-                  <label className="relative inline-flex items-center cursor-pointer shrink-0" title={dish.is_available ? 'Disponible' : 'No disponible'}>
-                    <input
-                      type="checkbox"
-                      checked={dish.is_available}
-                      onChange={() => toggleAvailable(dish)}
-                      className="sr-only peer"
-                    />
-                    <div className="w-9 h-5 bg-[var(--color-border)] rounded-full peer-checked:bg-[var(--color-brand-700)] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4" />
-                  </label>
+                  {/* Toggle disponible (pill Disponible/Agotado en farmacia, switch en el resto) */}
+                  {isPharmacy ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleAvailable(dish)}
+                      className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold shrink-0 transition-colors ${
+                        dish.is_available
+                          ? 'bg-[#E3F3EA] text-[#14663C] hover:bg-[#d3ebdd]'
+                          : 'border border-[#C5D0C8] bg-white text-[#55635B] hover:bg-[#F4F6F3]'
+                      }`}
+                    >
+                      {dish.is_available ? 'Disponible' : 'Agotado'}
+                    </button>
+                  ) : (
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0" title={dish.is_available ? 'Disponible' : 'No disponible'}>
+                      <input
+                        type="checkbox"
+                        checked={dish.is_available}
+                        onChange={() => toggleAvailable(dish)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-[var(--color-border)] rounded-full peer-checked:bg-[var(--color-brand-700)] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4" />
+                    </label>
+                  )}
 
                   <button
                     onClick={() => openEdit(dish)}

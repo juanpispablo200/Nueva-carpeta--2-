@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  UtensilsCrossed, BookOpen, Tag, Store, Wine, ShieldCheck,
+  UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, ShoppingBag, ShieldCheck,
   Check, X, Clock, CreditCard, Banknote, RefreshCw
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
-import type { Restaurant, Order } from '../../lib/types'
+import type { Restaurant, Order, Dish } from '../../lib/types'
 import { useOrders } from '../../hooks/useOrders'
 import MenuEditor from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
@@ -111,6 +111,7 @@ export default function RestaurantHomePage() {
   const [loading, setLoading] = useState(true)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [idCheckedMap, setIdCheckedMap] = useState<Record<string, boolean>>({})
+  const [pharmacyDishes, setPharmacyDishes] = useState<Dish[]>([])
   const prevPendingRef = useRef<number>(0)
 
   useEffect(() => {
@@ -148,6 +149,44 @@ export default function RestaurantHomePage() {
   const pendingCount = orders.filter(o => o.status === 'pending').length
 
   const isLicoreria = restaurant?.business_type === 'licoreria'
+  const isFarmacia = restaurant?.business_type === 'farmacia'
+
+  // Cargar inventario para alertas de stock bajo y recetas (exclusivo Farmacia)
+  useEffect(() => {
+    if (!restaurant?.id || !isFarmacia) return
+    supabase
+      .from('dishes')
+      .select('id, name, price, is_available, stock, requires_prescription')
+      .eq('restaurant_id', restaurant.id)
+      .order('name')
+      .then(({ data }) => {
+        if (data) setPharmacyDishes(data as Dish[])
+      })
+  }, [restaurant?.id, isFarmacia, tab])
+
+  const lowStockProducts = useMemo(() => {
+    if (!isFarmacia) return []
+    return pharmacyDishes
+      .filter(d => !d.is_available || (typeof d.stock === 'number' && d.stock <= 6))
+      .slice(0, 6)
+  }, [isFarmacia, pharmacyDishes])
+
+  const prescriptionDishIds = useMemo(() => {
+    return new Set(pharmacyDishes.filter(d => d.requires_prescription).map(d => d.id))
+  }, [pharmacyDishes])
+
+  async function cycleFarmaciaPrepTime() {
+    if (!restaurant) return
+    const options = ['10 - 15 min', '15 - 25 min', '25 - 35 min']
+    const currentIdx = options.findIndex(opt => opt === restaurant.delivery_time)
+    const next = options[(currentIdx + 1) % options.length]
+    setRestaurant(r => (r ? { ...r, delivery_time: next } : r))
+    const { error } = await supabase
+      .from('restaurants')
+      .update({ delivery_time: next })
+      .eq('id', restaurant.id)
+    if (!error) showToast(`Tiempo de preparación actualizado a ${next}`)
+  }
 
   // Notificación sonora + navegador cuando llega un pedido nuevo
   useEffect(() => {
@@ -247,8 +286,8 @@ export default function RestaurantHomePage() {
       {/* Barra segmentada de 4 pestañas */}
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([
-          ['pedidos', 'Pedidos', UtensilsCrossed],
-          ['menu', isLicoreria ? 'Productos' : 'Menú', isLicoreria ? Wine : BookOpen],
+          ['pedidos', 'Pedidos', isFarmacia ? ShoppingBag : UtensilsCrossed],
+          ['menu', isLicoreria || isFarmacia ? 'Productos' : 'Menú', isLicoreria ? Wine : isFarmacia ? Pill : BookOpen],
           ['promos', 'Promociones', Tag],
           ['negocio', 'Mi negocio', Store],
         ] as const).map(([key, label, IconComp]) => {
@@ -324,38 +363,90 @@ export default function RestaurantHomePage() {
               <p className="text-xs font-semibold text-[#6B7A70] mt-0.5">Por pedido</p>
             </div>
             <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
-              <p className="text-xs text-[#6B7A70] font-medium">Tiempo prep.</p>
+              <p className="text-xs text-[#6B7A70] font-medium">
+                {isFarmacia ? 'Tiempo de preparación' : 'Tiempo prep.'}
+              </p>
               <p className="font-display text-2xl font-extrabold text-[#12251A] mt-1">{kpis.prepTime}</p>
-              <p className="text-xs font-semibold text-[#6B7A70] mt-0.5">Estimado</p>
+              {isFarmacia ? (
+                <button
+                  type="button"
+                  onClick={cycleFarmaciaPrepTime}
+                  className="text-xs font-semibold text-[#0F5132] underline hover:opacity-80 mt-0.5"
+                >
+                  Cambiar tiempo
+                </button>
+              ) : (
+                <p className="text-xs font-semibold text-[#6B7A70] mt-0.5">Estimado</p>
+              )}
             </div>
           </div>
 
-          {/* Gráfica semanal de ventas */}
-          <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-[#12251A]">Ventas de la semana</h3>
-              <span className="text-xs text-[#6B7A70] font-medium">USD</span>
+          {/* Gráfica semanal de ventas (+ Stock bajo exclusivo Farmacia) */}
+          <div className={isFarmacia ? 'grid grid-cols-1 lg:grid-cols-3 gap-4' : ''}>
+            <div className={`bg-white border border-[#E3E8E4] rounded-2xl p-4 sm:p-5 ${isFarmacia ? 'lg:col-span-2 flex flex-col justify-between' : ''}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-[#12251A]">Ventas de la semana</h3>
+                <span className="text-xs text-[#6B7A70] font-medium">USD</span>
+              </div>
+              <div className="flex items-end gap-2.5 h-28 pt-2">
+                {weeklyBars.map(bar => (
+                  <div key={bar.dateKey} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5">
+                    <div
+                      title={`${bar.label}: ${formatMoney(bar.total)}`}
+                      style={{ height: `${bar.heightPct}%` }}
+                      className={`w-full max-w-[38px] rounded-t-lg transition-all ${
+                        bar.isToday ? 'bg-[#FFD400]' : 'bg-[#0F5132]/35'
+                      }`}
+                    />
+                    <span
+                      className={`text-[11px] ${
+                        bar.isToday ? 'font-bold text-[#0F5132]' : 'text-[#6B7A70]'
+                      }`}
+                    >
+                      {bar.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {isFarmacia && (
+                <p className="text-xs text-[#6B7A70] text-center mt-3">
+                  {kpis.salesToday > 0
+                    ? `Hoy llevas ${formatMoney(kpis.salesToday)} en ventas.`
+                    : 'Cuando entregues pedidos, tus ventas aparecerán aquí.'}
+                </p>
+              )}
             </div>
-            <div className="flex items-end gap-2.5 h-28 pt-2">
-              {weeklyBars.map(bar => (
-                <div key={bar.dateKey} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5">
-                  <div
-                    title={`${bar.label}: ${formatMoney(bar.total)}`}
-                    style={{ height: `${bar.heightPct}%` }}
-                    className={`w-full max-w-[38px] rounded-t-lg transition-all ${
-                      bar.isToday ? 'bg-[#FFD400]' : 'bg-[#0F5132]/35'
-                    }`}
-                  />
-                  <span
-                    className={`text-[11px] ${
-                      bar.isToday ? 'font-bold text-[#0F5132]' : 'text-[#6B7A70]'
-                    }`}
-                  >
-                    {bar.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+
+            {isFarmacia && (
+              <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+                <h3 className="text-sm font-bold text-[#12251A]">Stock bajo</h3>
+                {lowStockProducts.length === 0 ? (
+                  <p className="text-xs text-[#6B7A70] my-auto">
+                    Todo tu inventario está disponible y con stock suficiente.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {lowStockProducts.map(item => (
+                      <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[#12251A] font-medium truncate">{item.name}</span>
+                        <span className="text-[#B42318] font-bold shrink-0">
+                          {!item.is_available
+                            ? 'Agotado'
+                            : `${item.stock} unid.`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => selectTab('menu')}
+                  className="mt-auto text-left text-xs font-semibold text-[#0F5132] underline hover:opacity-80"
+                >
+                  Actualizar inventario
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Tablero Kanban de 3 columnas */}
@@ -409,6 +500,13 @@ export default function RestaurantHomePage() {
                               <div className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-1 rounded-lg">
                                 <ShieldCheck size={13} />
                                 <span>Alcohol · verificar +18 en la entrega</span>
+                              </div>
+                            )}
+
+                            {/* Etiqueta Requiere receta en farmacias */}
+                            {isFarmacia && (order.prescription_required || order.items?.some(it => prescriptionDishIds.has(it.dish_id))) && (
+                              <div className="inline-flex items-center gap-1.5 bg-[#FFF1CC] text-[#7A4B00] text-[11px] font-bold px-2.5 py-1 rounded-full">
+                                <span>Requiere receta</span>
                               </div>
                             )}
 
