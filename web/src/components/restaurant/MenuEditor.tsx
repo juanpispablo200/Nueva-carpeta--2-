@@ -27,6 +27,8 @@ export default function MenuEditor({ restaurantId }: Props) {
   const [businessType,  setBusinessType]  = useState<BusinessType | null>(null)
   const isPharmacy = businessType === 'farmacia'
   const isLiquor   = businessType === 'licoreria'
+  const isStore    = businessType === 'tienda'
+  const isRetail   = isPharmacy || isStore
   const [otcConfirmed,  setOtcConfirmed]  = useState(false)
   const [search,        setSearch]        = useState('')
   const [sectionFilter, setSectionFilter] = useState('todas')
@@ -232,7 +234,7 @@ export default function MenuEditor({ restaurantId }: Props) {
 
   return (
     <div>
-      <SectionHeader title={isPharmacy ? 'Productos' : 'Catálogo / Menú'}>
+      <SectionHeader title={isRetail ? 'Productos' : 'Catálogo / Menú'}>
         <div className="flex items-center gap-2">
           <button className="btn-ghost" onClick={openCsvImport}>
             <FileSpreadsheet size={15} /> Importar CSV
@@ -355,7 +357,7 @@ export default function MenuEditor({ restaurantId }: Props) {
         <form onSubmit={save} className="card p-5 mb-6 animate-in">
           <div className="flex items-center justify-between mb-4">
             <p className="font-display font-bold text-[var(--color-ink)]">
-              {editing === 'new' ? (isPharmacy ? 'Nuevo producto' : 'Nuevo plato') : `Editar: ${(editing as Dish).name}`}
+              {editing === 'new' ? (isRetail ? 'Nuevo producto' : 'Nuevo plato') : `Editar: ${(editing as Dish).name}`}
             </p>
             <button type="button" onClick={() => setEditing(null)} className="btn-ghost p-1">
               <X size={16} />
@@ -452,7 +454,7 @@ export default function MenuEditor({ restaurantId }: Props) {
               onChange={e => setForm(f => ({ ...f, offer_badge: e.target.value || null }))}
             />
 
-            {isPharmacy && (
+            {isRetail && (
               <Input
                 type="number"
                 min="0"
@@ -503,7 +505,7 @@ export default function MenuEditor({ restaurantId }: Props) {
               ) : saving ? (
                 <><span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Guardando…</>
               ) : (
-                isPharmacy ? 'Guardar producto' : 'Guardar plato'
+                isRetail ? 'Guardar producto' : 'Guardar plato'
               )}
             </button>
             <button type="button" onClick={() => setEditing(null)} className="btn-ghost">
@@ -608,7 +610,7 @@ export default function MenuEditor({ restaurantId }: Props) {
                     </div>
                     <p className="text-xs font-bold text-[var(--color-brand-700)]">
                       ${dish.price.toFixed(2)}
-                      {isPharmacy && typeof dish.stock === 'number' && (
+                      {isRetail && typeof dish.stock === 'number' && (
                         <span className={`ml-2 font-semibold ${dish.stock <= 6 ? 'text-[#B42318]' : 'text-[#55635B]'}`}>
                           · {dish.stock} unid.
                         </span>
@@ -616,8 +618,8 @@ export default function MenuEditor({ restaurantId }: Props) {
                     </p>
                   </div>
 
-                  {/* Toggle disponible (pill Disponible/Agotado en farmacia, switch en el resto) */}
-                  {isPharmacy ? (
+                  {/* Toggle disponible (pill Disponible/Agotado en farmacia y tienda, switch en el resto) */}
+                  {isRetail ? (
                     <button
                       type="button"
                       onClick={() => toggleAvailable(dish)}

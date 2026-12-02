@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { ShoppingBag, Wine, Pill } from 'lucide-react'
+import { ShoppingBag, Wine, Pill, Package } from 'lucide-react'
 import { NAV } from '../../lib/nav'
 import { supabase } from '../../lib/supabase'
 import type { UserRole } from '../../lib/supabase'
@@ -15,8 +15,9 @@ interface Props {
 export default function Sidebar({ role, businessType, onNavigate }: Props) {
   const isLicoreria = role === 'restaurant' && businessType === 'licoreria'
   const isFarmacia = role === 'restaurant' && businessType === 'farmacia'
+  const isTienda = role === 'restaurant' && businessType === 'tienda'
   const items = (NAV[role] || []).map(item => {
-    if ((isLicoreria || isFarmacia) && item.key === 'pedidos') {
+    if ((isLicoreria || isFarmacia || isTienda) && item.key === 'pedidos') {
       return { ...item, icon: ShoppingBag }
     }
     if (isLicoreria && item.key === 'menu') {
@@ -24,6 +25,9 @@ export default function Sidebar({ role, businessType, onNavigate }: Props) {
     }
     if (isFarmacia && item.key === 'menu') {
       return { ...item, label: 'Productos', icon: Pill }
+    }
+    if (isTienda && item.key === 'menu') {
+      return { ...item, label: 'Productos', icon: Package }
     }
     return item
   })

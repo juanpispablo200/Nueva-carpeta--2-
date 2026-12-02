@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, ShoppingBag, ShieldCheck,
+  UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, Package, ShoppingBag, ShieldCheck,
   Check, X, Clock, CreditCard, Banknote, RefreshCw
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
@@ -10,6 +10,7 @@ import { useOrders } from '../../hooks/useOrders'
 import MenuEditor from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
 import RestaurantProfileEditor, { evaluateScheduleOpen } from '../../components/restaurant/RestaurantProfileEditor'
+import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import AppLayout from '../../components/layout/AppLayout'
 
 type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio'
@@ -150,19 +151,20 @@ export default function RestaurantHomePage() {
 
   const isLicoreria = restaurant?.business_type === 'licoreria'
   const isFarmacia = restaurant?.business_type === 'farmacia'
+  const isTienda = restaurant?.business_type === 'tienda'
 
-  // Cargar inventario para alertas de stock bajo y recetas (exclusivo Farmacia)
+  // Cargar inventario para alertas de stock bajo, ubicación en pasillo (Tienda) y recetas (Farmacia)
   useEffect(() => {
-    if (!restaurant?.id || !isFarmacia) return
+    if (!restaurant?.id || (!isFarmacia && !isTienda)) return
     supabase
       .from('dishes')
-      .select('id, name, price, is_available, stock, requires_prescription')
+      .select('id, name, section_name, price, is_available, stock, requires_prescription')
       .eq('restaurant_id', restaurant.id)
       .order('name')
       .then(({ data }) => {
         if (data) setPharmacyDishes(data as Dish[])
       })
-  }, [restaurant?.id, isFarmacia, tab])
+  }, [restaurant?.id, isFarmacia, isTienda, tab])
 
   const lowStockProducts = useMemo(() => {
     if (!isFarmacia) return []
@@ -286,8 +288,8 @@ export default function RestaurantHomePage() {
       {/* Barra segmentada de 4 pestañas */}
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([
-          ['pedidos', 'Pedidos', isFarmacia ? ShoppingBag : UtensilsCrossed],
-          ['menu', isLicoreria || isFarmacia ? 'Productos' : 'Menú', isLicoreria ? Wine : isFarmacia ? Pill : BookOpen],
+          ['pedidos', 'Pedidos', isFarmacia || isTienda ? ShoppingBag : UtensilsCrossed],
+          ['menu', isLicoreria || isFarmacia || isTienda ? 'Productos' : 'Menú', isLicoreria ? Wine : isFarmacia ? Pill : isTienda ? Package : BookOpen],
           ['promos', 'Promociones', Tag],
           ['negocio', 'Mi negocio', Store],
         ] as const).map(([key, label, IconComp]) => {
@@ -316,7 +318,21 @@ export default function RestaurantHomePage() {
       </div>
 
       {/* Contenido por pestaña */}
-      {tab === 'pedidos' ? (
+      {tab === 'pedidos' && isTienda ? (
+        <TiendaOrdersView
+          businessName={businessName}
+          scheduleStatus={scheduleStatus}
+          orders={orders}
+          ordersLoading={ordersLoading}
+          dishes={pharmacyDishes}
+          kpis={kpis}
+          weeklyBars={weeklyBars}
+          onUpdateStatus={updateStatus}
+          onGoProductos={() => selectTab('menu')}
+          onGoNegocio={() => selectTab('negocio')}
+          onToast={showToast}
+        />
+      ) : tab === 'pedidos' ? (
         <div className="space-y-5">
           {/* Hero verde bosque con estado automático por horario (sin botón manual de pausa) */}
           <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#082A1A] to-[#0F5132] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
