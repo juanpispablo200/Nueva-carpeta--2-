@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { Store, Upload, ImageIcon } from 'lucide-react'
+import { Store, ImageIcon, Clock, MapPin, Phone, Save } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { uploadPublicImage } from '../../lib/storage'
-import { BUSINESS_LABEL, type Restaurant } from '../../lib/types'
+import { BUSINESS_LABEL, type DaySchedule, type Restaurant } from '../../lib/types'
 import { Input, SectionHeader } from '../ui'
 
 interface Props {
@@ -10,15 +10,48 @@ interface Props {
   onSaved: (updated: Restaurant) => void
 }
 
-/**
- * Perfil editable del negocio para su dueño: actualiza solo columnas permitidas por
- * `guard_restaurant_columns` (nombre, descripción, tiempos, teléfono, logo y portada).
- */
+export const DEFAULT_SCHEDULE: DaySchedule[] = [
+  { day: 'Lunes',     open: '11:00', close: '22:00', enabled: true },
+  { day: 'Martes',    open: '11:00', close: '22:00', enabled: true },
+  { day: 'Miércoles', open: '11:00', close: '22:00', enabled: true },
+  { day: 'Jueves',    open: '11:00', close: '22:00', enabled: true },
+  { day: 'Viernes',   open: '11:00', close: '22:00', enabled: true },
+  { day: 'Sábado',    open: '11:00', close: '22:00', enabled: true },
+  { day: 'Domingo',   open: '11:00', close: '22:00', enabled: true },
+]
+
+export function evaluateScheduleOpen(hours?: DaySchedule[] | null): { isOpen: boolean; label: string } {
+  const list = Array.isArray(hours) && hours.length === 7 ? hours : DEFAULT_SCHEDULE
+  const now = new Date()
+  const idx = (now.getDay() + 6) % 7 // 0 = Lunes ... 6 = Domingo
+  const today = list[idx] ?? list[0]
+  if (!today || !today.enabled) {
+    return { isOpen: false, label: 'Cerrado hoy · según tu horario' }
+  }
+  const toMin = (hhmm: string) => {
+    const [h, m] = (hhmm || '00:00').split(':').map(Number)
+    return (h || 0) * 60 + (m || 0)
+  }
+  const cur = now.getHours() * 60 + now.getMinutes()
+  const openMin = toMin(today.open)
+  const closeMin = toMin(today.close)
+  const openNow = cur >= openMin && cur < closeMin
+  return openNow
+    ? { isOpen: true, label: `Abierto ahora · cierra a las ${today.close}` }
+    : { isOpen: false, label: `Cerrado ahora · abre a las ${today.open}` }
+}
+
 export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) {
   const [name, setName] = useState(restaurant.name)
   const [description, setDescription] = useState(restaurant.description ?? '')
-  const [deliveryTime, setDeliveryTime] = useState(restaurant.delivery_time ?? '30-45 min')
+  const [address, setAddress] = useState(restaurant.address ?? 'Loja, Ecuador')
+  const [deliveryTime, setDeliveryTime] = useState(restaurant.delivery_time ?? '15 - 20 min')
   const [phone, setPhone] = useState(restaurant.phone ?? '')
+  const [schedule, setSchedule] = useState<DaySchedule[]>(
+    Array.isArray(restaurant.opening_hours) && restaurant.opening_hours.length === 7
+      ? restaurant.opening_hours
+      : DEFAULT_SCHEDULE
+  )
   const [logoUrl, setLogoUrl] = useState(restaurant.logo_url ?? '')
   const [coverUrl, setCoverUrl] = useState(restaurant.cover_url ?? '')
   const [logoFile, setLogoFile] = useState<File | null>(null)
@@ -28,6 +61,10 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
 
   const logoRef = useRef<HTMLInputElement>(null)
   const coverRef = useRef<HTMLInputElement>(null)
+
+  function updateDay(index: number, patch: Partial<DaySchedule>) {
+    setSchedule(prev => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)))
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -43,11 +80,15 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       if (logoFile) nextLogo = await uploadPublicImage(`businesses/${restaurant.id}/logo`, logoFile, 512)
       if (coverFile) nextCover = await uploadPublicImage(`businesses/${restaurant.id}/cover`, coverFile, 1200)
 
+      const autoOpen = evaluateScheduleOpen(schedule).isOpen
       const patch = {
         name:          name.trim(),
         description:   description.trim(),
-        delivery_time: deliveryTime.trim() || '30-45 min',
+        address:       address.trim() || 'Loja, Ecuador',
+        delivery_time: deliveryTime.trim() || '15 - 20 min',
         phone:         phone.trim() || null,
+        opening_hours: schedule,
+        is_open:       autoOpen,
         logo_url:      nextLogo,
         cover_url:     nextCover,
       }
@@ -59,7 +100,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       setLogoUrl(nextLogo)
       setCoverUrl(nextCover)
       onSaved({ ...restaurant, ...patch })
-      setMsg({ type: 'ok', text: 'Datos e imágenes del negocio guardados.' })
+      setMsg({ type: 'ok', text: 'Horario automático y datos del negocio guardados.' })
     } catch (err: unknown) {
       setMsg({ type: 'err', text: err instanceof Error ? err.message : 'No se pudo guardar.' })
     } finally {
@@ -70,105 +111,191 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
   return (
     <div className="space-y-5">
       <SectionHeader
-        title="Mi Negocio"
-        description={`Tipo: ${BUSINESS_LABEL[restaurant.business_type ?? 'restaurante']}${restaurant.permit_number ? ` · Permiso: ${restaurant.permit_number}` : ''}`}
+        title="Mi negocio"
+        description={`Tipo: ${BUSINESS_LABEL[restaurant.business_type ?? 'restaurante']}${restaurant.permit_number ? ` · Permiso: ${restaurant.permit_number}` : ''} · Apertura y cierre automáticos por horario`}
       />
 
       {msg && (
-        <div role="status" className={`rounded-lg px-4 py-2 text-sm ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
+        <div role="status" className={`rounded-xl px-4 py-2.5 text-sm font-medium ${msg.type === 'ok' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
           {msg.text}
         </div>
       )}
 
-      <form onSubmit={save} className="card p-5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <p className="text-xs font-semibold text-[var(--color-ink-sub)] mb-1.5">Logo</p>
-            <input
-              ref={logoRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={e => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                setLogoFile(f)
-                setLogoUrl(URL.createObjectURL(f))
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => logoRef.current?.click()}
-              className="w-full h-28 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] hover:border-[var(--color-brand-700)] flex items-center justify-center overflow-hidden"
-            >
-              {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
-              ) : (
-                <span className="flex flex-col items-center gap-1 text-xs text-[var(--color-ink-muted)]">
-                  <Store size={18} /> Subir logo
-                </span>
-              )}
-            </button>
+      <form onSubmit={save} className="space-y-4">
+        {/* Tarjeta Horario de atención (Lunes a Domingo) */}
+        <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#6B7A70] mb-1">
+            <Clock size={15} />
+            <span>Horario de atención (automático)</span>
           </div>
 
-          <div className="sm:col-span-2">
-            <p className="text-xs font-semibold text-[var(--color-ink-sub)] mb-1.5">Portada</p>
-            <input
-              ref={coverRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={e => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                setCoverFile(f)
-                setCoverUrl(URL.createObjectURL(f))
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => coverRef.current?.click()}
-              className="w-full h-28 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] hover:border-[var(--color-brand-700)] flex items-center justify-center overflow-hidden"
-            >
-              {coverUrl ? (
-                <img src={coverUrl} alt="Portada" className="w-full h-full object-cover" />
-              ) : (
-                <span className="flex flex-col items-center gap-1 text-xs text-[var(--color-ink-muted)]">
-                  <ImageIcon size={18} /> Subir portada
-                </span>
-              )}
-            </button>
+          <div className="space-y-2.5">
+            {schedule.map((d, idx) => (
+              <div key={d.day} className="grid grid-cols-[88px_1fr_1fr_46px] gap-2.5 items-center">
+                <span className="text-sm font-bold text-[#12251A]">{d.day}</span>
+                <input
+                  type="time"
+                  value={d.open}
+                  disabled={!d.enabled}
+                  onChange={e => updateDay(idx, { open: e.target.value })}
+                  className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
+                />
+                <input
+                  type="time"
+                  value={d.close}
+                  disabled={!d.enabled}
+                  onChange={e => updateDay(idx, { close: e.target.value })}
+                  className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateDay(idx, { enabled: !d.enabled })}
+                  aria-label={`${d.day} ${d.enabled ? 'abierto' : 'cerrado'}`}
+                  className={`relative w-11 h-6 rounded-full transition-colors ${
+                    d.enabled ? 'bg-[#0F5132]' : 'bg-[#9AA8A0]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
+                      d.enabled ? 'translate-x-5' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs font-medium">
-            Nombre visible *
-            <Input value={name} onChange={e => setName(e.target.value)} required className="mt-1" />
-          </label>
-          <label className="text-xs font-medium">
-            Tiempo de entrega estimado
-            <Input value={deliveryTime} onChange={e => setDeliveryTime(e.target.value)} placeholder="25-35 min" className="mt-1" />
-          </label>
-          <label className="text-xs font-medium sm:col-span-2">
+        {/* Dirección, Teléfono y Tiempo de preparación */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[#6B7A70] mb-2">
+              <MapPin size={14} /> Dirección
+            </label>
+            <input
+              value={address}
+              onChange={e => setAddress(e.target.value)}
+              placeholder="Loja, Ecuador"
+              className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2.5 text-sm text-[#12251A]"
+            />
+          </div>
+
+          <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[#6B7A70] mb-2">
+              <Phone size={14} /> Teléfono del restaurante
+            </label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              placeholder="09XXXXXXXX"
+              className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2.5 text-sm text-[#12251A]"
+            />
+          </div>
+
+          <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[#6B7A70] mb-2">
+              <Clock size={14} /> Tiempo de preparación
+            </label>
+            <input
+              value={deliveryTime}
+              onChange={e => setDeliveryTime(e.target.value)}
+              placeholder="15 - 20 min"
+              className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2.5 text-sm text-[#12251A]"
+            />
+          </div>
+
+          <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[#6B7A70] mb-2">
+              <Store size={14} /> Nombre visible
+            </label>
+            <Input value={name} onChange={e => setName(e.target.value)} required />
+          </div>
+        </div>
+
+        {/* Logo, portada y descripción */}
+        <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <p className="text-xs font-bold text-[#6B7A70] mb-1.5">Logo</p>
+              <input
+                ref={logoRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  setLogoFile(f)
+                  setLogoUrl(URL.createObjectURL(f))
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => logoRef.current?.click()}
+                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#0F5132] flex items-center justify-center overflow-hidden"
+              >
+                {logoUrl ? (
+                  <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="flex flex-col items-center gap-1 text-xs text-[#6B7A70]">
+                    <Store size={18} /> Subir logo
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="sm:col-span-2">
+              <p className="text-xs font-bold text-[#6B7A70] mb-1.5">Portada</p>
+              <input
+                ref={coverRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  setCoverFile(f)
+                  setCoverUrl(URL.createObjectURL(f))
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => coverRef.current?.click()}
+                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#0F5132] flex items-center justify-center overflow-hidden"
+              >
+                {coverUrl ? (
+                  <img src={coverUrl} alt="Portada" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="flex flex-col items-center gap-1 text-xs text-[#6B7A70]">
+                    <ImageIcon size={18} /> Subir portada
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <label className="block text-xs font-bold text-[#6B7A70]">
             Descripción
             <textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}
-              className="input mt-1 resize-none"
+              className="w-full mt-1.5 bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] resize-none"
             />
           </label>
-          <label className="text-xs font-medium">
-            Celular / WhatsApp
-            <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="0991234567" className="mt-1" />
-          </label>
-          <div className="flex items-end">
-            <button type="submit" disabled={saving} className="btn-primary w-full justify-center">
-              <Upload size={15} />
-              {saving ? 'Guardando…' : 'Guardar perfil'}
-            </button>
-          </div>
+        </div>
+
+        {/* Botón amarillo Guardar cambios */}
+        <div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FFD400] hover:brightness-95 text-[#082A1A] text-sm font-extrabold shadow-sm disabled:opacity-60 transition"
+          >
+            <Save size={16} />
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </button>
         </div>
       </form>
     </div>

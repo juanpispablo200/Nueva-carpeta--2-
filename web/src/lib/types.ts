@@ -67,6 +67,13 @@ export interface Dish {
   is_age_restricted?: boolean
 }
 
+export interface DaySchedule {
+  day:     string
+  open:    string
+  close:   string
+  enabled: boolean
+}
+
 export interface Restaurant {
   id:            string
   name:          string
@@ -87,6 +94,8 @@ export interface Restaurant {
   permit_number: string | null
   is_active:     boolean
   phone?:        string | null
+  address?:      string | null
+  opening_hours?: DaySchedule[] | null
 }
 
 export type BusinessType = 'restaurante' | 'tienda' | 'farmacia' | 'licoreria'

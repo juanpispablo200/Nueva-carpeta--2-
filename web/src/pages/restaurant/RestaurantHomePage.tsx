@@ -9,7 +9,7 @@ import type { Restaurant, Order } from '../../lib/types'
 import { useOrders } from '../../hooks/useOrders'
 import MenuEditor from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
-import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfileEditor'
+import RestaurantProfileEditor, { evaluateScheduleOpen } from '../../components/restaurant/RestaurantProfileEditor'
 import AppLayout from '../../components/layout/AppLayout'
 
 type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio'
@@ -136,15 +136,26 @@ export default function RestaurantHomePage() {
     }
   }, [pendingCount])
 
-  async function toggleOpen() {
+  // Sincronización automática de apertura/cierre según horario (sin botón manual de pausa)
+  const scheduleStatus = useMemo(
+    () => evaluateScheduleOpen(restaurant?.opening_hours),
+    [restaurant?.opening_hours]
+  )
+
+  useEffect(() => {
     if (!restaurant) return
-    const nextOpen = !restaurant.is_open
-    const { error } = await supabase.from('restaurants').update({ is_open: nextOpen }).eq('id', restaurant.id)
-    if (!error) {
-      setRestaurant(r => (r ? { ...r, is_open: nextOpen } : r))
-      showToast(nextOpen ? 'Restaurante abierto · recibiendo pedidos' : 'Restaurante pausado')
+    if (restaurant.is_open !== scheduleStatus.isOpen) {
+      supabase
+        .from('restaurants')
+        .update({ is_open: scheduleStatus.isOpen })
+        .eq('id', restaurant.id)
+        .then(({ error }) => {
+          if (!error) {
+            setRestaurant(r => (r ? { ...r, is_open: scheduleStatus.isOpen } : r))
+          }
+        })
     }
-  }
+  }, [restaurant?.id, scheduleStatus.isOpen])
 
   // KPIs reales de hoy
   const kpis = useMemo(() => {
@@ -242,7 +253,7 @@ export default function RestaurantHomePage() {
       {/* Contenido por pestaña */}
       {tab === 'pedidos' ? (
         <div className="space-y-5">
-          {/* Hero verde bosque con estado Abierto/Cerrado interactivo */}
+          {/* Hero verde bosque con estado automático por horario (sin botón manual de pausa) */}
           <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#082A1A] to-[#0F5132] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-extrabold">
@@ -250,36 +261,17 @@ export default function RestaurantHomePage() {
               </h2>
               <button
                 type="button"
-                onClick={toggleOpen}
-                disabled={!restaurant}
+                onClick={() => selectTab('negocio')}
                 className="mt-2.5 inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors px-3.5 py-1.5 rounded-full text-xs font-semibold"
               >
                 <span
                   className={`w-2.5 h-2.5 rounded-full ${
-                    restaurant?.is_open ? 'bg-[#FFD400]' : 'bg-neutral-400'
+                    scheduleStatus.isOpen ? 'bg-[#FFD400]' : 'bg-neutral-400'
                   }`}
                 />
-                <span>
-                  {restaurant?.is_open
-                    ? 'Abierto ahora · recibiendo pedidos'
-                    : 'Cerrado ahora · clic para abrir'}
-                </span>
+                <span>{scheduleStatus.label}</span>
               </button>
             </div>
-
-            <label className="inline-flex items-center gap-3 cursor-pointer self-start sm:self-center bg-white/10 px-4 py-2.5 rounded-xl">
-              <span className="text-xs font-semibold text-white/90">
-                {restaurant?.is_open ? 'Abierto' : 'Pausado'}
-              </span>
-              <input
-                type="checkbox"
-                checked={restaurant?.is_open ?? false}
-                onChange={toggleOpen}
-                disabled={!restaurant}
-                className="sr-only peer"
-              />
-              <div className="relative w-11 h-6 bg-white/25 rounded-full peer-checked:bg-[#FFD400] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-[#082A1A] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5" />
-            </label>
           </div>
 
           {/* 4 tarjetas KPI */}
