@@ -96,6 +96,7 @@ export interface Restaurant {
   phone?:        string | null
   address?:      string | null
   opening_hours?: DaySchedule[] | null
+  dry_law_blocked?: boolean | null
 }
 
 export type BusinessType = 'restaurante' | 'tienda' | 'farmacia' | 'licoreria'

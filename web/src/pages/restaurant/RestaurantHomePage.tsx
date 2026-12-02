@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  UtensilsCrossed, BookOpen, Tag, Store,
+  UtensilsCrossed, BookOpen, Tag, Store, Wine, ShieldCheck,
   Check, X, Clock, CreditCard, Banknote, RefreshCw
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
@@ -60,6 +60,24 @@ function formatMoney(n: number): string {
   return `$${n.toFixed(2)}`
 }
 
+function playOrderBeep() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const ctx = new AudioCtx()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.frequency.value = 880
+    gain.gain.setValueAtTime(0.14, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.45)
+  } catch {
+    // Silencioso si el navegador bloquea autoplay
+  }
+}
+
 function relativeMinutes(iso?: string): string {
   if (!iso) return 'Reciente'
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
@@ -92,6 +110,8 @@ export default function RestaurantHomePage() {
   const [tab, setTab] = useState<Tab>(() => tabFromPath(location.pathname))
   const [loading, setLoading] = useState(true)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [idCheckedMap, setIdCheckedMap] = useState<Record<string, boolean>>({})
+  const prevPendingRef = useRef<number>(0)
 
   useEffect(() => {
     setTab(tabFromPath(location.pathname))
@@ -127,19 +147,25 @@ export default function RestaurantHomePage() {
   const { orders, loading: ordersLoading, updateStatus } = useOrders(restaurant?.id ?? null)
   const pendingCount = orders.filter(o => o.status === 'pending').length
 
-  // Notificación cuando llega un pedido nuevo
+  const isLicoreria = restaurant?.business_type === 'licoreria'
+
+  // Notificación sonora + navegador cuando llega un pedido nuevo
   useEffect(() => {
-    if (pendingCount > 0 && 'Notification' in window && Notification.permission === 'granted') {
-      new Notification('Jagoo — Pedido nuevo', {
-        body: `Tienes ${pendingCount} pedido${pendingCount > 1 ? 's' : ''} esperando confirmación`,
-      })
+    if (pendingCount > prevPendingRef.current) {
+      playOrderBeep()
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Jagoo — Pedido nuevo', {
+          body: `Tienes ${pendingCount} pedido${pendingCount > 1 ? 's' : ''} esperando confirmación`,
+        })
+      }
     }
+    prevPendingRef.current = pendingCount
   }, [pendingCount])
 
-  // Sincronización automática de apertura/cierre según horario (sin botón manual de pausa)
+  // Sincronización automática de apertura/cierre según horario y ley seca
   const scheduleStatus = useMemo(
-    () => evaluateScheduleOpen(restaurant?.opening_hours),
-    [restaurant?.opening_hours]
+    () => evaluateScheduleOpen(restaurant?.opening_hours, restaurant?.dry_law_blocked),
+    [restaurant?.opening_hours, restaurant?.dry_law_blocked]
   )
 
   useEffect(() => {
@@ -222,7 +248,7 @@ export default function RestaurantHomePage() {
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([
           ['pedidos', 'Pedidos', UtensilsCrossed],
-          ['menu', 'Menú', BookOpen],
+          ['menu', isLicoreria ? 'Productos' : 'Menú', isLicoreria ? Wine : BookOpen],
           ['promos', 'Promociones', Tag],
           ['negocio', 'Mi negocio', Store],
         ] as const).map(([key, label, IconComp]) => {
@@ -378,6 +404,14 @@ export default function RestaurantHomePage() {
                               </span>
                             </div>
 
+                            {/* Alerta obligatoria +18 en licorerías */}
+                            {(isLicoreria || order.age_check_required) && (
+                              <div className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                                <ShieldCheck size={13} />
+                                <span>Alcohol · verificar +18 en la entrega</span>
+                              </div>
+                            )}
+
                             {/* Productos del pedido */}
                             <div className="text-xs text-[#4B5B51] space-y-1">
                               {order.items && order.items.length > 0 ? (
@@ -392,6 +426,21 @@ export default function RestaurantHomePage() {
                                 <p className="text-[#6B7A70]">Ver detalle del pedido</p>
                               )}
                             </div>
+
+                            {/* Casilla obligatoria Cédula revisada (+18) antes de entregar */}
+                            {col.key === 'listos' && (isLicoreria || order.age_check_required) && (
+                              <label className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold px-2.5 py-2 rounded-xl cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(idCheckedMap[order.id])}
+                                  onChange={e =>
+                                    setIdCheckedMap(prev => ({ ...prev, [order.id]: e.target.checked }))
+                                  }
+                                  className="rounded accent-[#0F5132]"
+                                />
+                                <span>Cédula revisada (+18)</span>
+                              </label>
+                            )}
 
                             {/* Método de pago + dirección */}
                             <div className="flex items-center gap-2 text-[11px] text-[#6B7A70]">
@@ -427,6 +476,14 @@ export default function RestaurantHomePage() {
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    if (
+                                      col.key === 'listos' &&
+                                      (isLicoreria || order.age_check_required) &&
+                                      !idCheckedMap[order.id]
+                                    ) {
+                                      showToast('Marca "Cédula revisada (+18)" antes de entregar')
+                                      return
+                                    }
                                     updateStatus(order.id, col.nextStatus)
                                     showToast(`Pedido movido a ${col.nextLabel.toLowerCase()}`)
                                   }}

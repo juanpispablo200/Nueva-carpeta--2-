@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Store, ImageIcon, Clock, MapPin, Phone, Save } from 'lucide-react'
+import { Store, ImageIcon, Clock, MapPin, Phone, Save, ShieldCheck } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { uploadPublicImage } from '../../lib/storage'
 import { BUSINESS_LABEL, type DaySchedule, type Restaurant } from '../../lib/types'
@@ -20,7 +20,13 @@ export const DEFAULT_SCHEDULE: DaySchedule[] = [
   { day: 'Domingo',   open: '11:00', close: '22:00', enabled: true },
 ]
 
-export function evaluateScheduleOpen(hours?: DaySchedule[] | null): { isOpen: boolean; label: string } {
+export function evaluateScheduleOpen(
+  hours?: DaySchedule[] | null,
+  dryLawBlocked?: boolean | null
+): { isOpen: boolean; label: string } {
+  if (dryLawBlocked) {
+    return { isOpen: false, label: 'Venta de alcohol bloqueada (ley seca)' }
+  }
   const list = Array.isArray(hours) && hours.length === 7 ? hours : DEFAULT_SCHEDULE
   const now = new Date()
   const idx = (now.getDay() + 6) % 7 // 0 = Lunes ... 6 = Domingo
@@ -47,6 +53,8 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
   const [address, setAddress] = useState(restaurant.address ?? 'Loja, Ecuador')
   const [deliveryTime, setDeliveryTime] = useState(restaurant.delivery_time ?? '15 - 20 min')
   const [phone, setPhone] = useState(restaurant.phone ?? '')
+  const [dryLawBlocked, setDryLawBlocked] = useState(Boolean(restaurant.dry_law_blocked))
+  const isLicoreria = restaurant.business_type === 'licoreria'
   const [schedule, setSchedule] = useState<DaySchedule[]>(
     Array.isArray(restaurant.opening_hours) && restaurant.opening_hours.length === 7
       ? restaurant.opening_hours
@@ -80,17 +88,18 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       if (logoFile) nextLogo = await uploadPublicImage(`businesses/${restaurant.id}/logo`, logoFile, 512)
       if (coverFile) nextCover = await uploadPublicImage(`businesses/${restaurant.id}/cover`, coverFile, 1200)
 
-      const autoOpen = evaluateScheduleOpen(schedule).isOpen
+      const autoOpen = evaluateScheduleOpen(schedule, dryLawBlocked).isOpen
       const patch = {
-        name:          name.trim(),
-        description:   description.trim(),
-        address:       address.trim() || 'Loja, Ecuador',
-        delivery_time: deliveryTime.trim() || '15 - 20 min',
-        phone:         phone.trim() || null,
-        opening_hours: schedule,
-        is_open:       autoOpen,
-        logo_url:      nextLogo,
-        cover_url:     nextCover,
+        name:            name.trim(),
+        description:     description.trim(),
+        address:         address.trim() || 'Loja, Ecuador',
+        delivery_time:   deliveryTime.trim() || '15 - 20 min',
+        phone:           phone.trim() || null,
+        opening_hours:   schedule,
+        dry_law_blocked: dryLawBlocked,
+        is_open:         autoOpen,
+        logo_url:        nextLogo,
+        cover_url:       nextCover,
       }
       const { error } = await supabase.from('restaurants').update(patch).eq('id', restaurant.id)
       if (error) throw error
@@ -212,6 +221,41 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
             <Input value={name} onChange={e => setName(e.target.value)} required />
           </div>
         </div>
+
+        {/* Bloqueo de Ley Seca y aviso legal +18 (exclusivo Licorería) */}
+        {isLicoreria && (
+          <div className="space-y-3">
+            <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-bold text-[#12251A]">Bloquear venta de alcohol</p>
+                <p className="text-xs text-[#6B7A70] mt-0.5">
+                  Actívalo en ley seca o fechas restringidas para pausar pedidos automáticamente.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDryLawBlocked(v => !v)}
+                aria-label="Bloquear venta de alcohol"
+                className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${
+                  dryLawBlocked ? 'bg-red-600' : 'bg-[#9AA8A0]'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
+                    dryLawBlocked ? 'translate-x-5' : ''
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 flex items-start gap-3 text-xs leading-relaxed">
+              <ShieldCheck size={18} className="shrink-0 text-amber-700 mt-0.5" />
+              <span>
+                <strong>Venta exclusiva para mayores de 18 años.</strong> El repartidor debe verificar la cédula del cliente antes de entregar el pedido.
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Logo, portada y descripción */}
         <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5 space-y-4">
