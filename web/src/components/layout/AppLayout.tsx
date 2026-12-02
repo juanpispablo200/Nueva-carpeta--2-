@@ -178,7 +178,7 @@ export default function AppLayout({ role, userName, children }: Props) {
                         const isTransferVerify = a.payment_status === 'verifying'
                         const dest = role === 'admin'
                           ? (isTransferVerify ? '/admin/pagos' : '/admin/pedidos')
-                          : '/restaurante'
+                          : '/restaurant'
                         return (
                           <button
                             key={a.id}
