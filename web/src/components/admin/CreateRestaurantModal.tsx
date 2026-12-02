@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Store, AlertCircle, Upload, ImageIcon } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { uploadPublicImage } from '../../lib/storage'
@@ -125,7 +126,7 @@ export default function CreateRestaurantModal({ initial, onClose, onSuccess }: P
 
   const categoryOptions = CATEGORIES_BY_TYPE[form.business_type] ?? CATEGORIES_BY_TYPE.restaurante
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm overflow-y-auto">
       <div className="card w-full max-w-lg p-6 animate-in my-auto max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
@@ -337,6 +338,7 @@ export default function CreateRestaurantModal({ initial, onClose, onSuccess }: P
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
