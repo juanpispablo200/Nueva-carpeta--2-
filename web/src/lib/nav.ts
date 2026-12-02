@@ -28,8 +28,10 @@ export const NAV: Record<UserRole, NavItem[]> = {
     { key: 'ajustes',          label: 'Ajustes',          icon: Settings,        path: '/admin/ajustes'           },
   ],
   restaurant: [
-    { key: 'pedidos', label: 'Pedidos', icon: UtensilsCrossed, path: '/restaurant'      },
-    { key: 'menu',    label: 'Menú',    icon: BookOpen,         path: '/restaurant/menu' },
+    { key: 'pedidos',     label: 'Pedidos',     icon: UtensilsCrossed, path: '/restaurant'             },
+    { key: 'menu',        label: 'Menú',        icon: BookOpen,        path: '/restaurant/menu'        },
+    { key: 'promociones', label: 'Promociones', icon: Tag,             path: '/restaurant/promociones' },
+    { key: 'negocio',     label: 'Mi negocio',  icon: Store,           path: '/restaurant/negocio'     },
   ],
   repartidor: [],   // repartidor usa app Android; la web es solo vista de emergencia
   customer:   [],   // customers no tienen panel web

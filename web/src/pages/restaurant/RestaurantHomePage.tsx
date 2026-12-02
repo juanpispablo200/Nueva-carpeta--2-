@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  UtensilsCrossed, BookOpen, Tag, Store, Bell, BellOff, LogOut,
+  UtensilsCrossed, BookOpen, Tag, Store,
   Check, X, Clock, CreditCard, Banknote, RefreshCw
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
@@ -69,18 +69,40 @@ function relativeMinutes(iso?: string): string {
   return `Hace ${h} h`
 }
 
+function tabFromPath(pathname: string): Tab {
+  if (pathname.endsWith('/menu')) return 'menu'
+  if (pathname.endsWith('/promociones')) return 'promos'
+  if (pathname.endsWith('/negocio')) return 'negocio'
+  return 'pedidos'
+}
+
+const TAB_PATH: Record<Tab, string> = {
+  pedidos: '/restaurant',
+  menu: '/restaurant/menu',
+  promos: '/restaurant/promociones',
+  negocio: '/restaurant/negocio',
+}
+
 export default function RestaurantHomePage() {
-  const navigate = useNavigate()
   const location = useLocation()
+  const navigate = useNavigate()
 
   const [, setProfile] = useState<Profile | null>(null)
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
-  const [tab, setTab] = useState<Tab>(location.pathname.endsWith('/menu') ? 'menu' : 'pedidos')
+  const [tab, setTab] = useState<Tab>(() => tabFromPath(location.pathname))
   const [loading, setLoading] = useState(true)
-  const [notifEnabled, setNotifEnabled] = useState<boolean>(
-    () => typeof Notification !== 'undefined' && Notification.permission === 'granted'
-  )
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    setTab(tabFromPath(location.pathname))
+  }, [location.pathname])
+
+  function selectTab(next: Tab) {
+    setTab(next)
+    if (location.pathname !== TAB_PATH[next]) {
+      navigate(TAB_PATH[next])
+    }
+  }
 
   function showToast(msg: string) {
     setToastMsg(msg)
@@ -107,12 +129,12 @@ export default function RestaurantHomePage() {
 
   // Notificación cuando llega un pedido nuevo
   useEffect(() => {
-    if (notifEnabled && pendingCount > 0 && 'Notification' in window && Notification.permission === 'granted') {
+    if (pendingCount > 0 && 'Notification' in window && Notification.permission === 'granted') {
       new Notification('Jagoo — Pedido nuevo', {
         body: `Tienes ${pendingCount} pedido${pendingCount > 1 ? 's' : ''} esperando confirmación`,
       })
     }
-  }, [pendingCount, notifEnabled])
+  }, [pendingCount])
 
   async function toggleOpen() {
     if (!restaurant) return
@@ -122,37 +144,6 @@ export default function RestaurantHomePage() {
       setRestaurant(r => (r ? { ...r, is_open: nextOpen } : r))
       showToast(nextOpen ? 'Restaurante abierto · recibiendo pedidos' : 'Restaurante pausado')
     }
-  }
-
-  async function handleToggleBell() {
-    if (!('Notification' in window)) {
-      setNotifEnabled(v => !v)
-      showToast('Alertas visuales actualizadas')
-      return
-    }
-    if (Notification.permission === 'default') {
-      const perm = await Notification.requestPermission()
-      if (perm === 'granted') {
-        setNotifEnabled(true)
-        showToast('Notificaciones de pedidos activadas')
-      } else {
-        setNotifEnabled(false)
-        showToast('Permiso de notificaciones bloqueado en el navegador')
-      }
-      return
-    }
-    if (Notification.permission === 'denied') {
-      showToast('Activa las notificaciones desde el candado de tu navegador')
-      return
-    }
-    const next = !notifEnabled
-    setNotifEnabled(next)
-    showToast(next ? 'Notificaciones activadas' : 'Notificaciones silenciadas')
-  }
-
-  async function handleLogout() {
-    await supabase.auth.signOut()
-    navigate('/login', { replace: true })
   }
 
   // KPIs reales de hoy
@@ -216,44 +207,6 @@ export default function RestaurantHomePage() {
 
   return (
     <AppLayout role="restaurant" userName={businessName}>
-      {/* Cabecera superior con acciones funcionales (campana + salir) */}
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#12251A] leading-tight">
-            {businessName}
-          </h1>
-          <p className="text-xs text-[#6B7A70] font-medium">Panel de Restaurante · Jagoo Comercio</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggleBell}
-            title={notifEnabled ? 'Notificaciones activas (clic para silenciar)' : 'Activar notificaciones de pedidos'}
-            className={`relative w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-              notifEnabled
-                ? 'bg-[#0F5132]/10 border-[#0F5132]/30 text-[#0F5132]'
-                : 'bg-white border-[#E3E8E4] text-[#6B7A70] hover:text-[#12251A]'
-            }`}
-          >
-            {notifEnabled ? <Bell size={18} /> : <BellOff size={18} />}
-            {pendingCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
-                {pendingCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Cerrar sesión"
-            className="w-10 h-10 rounded-xl border border-[#E3E8E4] bg-white text-[#6B7A70] hover:text-red-600 hover:border-red-200 flex items-center justify-center transition-colors"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
-      </div>
-
       {/* Barra segmentada de 4 pestañas */}
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([
@@ -267,7 +220,7 @@ export default function RestaurantHomePage() {
             <button
               key={key}
               type="button"
-              onClick={() => setTab(key)}
+              onClick={() => selectTab(key)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                 active
                   ? 'bg-[#0F5132] text-white shadow-sm'

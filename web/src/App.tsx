@@ -123,6 +123,22 @@ export default function App() {
               </RequireRole>
             }
           />
+          <Route
+            path="/restaurant/promociones"
+            element={
+              <RequireRole allowedRoles={['restaurant']}>
+                <RestaurantHomePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/restaurant/negocio"
+            element={
+              <RequireRole allowedRoles={['restaurant']}>
+                <RestaurantHomePage />
+              </RequireRole>
+            }
+          />
 
           <Route
             path="/restaurant"

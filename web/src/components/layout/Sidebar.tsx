@@ -61,12 +61,13 @@ export default function Sidebar({ role, onNavigate }: Props) {
           <NavLink
             key={key}
             to={path}
+            end={path === '/admin' || path === '/restaurant'}
             onClick={onNavigate}
             className={({ isActive }) => `
-              relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all
+              relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all
               focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD600]
               ${isActive
-                ? 'bg-white/[0.09] text-white font-semibold'
+                ? 'bg-[#FFD600]/15 text-[#FFD600] font-bold'
                 : 'text-emerald-100/75 hover:bg-[var(--color-sidebar-hover)] hover:text-white font-medium'
               }
             `}
