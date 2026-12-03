@@ -19,6 +19,11 @@
         android:theme="@style/Theme.JagooDriver"
         android:networkSecurityConfig="@xml/network_security_config">
 
+        <!-- Google Maps API Key (inyectada desde local.properties) -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
         <!-- Crashlytics: solo activo en release (ver manifestPlaceholders en build.gradle.kts) -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"

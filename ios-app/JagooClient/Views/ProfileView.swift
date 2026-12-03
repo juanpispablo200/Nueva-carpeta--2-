@@ -7,6 +7,8 @@ struct ProfileView: View {
     @State private var showEditSheet = false
     @State private var editName = ""
     @State private var editPhone = ""
+    @State private var showDeleteAlert = false
+    @State private var isDeletingAccount = false
 
     var body: some View {
         NavigationStack {
@@ -124,6 +126,26 @@ struct ProfileView: View {
                             }
                             .padding(14)
                         }
+
+                        Divider()
+
+                        Button {
+                            showDeleteAlert = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "trash.fill")
+                                    .foregroundColor(.red.opacity(0.85))
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.red.opacity(0.08))
+                                    .clipShape(Circle())
+                                Text(isDeletingAccount ? "Eliminando cuenta..." : "Eliminar mi cuenta")
+                                    .font(.footnote.bold())
+                                    .foregroundColor(.red.opacity(0.85))
+                                Spacer()
+                            }
+                            .padding(14)
+                        }
+                        .disabled(isDeletingAccount)
                     }
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 22))
@@ -132,6 +154,18 @@ struct ProfileView: View {
             }
             .background(JagooTheme.background)
             .toolbar(.hidden, for: .navigationBar)
+            .alert("¿Eliminar tu cuenta?", isPresented: $showDeleteAlert) {
+                Button("Cancelar", role: .cancel) {}
+                Button("Eliminar permanentemente", role: .destructive) {
+                    Task {
+                        isDeletingAccount = true
+                        _ = await store.deleteAccount()
+                        isDeletingAccount = false
+                    }
+                }
+            } message: {
+                Text("Esta acción eliminará tu cuenta y tus datos personales de Jagoo y no se puede deshacer.")
+            }
             .sheet(isPresented: $showEditSheet) {
                 NavigationStack {
                     Form {

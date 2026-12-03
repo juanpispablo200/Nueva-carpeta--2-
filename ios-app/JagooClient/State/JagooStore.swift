@@ -12,6 +12,7 @@ final class JagooStore: ObservableObject {
     @Published var promotions: [PromotionItem] = []
     @Published var zones: [DeliveryZone] = []
     @Published var orders: [OrderRecord] = []
+    @Published var bankSettings: [String: String] = [:]
 
     @Published var cartItems: [CartItem] = [] {
         didSet { persistCart() }
@@ -124,6 +125,40 @@ final class JagooStore: ObservableObject {
         selectedTab = 0
     }
 
+    func resetPassword(email: String) async -> String? {
+        do {
+            try await SupabaseService.shared.resetPassword(email: email)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func deleteAccount() async -> Bool {
+        errorMessage = nil
+        do {
+            try await SupabaseService.shared.deleteAccount()
+            isAuthenticated = false
+            orders = []
+            cartItems = []
+            profile = UserProfile()
+            selectedTab = 0
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func validateCoupon(code: String) async -> (discount: Double, error: String?) {
+        do {
+            let discount = try await SupabaseService.shared.checkCoupon(code: code, orderTotal: cartTotal)
+            return (discount, nil)
+        } catch {
+            return (0, error.localizedDescription)
+        }
+    }
+
     // MARK: - Data
 
     func loadInitialData() async {
@@ -134,11 +169,13 @@ final class JagooStore: ObservableObject {
         async let fetchedDishes = try? SupabaseService.shared.fetchDishes()
         async let fetchedPromos = try? SupabaseService.shared.fetchPromotions()
         async let fetchedZones = try? SupabaseService.shared.fetchDeliveryZones()
+        async let fetchedBank = try? SupabaseService.shared.fetchBankSettings()
 
         restaurants = (await fetchedRestaurants) ?? []
         allDishes = (await fetchedDishes) ?? []
         promotions = (await fetchedPromos) ?? []
         zones = (await fetchedZones) ?? []
+        bankSettings = (await fetchedBank) ?? [:]
 
         if let uid = SupabaseService.shared.currentSession?.user.id {
             if let p = try? await SupabaseService.shared.fetchProfile(userId: uid) {
@@ -225,6 +262,7 @@ final class JagooStore: ObservableObject {
         paymentMethod: String,
         address: String,
         transferProofData: Data?,
+        couponCode: String? = nil,
         ageConfirmed: Bool
     ) async -> Bool {
         guard !cartItems.isEmpty else { return false }
@@ -234,9 +272,11 @@ final class JagooStore: ObservableObject {
 
         do {
             let grouped = Dictionary(grouping: cartItems, by: { $0.restaurantId })
+            var appliedCoupon = false
             for (storeId, items) in grouped {
                 let subtotal = items.reduce(0) { $0 + $1.totalPrice }
                 let fee = restaurants.first(where: { $0.id == storeId })?.deliveryFee ?? cartDeliveryFee
+                let codeForThisOrder = appliedCoupon ? nil : couponCode
                 let res = try await SupabaseService.shared.createOrder(
                     restaurantId: storeId,
                     items: items,
@@ -244,8 +284,10 @@ final class JagooStore: ObservableObject {
                     zoneId: zones.first?.id,
                     paymentMethod: paymentMethod,
                     cashTendered: paymentMethod == "cash" ? (subtotal + fee) : nil,
+                    couponCode: codeForThisOrder,
                     ageConfirmed: ageConfirmed
                 )
+                if codeForThisOrder != nil { appliedCoupon = true }
                 if paymentMethod == "transfer", let proof = transferProofData {
                     try await SupabaseService.shared.uploadPaymentProof(
                         orderId: res.orderId,

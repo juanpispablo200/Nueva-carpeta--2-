@@ -1,5 +1,46 @@
 import Foundation
 import CoreLocation
+import Security
+
+private enum KeychainSessionStore {
+    private static let service = "com.jagoo.client.ios.auth"
+    private static let account = "supabase_session_v1"
+
+    static func save(_ data: Data) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var attrs = query
+        attrs[kSecValueData as String] = data
+        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(attrs as CFDictionary, nil)
+    }
+
+    static func load() -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        return status == errSecSuccess ? (result as? Data) : nil
+    }
+
+    static func delete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
 
 enum SupabaseError: LocalizedError {
     case invalidURL
@@ -25,17 +66,24 @@ final class SupabaseService {
     private(set) var currentSession: AuthSession? {
         didSet {
             if let session = currentSession, let data = try? JSONEncoder().encode(session) {
-                UserDefaults.standard.set(data, forKey: sessionKey)
+                KeychainSessionStore.save(data)
+                UserDefaults.standard.removeObject(forKey: sessionKey)
             } else {
+                KeychainSessionStore.delete()
                 UserDefaults.standard.removeObject(forKey: sessionKey)
             }
         }
     }
 
     private init() {
-        if let data = UserDefaults.standard.data(forKey: sessionKey),
+        if let data = KeychainSessionStore.load(),
            let saved = try? JSONDecoder().decode(AuthSession.self, from: data) {
             currentSession = saved
+        } else if let legacy = UserDefaults.standard.data(forKey: sessionKey),
+                  let saved = try? JSONDecoder().decode(AuthSession.self, from: legacy) {
+            currentSession = saved
+            KeychainSessionStore.save(legacy)
+            UserDefaults.standard.removeObject(forKey: sessionKey)
         }
     }
 
@@ -57,12 +105,19 @@ final class SupabaseService {
         return req
     }
 
-    private func perform(_ request: URLRequest) async throws -> Data {
+    private func perform(_ request: URLRequest, allowRetry: Bool = true) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw SupabaseError.serverError("Respuesta inválida del servidor.")
         }
         if http.statusCode == 401 {
+            if allowRetry, await refreshSession() {
+                var retried = request
+                if let token = currentSession?.accessToken {
+                    retried.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                }
+                return try await perform(retried, allowRetry: false)
+            }
             throw SupabaseError.unauthorized
         }
         guard (200...299).contains(http.statusCode) else {
@@ -70,6 +125,22 @@ final class SupabaseService {
             throw SupabaseError.serverError(msg)
         }
         return data
+    }
+
+    private func refreshSession() async -> Bool {
+        guard let refreshToken = currentSession?.refreshToken, !refreshToken.isEmpty else { return false }
+        guard let body = try? JSONSerialization.data(withJSONObject: ["refresh_token": refreshToken]),
+              let req = try? makeRequest(path: "/auth/v1/token?grant_type=refresh_token", method: "POST", body: body) else {
+            return false
+        }
+        do {
+            let data = try await perform(req, allowRetry: false)
+            let refreshed = try JSONDecoder().decode(AuthSession.self, from: data)
+            currentSession = refreshed
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func extractErrorMessage(from data: Data) -> String? {
@@ -114,6 +185,48 @@ final class SupabaseService {
 
     func signOut() {
         currentSession = nil
+    }
+
+    func resetPassword(email: String) async throws {
+        let payload = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines)]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/auth/v1/recover", method: "POST", body: body)
+        _ = try await perform(req, allowRetry: false)
+    }
+
+    func deleteAccount() async throws {
+        let req = try makeRequest(path: "/functions/v1/delete-account", method: "POST", body: Data("{}".utf8))
+        _ = try await perform(req)
+        currentSession = nil
+    }
+
+    func fetchBankSettings() async throws -> [String: String] {
+        let path = "/rest/v1/settings?key=in.(bank_name,bank_account_type,bank_account_number,bank_account_holder,bank_ruc)&select=key,value"
+        let req = try makeRequest(path: path)
+        let data = try await perform(req)
+        struct SettingRow: Decodable { let key: String; let value: String }
+        let rows = (try? JSONDecoder().decode([SettingRow].self, from: data)) ?? []
+        var map: [String: String] = [:]
+        for r in rows { map[r.key] = r.value }
+        return map
+    }
+
+    func checkCoupon(code: String, orderTotal: Double) async throws -> Double {
+        let payload: [String: Any] = [
+            "p_code": code.trimmingCharacters(in: .whitespacesAndNewlines),
+            "p_order_total": orderTotal
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/rest/v1/rpc/check_coupon", method: "POST", body: body)
+        let data = try await perform(req)
+        struct CouponRow: Decodable { let discount: Double? }
+        if let list = try? JSONDecoder().decode([CouponRow].self, from: data), let first = list.first?.discount {
+            return first
+        }
+        if let single = try? JSONDecoder().decode(CouponRow.self, from: data), let d = single.discount {
+            return d
+        }
+        throw SupabaseError.serverError("Cupón no válido o expirado.")
     }
 
     // MARK: - Profile
@@ -174,6 +287,7 @@ final class SupabaseService {
         zoneId: String?,
         paymentMethod: String,
         cashTendered: Double?,
+        couponCode: String? = nil,
         ageConfirmed: Bool
     ) async throws -> CreateOrderResponse {
         let itemsPayload: [[String: Any]] = items.map { item in
@@ -194,6 +308,9 @@ final class SupabaseService {
         ]
         if let zoneId { params["p_zone_id"] = zoneId }
         if let cashTendered { params["p_cash_tendered"] = cashTendered }
+        if let couponCode, !couponCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            params["p_coupon_code"] = couponCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
 
         let body = try JSONSerialization.data(withJSONObject: params)
         let req = try makeRequest(path: "/rest/v1/rpc/create_order", method: "POST", body: body)

@@ -174,6 +174,15 @@ struct CheckoutView: View {
     @State private var cedulaInput = ""
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var transferProofData: Data?
+    @State private var couponInput = ""
+    @State private var appliedCouponCode: String?
+    @State private var couponDiscount: Double = 0
+    @State private var couponFeedback: String?
+    @State private var isCheckingCoupon = false
+
+    private var effectiveTotal: Double {
+        max(0, store.cartTotal - couponDiscount)
+    }
 
     var body: some View {
         ScrollView {
@@ -210,14 +219,13 @@ struct CheckoutView: View {
 
                     if paymentMethod == "transfer" {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(String(format: "Monto a depositar: $%.2f", store.cartTotal))
+                            Text(String(format: "Monto a depositar: $%.2f", effectiveTotal))
                                 .font(.headline.bold())
                                 .foregroundColor(JagooTheme.greenDark)
-                            Text("Banco: \(AppConfig.bankName)")
-                            Text(AppConfig.bankAccount)
-                            Text("A nombre de: \(AppConfig.bankHolder)")
-                            Text("CI/RUC: \(AppConfig.bankRuc)")
-                            Text("Correo: \(AppConfig.bankEmail)")
+                            Text("Banco: \(store.bankSettings["bank_name"] ?? AppConfig.bankName)")
+                            Text("Cuenta \(store.bankSettings["bank_account_type"] ?? "Ahorros"): \(store.bankSettings["bank_account_number"] ?? AppConfig.bankAccount)")
+                            Text("A nombre de: \(store.bankSettings["bank_account_holder"] ?? AppConfig.bankHolder)")
+                            Text("CI/RUC: \(store.bankSettings["bank_ruc"] ?? AppConfig.bankRuc)")
 
                             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                                 HStack {
@@ -270,6 +278,58 @@ struct CheckoutView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                 }
 
+                // Cupón de descuento
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Cupón de descuento", systemImage: "tag.fill")
+                        .font(.subheadline.bold())
+                        .foregroundColor(JagooTheme.greenDark)
+                    HStack(spacing: 8) {
+                        TextField("Ingresa tu código", text: $couponInput)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .textFieldStyle(.roundedBorder)
+                        Button {
+                            Task {
+                                let code = couponInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                                guard !code.isEmpty else { return }
+                                isCheckingCoupon = true
+                                let res = await store.validateCoupon(code: code)
+                                isCheckingCoupon = false
+                                if let err = res.error {
+                                    appliedCouponCode = nil
+                                    couponDiscount = 0
+                                    couponFeedback = err
+                                } else {
+                                    appliedCouponCode = code.uppercased()
+                                    couponDiscount = res.discount
+                                    couponFeedback = String(format: "Cupón aplicado (-$%.2f)", res.discount)
+                                }
+                            }
+                        } label: {
+                            if isCheckingCoupon {
+                                ProgressView().tint(.white)
+                            } else {
+                                Text("Aplicar")
+                                    .font(.caption.bold())
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(JagooTheme.greenDark)
+                        .foregroundColor(.white)
+                        .clipShape(Capsule())
+                        .disabled(isCheckingCoupon || couponInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    if let fb = couponFeedback {
+                        Text(fb)
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(appliedCouponCode != nil ? JagooTheme.greenDark : .red)
+                    }
+                }
+                .padding(16)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
                 // Resumen del pedido
                 VStack(spacing: 8) {
                     Text("Resumen del pedido")
@@ -285,11 +345,18 @@ struct CheckoutView: View {
                         Spacer()
                         Text(String(format: "$%.2f", store.cartDeliveryFee))
                     }
+                    if couponDiscount > 0 {
+                        HStack {
+                            Text("Cupón (\(appliedCouponCode ?? ""))").foregroundColor(JagooTheme.greenDark)
+                            Spacer()
+                            Text(String(format: "-$%.2f", couponDiscount)).foregroundColor(JagooTheme.greenDark)
+                        }
+                    }
                     Divider()
                     HStack {
                         Text("Total a pagar").font(.headline.bold())
                         Spacer()
-                        Text(String(format: "$%.2f", store.cartTotal)).font(.title3.bold())
+                        Text(String(format: "$%.2f", effectiveTotal)).font(.title3.bold())
                     }
                 }
                 .font(.subheadline)
@@ -310,6 +377,7 @@ struct CheckoutView: View {
                             paymentMethod: paymentMethod,
                             address: addressInput,
                             transferProofData: transferProofData,
+                            couponCode: appliedCouponCode,
                             ageConfirmed: store.cartHasAgeRestricted ? EcuadorCedulaValidator.isValid(cedulaInput) : false
                         )
                         if ok { dismiss() }

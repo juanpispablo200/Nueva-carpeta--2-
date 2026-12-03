@@ -1,8 +1,20 @@
 ﻿package com.jagoo.driver.ui.screens
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.jagoo.driver.BuildConfig
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
@@ -342,11 +354,17 @@ private fun DriverMapHomeContent(
     val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Fondo estilo mapa de entregas en vivo con ruta verde + punteada + etiquetas
-        DriverRouteMapCanvas(
-            showRoute = hasRouteTarget,
-            modifier = Modifier.fillMaxSize()
-        )
+        // 1. Mapa real de Google Maps (con fallback al canvas solo si falta MAPS_API_KEY)
+        if (BuildConfig.MAPS_API_KEY.isNotBlank()) {
+            DriverLiveGoogleMap(
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            DriverRouteMapCanvas(
+                showRoute = hasRouteTarget,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         // Etiquetas flotantes sobre el mapa cuando hay entrega en curso u oferta
         if (hasRouteTarget) {
@@ -1116,6 +1134,56 @@ private fun OfferMetricCell(top: String, bottom: String, modifier: Modifier = Mo
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun DriverLiveGoogleMap(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lojaCenter = remember { LatLng(-3.99313, -79.20422) }
+    val hasLocationPermission = remember(context) {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(lojaCenter, 14.5f)
+    }
+
+    LaunchedEffect(hasLocationPermission) {
+        if (!hasLocationPermission) return@LaunchedEffect
+        try {
+            val fused = LocationServices.getFusedLocationProviderClient(context)
+            fused.lastLocation.addOnSuccessListener { loc ->
+                if (loc != null) {
+                    val target = LatLng(loc.latitude, loc.longitude)
+                    cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(target, 15.5f))
+                }
+            }
+        } catch (_: SecurityException) {
+            // Permiso revocado en tiempo de ejecución
+        } catch (_: Exception) {
+            // Mantiene el centro por defecto en Loja
+        }
+    }
+
+    GoogleMap(
+        modifier = modifier.semantics {
+            contentDescription = "Mapa real de entregas de Jagoo Rider"
+        },
+        cameraPositionState = cameraPositionState,
+        properties = MapProperties(
+            isMyLocationEnabled = hasLocationPermission
+        ),
+        uiSettings = MapUiSettings(
+            myLocationButtonEnabled = false,
+            zoomControlsEnabled = false,
+            compassEnabled = false,
+            mapToolbarEnabled = false
+        )
+    )
 }
 
 @Composable

@@ -9,6 +9,7 @@ struct AuthView: View {
     @State private var fullName = ""
     @State private var phone = ""
     @State private var isSubmitting = false
+    @State private var resetMessage: String?
 
     private let accentGold = Color(red: 1.0, green: 200/255, blue: 40/255)
     private let heroDark = Color(red: 7/255, green: 62/255, blue: 30/255)
@@ -159,6 +160,35 @@ struct AuthView: View {
                         .padding(14)
                         .background(fieldBg)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                        if !isRegister {
+                            HStack {
+                                Spacer()
+                                Button("¿Olvidaste tu contraseña?") {
+                                    Task {
+                                        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        guard !trimmed.isEmpty else {
+                                            resetMessage = "Ingresa primero tu correo electrónico."
+                                            return
+                                        }
+                                        if let err = await store.resetPassword(email: trimmed) {
+                                            resetMessage = err
+                                        } else {
+                                            resetMessage = "Te enviamos un correo para restablecer tu contraseña."
+                                        }
+                                    }
+                                }
+                                .font(.caption.bold())
+                                .foregroundColor(heroDark)
+                            }
+                        }
+
+                        if let resetMsg = resetMessage {
+                            Text(resetMsg)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundColor(heroDark)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
 
                         if let err = store.errorMessage {
                             Text(err)

@@ -65,11 +65,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         manifestPlaceholders["crashlyticsEnabled"] = "true"
+        manifestPlaceholders["MAPS_API_KEY"] =
+            localProps.getProperty("maps.api.key", "")
 
         buildConfigField("String", "SUPABASE_URL",
             "\"${localProps.getProperty("supabase.url", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY",
             "\"${localProps.getProperty("supabase.anon.key", "")}\"")
+        buildConfigField("String", "MAPS_API_KEY",
+            "\"${localProps.getProperty("maps.api.key", "")}\"")
     }
 
     signingConfigs {
