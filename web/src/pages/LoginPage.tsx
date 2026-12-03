@@ -132,11 +132,11 @@ export default function LoginPage() {
         }}
       />
 
-      {/* Columna izquierda – identidad corporativa sobre el mapa (solo desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[48%] max-w-[640px] shrink-0 px-12 py-11 relative z-10">
+      {/* Columna izquierda – identidad corporativa centrada sobre el mapa (solo desktop) */}
+      <div className="hidden lg:flex flex-col justify-center w-[48%] max-w-[640px] shrink-0 px-12 py-11 relative z-10">
         <div>
           {/* Logo */}
-          <div className="flex items-center gap-3.5 mb-20 jagoo-stagger" style={{ animationDelay: '0ms' }}>
+          <div className="flex items-center gap-3.5 mb-12 jagoo-stagger" style={{ animationDelay: '0ms' }}>
             <div className="w-11 h-11 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-lg">
               <Package size={21} color="#0B4222" strokeWidth={2.5} />
             </div>
