@@ -9,11 +9,14 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -52,8 +55,26 @@ class DriverLocationService : Service() {
     override fun onCreate() {
         super.onCreate()
         fusedClient = LocationServices.getFusedLocationProviderClient(this)
+        val hasFine = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) {
+            if (BuildConfig.DEBUG) Log.w(tag, "Sin permiso de ubicación; deteniendo servicio")
+            stopSelf()
+            return
+        }
         createNotificationChannel()
-        startForeground(notifId, buildNotification())
+        try {
+            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, notifId, buildNotification(), fgsType)
+        } catch (e: SecurityException) {
+            if (BuildConfig.DEBUG) Log.w(tag, "No se pudo iniciar foreground service de ubicación", e)
+            stopSelf()
+            return
+        }
         startLocationUpdates()
     }
 
@@ -108,16 +129,22 @@ class DriverLocationService : Service() {
 
     private fun publishLocation(lat: Double, lng: Double) {
         scope.launch {
-            try {
-                SupabaseClient.client.postgrest.rpc(
-                    "update_driver_location",
-                    buildJsonObject {
-                        put("p_lat", lat)
-                        put("p_lng", lng)
-                    }
-                )
-            } catch (e: Exception) {
-                if (BuildConfig.DEBUG) Log.w(tag, "Operación fallida")
+            var attempt = 0
+            while (attempt < 2) {
+                try {
+                    SupabaseClient.client.postgrest.rpc(
+                        "update_driver_location",
+                        buildJsonObject {
+                            put("p_lat", lat)
+                            put("p_lng", lng)
+                        }
+                    )
+                    return@launch
+                } catch (e: Exception) {
+                    attempt++
+                    if (BuildConfig.DEBUG) Log.w(tag, "Reintentando envío de ubicación ($attempt/2)")
+                    if (attempt < 2) kotlinx.coroutines.delay(1_500L)
+                }
             }
         }
     }

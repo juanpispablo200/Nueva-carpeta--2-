@@ -56,6 +56,13 @@ object DriverFcmTokenSync {
         }
     }
 
+    fun clearOnSignOut(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_SYNCED_USER)
+            .apply()
+    }
+
     private fun uploadIfAuthenticated(context: Context, token: String) {
         scope.launch {
             try {
