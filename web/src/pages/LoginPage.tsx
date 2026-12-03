@@ -198,11 +198,6 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
-
-        {/* Footer */}
-        <div className="border-t border-white/15 pt-4 mt-6">
-          <p className="text-xs text-white/65 font-medium">© 2026 Jagoo · Todos los derechos reservados</p>
-        </div>
       </div>
 
       {/* Columna derecha – tarjeta blanca flotando sobre el mismo fondo animado */}
