@@ -179,6 +179,11 @@ final class JagooStore: ObservableObject {
 
         if let uid = SupabaseService.shared.currentSession?.user.id {
             if let p = try? await SupabaseService.shared.fetchProfile(userId: uid) {
+                if p.role != "customer" {
+                    signOut()
+                    errorMessage = "Esta aplicación es exclusiva para clientes Jagoo."
+                    return
+                }
                 profile = p
             }
             if let o = try? await SupabaseService.shared.fetchOrders(customerId: uid) {

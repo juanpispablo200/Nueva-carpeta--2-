@@ -399,29 +399,16 @@ fun DriverLoginScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
 
-                    // Botón secundario con borde verde "Crear una cuenta nueva"
-                    OutlinedButton(
-                        onClick = {
-                            if (state is DriverAuthState.Error) authViewModel.clearError()
-                            authViewModel.registerDriver()
-                        },
-                        enabled = state !is DriverAuthState.Loading,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, DriverHeroDark.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = "Crear una cuenta nueva",
-                            fontFamily = PoppinsFontFamily,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DriverHeroDark
-                        )
-                    }
+                    Text(
+                        text = "Acceso exclusivo para repartidores registrados por el administrador.",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 12.sp,
+                        color = Color(0xFF6B7280),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Spacer(Modifier.height(12.dp))
                 }

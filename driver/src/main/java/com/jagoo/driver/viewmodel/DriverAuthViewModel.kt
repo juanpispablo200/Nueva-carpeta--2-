@@ -237,11 +237,11 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
         val msg = e.message?.lowercase() ?: ""
         return when {
             msg.contains("invalid login credentials") ||
-            msg.contains("invalid login")            -> "Email o contraseña incorrectos. Si es tu primera vez, pulsa '¿No existe tu cuenta? Registrar como Repartidor'"
+            msg.contains("invalid login")            -> "Correo o contraseña incorrectos."
             msg.contains("email not confirmed")      -> "Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o contacta al administrador."
             msg.contains("already registered") ||
-            msg.contains("already in use")          -> "Este email ya está registrado. Ingresa tu contraseña y pulsa 'Ingresar como Repartidor'"
-            msg.contains("user not found")           -> "El usuario no existe. Pulsa '¿No existe tu cuenta? Registrar como Repartidor'"
+            msg.contains("already in use")          -> "Este correo ya está registrado."
+            msg.contains("user not found")           -> "Cuenta no encontrada. Solicita tu alta al administrador de Jagoo."
             msg.contains("network") ||
             msg.contains("unable to resolve") ||
             msg.contains("timeout") ||

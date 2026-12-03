@@ -58,14 +58,8 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import java.util.Locale
 import androidx.compose.ui.semantics.heading
@@ -86,9 +80,6 @@ fun CartScreen(
     val promoDiscount = cartViewModel.promoDiscount()
     val total = cartViewModel.getTotal()
     val deliveryFee = cartViewModel.deliveryFee
-    val context = LocalContext.current
-    var whatsappBusy by remember { mutableStateOf(false) }
-    var whatsappMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(cartItems) {
         cartViewModel.refreshPromo()
         if (cartItems.isNotEmpty()) {
@@ -299,60 +290,6 @@ fun CartScreen(
                         color = Color.White
                     )
                 }
-            }
-            if (cartItems.isNotEmpty()) {
-                androidx.compose.material3.TextButton(
-                    onClick = {
-                        if (whatsappBusy) return@TextButton
-                        whatsappBusy = true
-                        cartViewModel.requestWhatsAppUrl(null) { url ->
-                            whatsappBusy = false
-                            if (url == null) {
-                                whatsappMessage = "Este negocio no recibe pedidos por WhatsApp. Haz tu pedido desde la app."
-                            } else {
-                                try {
-                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                                } catch (_: Exception) {
-                                    whatsappMessage = "No se pudo abrir WhatsApp. ¿Lo tienes instalado?"
-                                }
-                            }
-                        }
-                    },
-                    enabled = !whatsappBusy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = if (whatsappBusy) "Abriendo WhatsApp…" else "Pedir por WhatsApp",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = JagooGreen
-                    )
-                }
-                Text(
-                    text = "Por WhatsApp el pedido no tiene seguimiento ni pago en la app.",
-                    fontFamily = PoppinsFontFamily,
-                    fontSize = 11.sp,
-                    color = JagooTextMuted,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            whatsappMessage?.let { msg ->
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { whatsappMessage = null },
-                    title = { Text("WhatsApp", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
-                    text = { Text(msg, fontFamily = PoppinsFontFamily) },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(
-                            onClick = { whatsappMessage = null },
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text("Entendido", color = JagooGreen)
-                        }
-                    }
-                )
             }
         }
     }
