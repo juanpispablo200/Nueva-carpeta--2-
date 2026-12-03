@@ -216,7 +216,12 @@ struct HomeView: View {
 }
 
 struct RestaurantCardView: View {
+    @EnvironmentObject var store: JagooStore
     let restaurant: Restaurant
+
+    private var isFav: Bool {
+        store.favoriteRestaurantIds.contains(restaurant.id)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -253,6 +258,15 @@ struct RestaurantCardView: View {
                 }
             }
             Spacer()
+            Button {
+                Task { await store.toggleFavorite(restaurantId: restaurant.id) }
+            } label: {
+                Image(systemName: isFav ? "heart.fill" : "heart")
+                    .font(.subheadline)
+                    .foregroundColor(isFav ? .red : .gray)
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
                 .foregroundColor(.gray)

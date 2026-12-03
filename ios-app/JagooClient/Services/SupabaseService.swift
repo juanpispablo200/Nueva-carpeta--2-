@@ -288,6 +288,7 @@ final class SupabaseService {
         paymentMethod: String,
         cashTendered: Double?,
         couponCode: String? = nil,
+        prescriptionPath: String? = nil,
         ageConfirmed: Bool
     ) async throws -> CreateOrderResponse {
         let itemsPayload: [[String: Any]] = items.map { item in
@@ -311,11 +312,104 @@ final class SupabaseService {
         if let couponCode, !couponCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             params["p_coupon_code"] = couponCode.trimmingCharacters(in: .whitespacesAndNewlines)
         }
+        if let prescriptionPath, !prescriptionPath.isEmpty {
+            params["p_prescription_path"] = prescriptionPath
+        }
 
         let body = try JSONSerialization.data(withJSONObject: params)
         let req = try makeRequest(path: "/rest/v1/rpc/create_order", method: "POST", body: body)
         let data = try await perform(req)
         return try JSONDecoder().decode(CreateOrderResponse.self, from: data)
+    }
+
+    func uploadPrescription(imageData: Data) async throws -> String {
+        guard let uid = currentSession?.user.id else { throw SupabaseError.unauthorized }
+        let filePath = "\(uid)/rx_\(Int(Date().timeIntervalSince1970)).jpg"
+        let uploadReq = try makeRequest(
+            path: "/storage/v1/object/prescriptions/\(filePath)",
+            method: "POST",
+            body: imageData,
+            contentType: "image/jpeg"
+        )
+        _ = try await perform(uploadReq)
+        return filePath
+    }
+
+    // MARK: - Push Tokens, Addresses, Favorites, Live Tracking & Ratings
+
+    func registerDeviceToken(token: String, platform: String = "ios") async throws {
+        guard let uid = currentSession?.user.id else { throw SupabaseError.unauthorized }
+        let payload: [String: Any] = [
+            "user_id": uid,
+            "token": token,
+            "platform": platform
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        var req = try makeRequest(path: "/rest/v1/device_tokens", method: "POST", body: body)
+        req.setValue("resolution=merge-duplicates,return=minimal", forHTTPHeaderField: "Prefer")
+        _ = try await perform(req)
+    }
+
+    func fetchAddresses(userId: String) async throws -> [SavedAddress] {
+        let req = try makeRequest(path: "/rest/v1/addresses?user_id=eq.\(userId)&order=is_primary.desc,created_at.desc")
+        let data = try await perform(req)
+        return (try? JSONDecoder().decode([SavedAddress].self, from: data)) ?? []
+    }
+
+    func addAddress(userId: String, label: String, fullAddress: String) async throws {
+        let payload: [String: Any] = [
+            "user_id": userId,
+            "label": label.trimmingCharacters(in: .whitespacesAndNewlines),
+            "full_address": fullAddress.trimmingCharacters(in: .whitespacesAndNewlines),
+            "is_primary": false
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        var req = try makeRequest(path: "/rest/v1/addresses", method: "POST", body: body)
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        _ = try await perform(req)
+    }
+
+    func deleteAddress(id: String) async throws {
+        var req = try makeRequest(path: "/rest/v1/addresses?id=eq.\(id)", method: "DELETE")
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        _ = try await perform(req)
+    }
+
+    func fetchFavoriteIds(userId: String) async throws -> Set<String> {
+        let req = try makeRequest(path: "/rest/v1/favorites?user_id=eq.\(userId)&select=restaurant_id")
+        let data = try await perform(req)
+        struct FavRow: Decodable { let restaurant_id: String }
+        let rows = (try? JSONDecoder().decode([FavRow].self, from: data)) ?? []
+        return Set(rows.map { $0.restaurant_id })
+    }
+
+    func toggleFavorite(restaurantId: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["p_restaurant_id": restaurantId])
+        let req = try makeRequest(path: "/rest/v1/rpc/toggle_favorite", method: "POST", body: body)
+        _ = try await perform(req)
+    }
+
+    func fetchDriverLocation(orderId: String) async throws -> DriverLocationPoint? {
+        let body = try JSONSerialization.data(withJSONObject: ["p_order_id": orderId])
+        let req = try makeRequest(path: "/rest/v1/rpc/get_driver_location", method: "POST", body: body)
+        let data = try await perform(req)
+        if let list = try? JSONDecoder().decode([DriverLocationPoint].self, from: data), let first = list.first {
+            return first
+        }
+        return try? JSONDecoder().decode(DriverLocationPoint.self, from: data)
+    }
+
+    func submitRating(orderId: String, restaurantStars: Int, courierStars: Int, comment: String) async throws {
+        let payload: [String: Any] = [
+            "p_order_id": orderId,
+            "p_restaurant_stars": restaurantStars,
+            "p_courier_stars": courierStars,
+            "p_restaurant_comment": comment.trimmingCharacters(in: .whitespacesAndNewlines),
+            "p_courier_comment": ""
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/rest/v1/rpc/submit_rating", method: "POST", body: body)
+        _ = try await perform(req)
     }
 
     func uploadPaymentProof(orderId: String, imageData: Data, amount: Double) async throws {

@@ -1,14 +1,27 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct ProfileView: View {
     @EnvironmentObject var store: JagooStore
+    @EnvironmentObject var pushManager: PushNotificationManager
+    @Environment(\.openURL) private var openURL
+
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showEditSheet = false
     @State private var editName = ""
     @State private var editPhone = ""
+    @State private var showAddressesSheet = false
+    @State private var newAddrLabel = "Casa"
+    @State private var newAddrFull = ""
+    @State private var showFavoritesSheet = false
+    @State private var showHelpSheet = false
     @State private var showDeleteAlert = false
     @State private var isDeletingAccount = false
+
+    private var favoriteRestaurants: [Restaurant] {
+        store.restaurants.filter { store.favoriteRestaurantIds.contains($0.id) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -93,21 +106,54 @@ struct ProfileView: View {
                     .padding(18)
                     .background(JagooTheme.greenDark.ignoresSafeArea(edges: .top))
 
-                    // Hoja blanca con accesos
+                    // Hoja blanca con accesos funcionales
                     VStack(spacing: 0) {
-                        menuRow(icon: "mappin.and.ellipse", title: "Mis Direcciones", subtitle: "Administra tus ubicaciones de entrega")
-                        Divider().padding(.leading, 56)
-                        Button { store.selectedTab = 2 } label: {
-                            menuRow(icon: "clock.arrow.circlepath", title: "Historial de Pedidos", subtitle: "Ver pedidos anteriores")
+                        Button { showAddressesSheet = true } label: {
+                            menuRow(
+                                icon: "mappin.and.ellipse",
+                                title: "Mis Direcciones",
+                                subtitle: store.addresses.isEmpty
+                                    ? "Administra tus ubicaciones de entrega"
+                                    : "\(store.addresses.count) dirección(es) guardada(s)"
+                            )
                         }
                         Divider().padding(.leading, 56)
-                        menuRow(icon: "heart.fill", title: "Negocios Favoritos", subtitle: "Tus tiendas y restaurantes favoritos")
+
+                        Button { store.selectedTab = 2 } label: {
+                            menuRow(icon: "clock.arrow.circlepath", title: "Historial de Pedidos", subtitle: "Ver pedidos anteriores y calificar")
+                        }
                         Divider().padding(.leading, 56)
-                        menuRow(icon: "creditcard.fill", title: "Métodos de Pago", subtitle: "Efectivo y transferencia bancaria")
+
+                        Button { showFavoritesSheet = true } label: {
+                            menuRow(
+                                icon: "heart.fill",
+                                title: "Negocios Favoritos",
+                                subtitle: favoriteRestaurants.isEmpty
+                                    ? "Tus tiendas y restaurantes favoritos"
+                                    : "\(favoriteRestaurants.count) negocio(s) guardado(s)"
+                            )
+                        }
                         Divider().padding(.leading, 56)
-                        menuRow(icon: "bell.fill", title: "Notificaciones", subtitle: "Alertas de pedidos y promociones")
+
+                        Button {
+                            if pushManager.authorizationStatus == .denied,
+                               let url = URL(string: UIApplication.openSettingsURLString) {
+                                openURL(url)
+                            } else {
+                                pushManager.requestAuthorizationAndRegister()
+                            }
+                        } label: {
+                            menuRow(
+                                icon: "bell.fill",
+                                title: "Notificaciones Push",
+                                subtitle: pushStatusText
+                            )
+                        }
                         Divider().padding(.leading, 56)
-                        menuRow(icon: "questionmark.circle.fill", title: "Centro de Ayuda", subtitle: "Preguntas frecuentes y soporte")
+
+                        Button { showHelpSheet = true } label: {
+                            menuRow(icon: "questionmark.circle.fill", title: "Ayuda, Privacidad y Términos", subtitle: AppConfig.supportEmail)
+                        }
                         Divider()
 
                         Button {
@@ -192,6 +238,132 @@ struct ProfileView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showAddressesSheet) {
+                NavigationStack {
+                    List {
+                        Section("Agregar nueva dirección") {
+                            TextField("Etiqueta (Ej. Casa, Trabajo)", text: $newAddrLabel)
+                            TextField("Dirección completa y referencia", text: $newAddrFull)
+                            Button("Guardar dirección") {
+                                Task {
+                                    let label = newAddrLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    let full = newAddrFull.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    guard !full.isEmpty else { return }
+                                    if await store.addAddress(label: label.isEmpty ? "Casa" : label, fullAddress: full) {
+                                        newAddrFull = ""
+                                    }
+                                }
+                            }
+                            .foregroundColor(JagooTheme.greenDark)
+                            .disabled(newAddrFull.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+
+                        Section("Direcciones guardadas") {
+                            if store.addresses.isEmpty {
+                                Text("Todavía no tienes direcciones guardadas.")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else {
+                                ForEach(store.addresses) { addr in
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(addr.label).font(.subheadline.bold())
+                                        Text(addr.fullAddress).font(.caption).foregroundColor(.secondary)
+                                    }
+                                }
+                                .onDelete { idxSet in
+                                    for idx in idxSet {
+                                        let id = store.addresses[idx].id
+                                        Task { await store.deleteAddress(id: id) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .navigationTitle("Mis Direcciones")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Listo") { showAddressesSheet = false }
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showFavoritesSheet) {
+                NavigationStack {
+                    List {
+                        if favoriteRestaurants.isEmpty {
+                            Text("Aún no has marcado negocios favoritos.")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        } else {
+                            ForEach(favoriteRestaurants) { rest in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(rest.name).font(.subheadline.bold())
+                                        Text("\(rest.category) • \(rest.deliveryTime)")
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Button {
+                                        Task { await store.toggleFavorite(restaurantId: rest.id) }
+                                    } label: {
+                                        Image(systemName: "heart.fill")
+                                            .foregroundColor(.red)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .navigationTitle("Negocios Favoritos")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Listo") { showFavoritesSheet = false }
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showHelpSheet) {
+                NavigationStack {
+                    List {
+                        Section("Contacto y Soporte") {
+                            if let mailUrl = URL(string: "mailto:\(AppConfig.supportEmail)") {
+                                Link(destination: mailUrl) {
+                                    Label(AppConfig.supportEmail, systemImage: "envelope.fill")
+                                }
+                            }
+                        }
+                        Section("Documentos Legales") {
+                            if let privacyUrl = URL(string: "\(AppConfig.webBaseUrl)/privacidad") {
+                                Link(destination: privacyUrl) {
+                                    Label("Política de Privacidad", systemImage: "hand.raised.fill")
+                                }
+                            }
+                            if let termsUrl = URL(string: "\(AppConfig.webBaseUrl)/terminos") {
+                                Link(destination: termsUrl) {
+                                    Label("Términos y Condiciones", systemImage: "doc.text.fill")
+                                }
+                            }
+                        }
+                    }
+                    .navigationTitle("Ayuda y Legal")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Listo") { showHelpSheet = false }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var pushStatusText: String {
+        switch pushManager.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return "Activas para seguimiento de pedidos"
+        case .denied:
+            return "Desactivadas (toca para abrir Ajustes)"
+        default:
+            return "Toca para activar alertas de pedidos"
         }
     }
 

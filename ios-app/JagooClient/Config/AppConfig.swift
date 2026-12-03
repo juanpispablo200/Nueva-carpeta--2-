@@ -15,11 +15,13 @@ enum AppConfig {
         return "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqZ2F2d3lnZG90ZXRvYXRpdGp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NjA2ODgsImV4cCI6MjExMDQzNjY4OH0.e_xgPLnPAgJgpUCRPcusITh9V2xVkn_O8B_AKs5PtaI"
     }()
 
+    static let webBaseUrl = "https://jagoo-app.vercel.app"
+    static let supportEmail = "jagoopedidos@gmail.com"
     static let bankName = "Banco del Pichincha"
     static let bankAccount = "Cuenta Ahorros: 220000000"
     static let bankHolder = "Jagoo S.A."
     static let bankRuc = "1790000000001"
-    static let bankEmail = "pagos@jagoo.app"
+    static let bankEmail = "jagoopedidos@gmail.com"
 }
 
 enum JagooTheme {

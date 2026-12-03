@@ -260,6 +260,39 @@ struct PromotionItem: Codable, Identifiable {
     }
 }
 
+struct SavedAddress: Codable, Identifiable, Equatable {
+    let id: String
+    let label: String
+    let fullAddress: String
+    let isPrimary: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, label
+        case fullAddress = "full_address"
+        case isPrimary = "is_primary"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        label = (try? c.decode(String.self, forKey: .label)) ?? "Casa"
+        fullAddress = (try? c.decode(String.self, forKey: .fullAddress)) ?? ""
+        isPrimary = (try? c.decode(Bool.self, forKey: .isPrimary)) ?? false
+    }
+}
+
+struct DriverLocationPoint: Codable, Identifiable, Equatable {
+    var id: String { "\(lat),\(lng)" }
+    let lat: Double
+    let lng: Double
+    let updatedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case lat, lng
+        case updatedAt = "updated_at"
+    }
+}
+
 enum EcuadorCedulaValidator {
     static func isValid(_ raw: String) -> Bool {
         let digits = raw.filter { $0.isNumber }

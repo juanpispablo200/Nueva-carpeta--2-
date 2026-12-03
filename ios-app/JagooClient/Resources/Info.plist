@@ -39,6 +39,12 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Jagoo usa tu ubicación para detectar tu dirección de entrega y mostrarte negocios cercanos.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>Jagoo necesita acceso a tus fotos para subir tu foto de perfil o comprobantes de transferencia.</string>
+    <string>Jagoo necesita acceso a tus fotos para subir tu foto de perfil, recetas médicas o comprobantes de transferencia.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Jagoo usa la cámara si deseas fotografiar tu comprobante de pago o receta médica.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>remote-notification</string>
+    </array>
 </dict>
 </plist>

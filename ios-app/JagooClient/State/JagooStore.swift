@@ -13,6 +13,9 @@ final class JagooStore: ObservableObject {
     @Published var zones: [DeliveryZone] = []
     @Published var orders: [OrderRecord] = []
     @Published var bankSettings: [String: String] = [:]
+    @Published var addresses: [SavedAddress] = []
+    @Published var favoriteRestaurantIds: Set<String> = []
+    @Published var selectedZoneId: String?
 
     @Published var cartItems: [CartItem] = [] {
         didSet { persistCart() }
@@ -67,6 +70,9 @@ final class JagooStore: ObservableObject {
 
     var cartDeliveryFee: Double {
         guard let firstStoreId = cartItems.first?.restaurantId else { return 0 }
+        if let zid = selectedZoneId, let zone = zones.first(where: { $0.id == zid }) {
+            return zone.fee
+        }
         if let zone = zones.first { return zone.fee }
         return restaurants.first(where: { $0.id == firstStoreId })?.deliveryFee ?? 1.50
     }
@@ -77,6 +83,10 @@ final class JagooStore: ObservableObject {
 
     var cartHasAgeRestricted: Bool {
         cartItems.contains { $0.dish.isAgeRestricted }
+    }
+
+    var cartRequiresPrescription: Bool {
+        cartItems.contains { $0.dish.requiresPrescription }
     }
 
     var activeOrder: OrderRecord? {
@@ -175,6 +185,7 @@ final class JagooStore: ObservableObject {
         allDishes = (await fetchedDishes) ?? []
         promotions = (await fetchedPromos) ?? []
         zones = (await fetchedZones) ?? []
+        if selectedZoneId == nil { selectedZoneId = zones.first?.id }
         bankSettings = (await fetchedBank) ?? [:]
 
         if let uid = SupabaseService.shared.currentSession?.user.id {
@@ -186,9 +197,72 @@ final class JagooStore: ObservableObject {
                 }
                 profile = p
             }
-            if let o = try? await SupabaseService.shared.fetchOrders(customerId: uid) {
-                orders = o
+            async let fetchedOrders = try? SupabaseService.shared.fetchOrders(customerId: uid)
+            async let fetchedAddresses = try? SupabaseService.shared.fetchAddresses(userId: uid)
+            async let fetchedFavs = try? SupabaseService.shared.fetchFavoriteIds(userId: uid)
+
+            orders = (await fetchedOrders) ?? []
+            addresses = (await fetchedAddresses) ?? []
+            favoriteRestaurantIds = (await fetchedFavs) ?? []
+            await PushNotificationManager.shared.syncTokenToSupabase()
+        }
+    }
+
+    func toggleFavorite(restaurantId: String) async {
+        let wasFav = favoriteRestaurantIds.contains(restaurantId)
+        if wasFav {
+            favoriteRestaurantIds.remove(restaurantId)
+        } else {
+            favoriteRestaurantIds.insert(restaurantId)
+        }
+        do {
+            try await SupabaseService.shared.toggleFavorite(restaurantId: restaurantId)
+        } catch {
+            if wasFav {
+                favoriteRestaurantIds.insert(restaurantId)
+            } else {
+                favoriteRestaurantIds.remove(restaurantId)
             }
+        }
+    }
+
+    func addAddress(label: String, fullAddress: String) async -> Bool {
+        guard let uid = SupabaseService.shared.currentSession?.user.id else { return false }
+        do {
+            try await SupabaseService.shared.addAddress(userId: uid, label: label, fullAddress: fullAddress)
+            addresses = (try? await SupabaseService.shared.fetchAddresses(userId: uid)) ?? addresses
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func deleteAddress(id: String) async {
+        do {
+            try await SupabaseService.shared.deleteAddress(id: id)
+            addresses.removeAll { $0.id == id }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func fetchDriverLocation(orderId: String) async -> DriverLocationPoint? {
+        try? await SupabaseService.shared.fetchDriverLocation(orderId: orderId)
+    }
+
+    func submitOrderRating(orderId: String, restaurantStars: Int, courierStars: Int, comment: String) async -> Bool {
+        do {
+            try await SupabaseService.shared.submitRating(
+                orderId: orderId,
+                restaurantStars: restaurantStars,
+                courierStars: courierStars,
+                comment: comment
+            )
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -267,7 +341,9 @@ final class JagooStore: ObservableObject {
         paymentMethod: String,
         address: String,
         transferProofData: Data?,
+        prescriptionData: Data? = nil,
         couponCode: String? = nil,
+        zoneId: String? = nil,
         ageConfirmed: Bool
     ) async -> Bool {
         guard !cartItems.isEmpty else { return false }
@@ -276,20 +352,28 @@ final class JagooStore: ObservableObject {
         defer { isPlacingOrder = false }
 
         do {
+            var uploadedPrescriptionPath: String? = nil
+            if let rxData = prescriptionData {
+                uploadedPrescriptionPath = try await SupabaseService.shared.uploadPrescription(imageData: rxData)
+            }
+            let effectiveZoneId = zoneId ?? selectedZoneId ?? zones.first?.id
             let grouped = Dictionary(grouping: cartItems, by: { $0.restaurantId })
             var appliedCoupon = false
             for (storeId, items) in grouped {
                 let subtotal = items.reduce(0) { $0 + $1.totalPrice }
-                let fee = restaurants.first(where: { $0.id == storeId })?.deliveryFee ?? cartDeliveryFee
+                let fee = zones.first(where: { $0.id == effectiveZoneId })?.fee
+                    ?? restaurants.first(where: { $0.id == storeId })?.deliveryFee
+                    ?? cartDeliveryFee
                 let codeForThisOrder = appliedCoupon ? nil : couponCode
                 let res = try await SupabaseService.shared.createOrder(
                     restaurantId: storeId,
                     items: items,
                     deliveryAddress: address.isEmpty ? "Ubicación actual (GPS)" : address,
-                    zoneId: zones.first?.id,
+                    zoneId: effectiveZoneId,
                     paymentMethod: paymentMethod,
                     cashTendered: paymentMethod == "cash" ? (subtotal + fee) : nil,
                     couponCode: codeForThisOrder,
+                    prescriptionPath: uploadedPrescriptionPath,
                     ageConfirmed: ageConfirmed
                 )
                 if codeForThisOrder != nil { appliedCoupon = true }

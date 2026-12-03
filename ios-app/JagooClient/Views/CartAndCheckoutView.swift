@@ -174,6 +174,8 @@ struct CheckoutView: View {
     @State private var cedulaInput = ""
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var transferProofData: Data?
+    @State private var selectedPrescriptionItem: PhotosPickerItem?
+    @State private var prescriptionData: Data?
     @State private var couponInput = ""
     @State private var appliedCouponCode: String?
     @State private var couponDiscount: Double = 0
@@ -187,13 +189,45 @@ struct CheckoutView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Dirección de entrega
-                VStack(alignment: .leading, spacing: 8) {
+                // Dirección de entrega y zona
+                VStack(alignment: .leading, spacing: 10) {
                     Label("Dirección de entrega", systemImage: "mappin.and.ellipse")
                         .font(.subheadline.bold())
                         .foregroundColor(JagooTheme.greenDark)
+                    if !store.addresses.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(store.addresses) { saved in
+                                    Button {
+                                        addressInput = saved.fullAddress
+                                    } label: {
+                                        Label(saved.label, systemImage: "house.fill")
+                                            .font(.caption.bold())
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .background(addressInput == saved.fullAddress ? JagooTheme.greenDark : JagooTheme.greenSoft)
+                                            .foregroundColor(addressInput == saved.fullAddress ? .white : JagooTheme.greenDark)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                            }
+                        }
+                    }
                     TextField("Ej. Calle principal y referencia", text: $addressInput)
                         .textFieldStyle(.roundedBorder)
+
+                    if !store.zones.isEmpty {
+                        Picker("Zona de entrega", selection: Binding(
+                            get: { store.selectedZoneId ?? store.zones.first?.id ?? "" },
+                            set: { store.selectedZoneId = $0 }
+                        )) {
+                            ForEach(store.zones) { zone in
+                                Text("\(zone.name) ($\(String(format: "%.2f", zone.fee)))").tag(zone.id)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(JagooTheme.greenDark)
+                    }
                 }
                 .padding(16)
                 .background(Color.white)
@@ -271,6 +305,38 @@ struct CheckoutView: View {
                             Text("Ingresa una cédula ecuatoriana válida.")
                                 .font(.caption)
                                 .foregroundColor(.red)
+                        }
+                    }
+                    .padding(16)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                }
+
+                // Receta médica obligatoria si lleva medicamentos controlados
+                if store.cartRequiresPrescription {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Receta médica requerida", systemImage: "cross.case.fill")
+                            .font(.subheadline.bold())
+                            .foregroundColor(JagooTheme.greenDark)
+                        Text("Este pedido incluye productos de farmacia que requieren receta médica vigente.")
+                            .font(.caption)
+                            .foregroundColor(JagooTheme.textSecondary)
+                        PhotosPicker(selection: $selectedPrescriptionItem, matching: .images) {
+                            HStack {
+                                Image(systemName: prescriptionData == nil ? "doc.viewfinder" : "checkmark.circle.fill")
+                                Text(prescriptionData == nil ? "Adjuntar foto de receta médica" : "Receta adjuntada")
+                                    .font(.subheadline.bold())
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(JagooTheme.greenSoft)
+                            .foregroundColor(JagooTheme.greenDark)
+                            .clipShape(Capsule())
+                        }
+                        .onChange(of: selectedPrescriptionItem) { newItem in
+                            Task {
+                                prescriptionData = try? await newItem?.loadTransferable(type: Data.self)
+                            }
                         }
                     }
                     .padding(16)
@@ -377,7 +443,9 @@ struct CheckoutView: View {
                             paymentMethod: paymentMethod,
                             address: addressInput,
                             transferProofData: transferProofData,
+                            prescriptionData: prescriptionData,
                             couponCode: appliedCouponCode,
+                            zoneId: store.selectedZoneId,
                             ageConfirmed: store.cartHasAgeRestricted ? EcuadorCedulaValidator.isValid(cedulaInput) : false
                         )
                         if ok { dismiss() }
@@ -413,6 +481,9 @@ struct CheckoutView: View {
 
     private var canSubmit: Bool {
         if store.cartHasAgeRestricted && !EcuadorCedulaValidator.isValid(cedulaInput) {
+            return false
+        }
+        if store.cartRequiresPrescription && prescriptionData == nil {
             return false
         }
         if paymentMethod == "transfer" && transferProofData == nil {
