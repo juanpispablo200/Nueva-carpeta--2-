@@ -285,19 +285,44 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
     fun cambiarEstado(orderId: String, nuevoStatus: String) {
         viewModelScope.launch {
-            try {
-                supabase.from("orders")
-                    .update({ set("status", nuevoStatus) }) {
-                        filter {
-                            eq("id", orderId)
-                            eq("courier_id", auth.currentUserOrNull()?.id ?: "")
-                        }
+            var lastError: Exception? = null
+            for (attempt in 1..3) {
+                try {
+                    kotlinx.coroutines.withTimeout(12_000L) {
+                        supabase.from("orders")
+                            .update({ set("status", nuevoStatus) }) {
+                                filter {
+                                    eq("id", orderId)
+                                    eq("courier_id", auth.currentUserOrNull()?.id ?: "")
+                                }
+                            }
                     }
-                // Si entregado, detener GPS
-                if (nuevoStatus == "delivered") stopLocationTracking()
-                refreshOrders()
-            } catch (e: Exception) {
-                _error.value = if (e.message?.contains("EDAD_NO_VERIFICADA") == true) "Verifica la cédula del cliente antes de entregar." else "Transición de estado no permitida"
+                    // Si entregado, detener GPS
+                    if (nuevoStatus == "delivered") stopLocationTracking()
+                    refreshOrders()
+                    return@launch
+                } catch (e: Exception) {
+                    lastError = e
+                    val msg = e.message.orEmpty()
+                    // No reintentar errores de regla de negocio
+                    if (msg.contains("EDAD_NO_VERIFICADA", ignoreCase = true) ||
+                        msg.contains("SOLO_", ignoreCase = true) ||
+                        msg.contains("TRANSICION", ignoreCase = true)
+                    ) {
+                        break
+                    }
+                    if (attempt < 3) kotlinx.coroutines.delay(1_500L)
+                }
+            }
+            val msg = lastError?.message.orEmpty()
+            _error.value = when {
+                msg.contains("EDAD_NO_VERIFICADA", ignoreCase = true) ->
+                    "Verifica la cédula del cliente antes de entregar."
+                msg.contains("timeout", ignoreCase = true) ||
+                msg.contains("network", ignoreCase = true) ||
+                msg.contains("unable to resolve", ignoreCase = true) ->
+                    "Señal débil: no se pudo actualizar el pedido tras varios intentos. Reintenta cuando tengas señal."
+                else -> "Transición de estado no permitida"
             }
         }
     }

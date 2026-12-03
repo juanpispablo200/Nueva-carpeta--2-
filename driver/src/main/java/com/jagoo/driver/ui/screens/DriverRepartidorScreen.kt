@@ -1123,7 +1123,17 @@ private fun DriverRouteMapCanvas(
     showRoute: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.background(Color(0xFFECF1ED))) {
+    Canvas(
+        modifier = modifier
+            .background(Color(0xFFECF1ED))
+            .semantics {
+                contentDescription = if (showRoute) {
+                    "Mapa de ruta activa entre el comercio y el cliente"
+                } else {
+                    "Mapa de zona de entregas"
+                }
+            }
+    ) {
         val w = size.width
         val h = size.height
 
@@ -1986,7 +1996,7 @@ private fun DriverDetalleScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = JagooGreen, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))

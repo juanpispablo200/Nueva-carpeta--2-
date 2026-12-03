@@ -381,7 +381,7 @@ fun RestaurantDetailScreen(
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp)) },
                     trailingIcon = {
                         if (dishQuery.isNotEmpty()) {
-                            IconButton(onClick = { dishQuery = "" }, modifier = Modifier.size(44.dp)) {
+                            IconButton(onClick = { dishQuery = "" }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.Close, contentDescription = "Borrar búsqueda", tint = JagooTextSecondary, modifier = Modifier.size(18.dp))
                             }
                         }

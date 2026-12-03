@@ -137,6 +137,17 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     put("requiresPrescription", ci.dish.requiresPrescription)
                     put("quantity", ci.quantity)
                     put("specialInstructions", ci.specialInstructions)
+                    val optsArr = org.json.JSONArray()
+                    ci.selectedOptions.forEach { opt ->
+                        optsArr.put(org.json.JSONObject().apply {
+                            put("optionGroupId", opt.optionGroupId)
+                            put("optionGroupTitle", opt.optionGroupTitle)
+                            put("optionId", opt.optionId)
+                            put("optionName", opt.optionName)
+                            put("optionPrice", opt.optionPrice)
+                        })
+                    }
+                    put("selectedOptions", optsArr)
                 }
                 arr.put(obj)
             }
@@ -163,12 +174,27 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     requiresPrescription = o.optBoolean("requiresPrescription", false)
                 )
                 val qty = o.optInt("quantity", 1).coerceAtLeast(1)
+                val optsJson = o.optJSONArray("selectedOptions")
+                val restoredOptions = if (optsJson != null) {
+                    (0 until optsJson.length()).mapNotNull { j ->
+                        val jo = optsJson.optJSONObject(j) ?: return@mapNotNull null
+                        com.jagoo.app.data.SelectedOption(
+                            optionGroupId = jo.optString("optionGroupId"),
+                            optionGroupTitle = jo.optString("optionGroupTitle"),
+                            optionId = jo.optString("optionId"),
+                            optionName = jo.optString("optionName"),
+                            optionPrice = jo.optDouble("optionPrice", 0.0)
+                        )
+                    }
+                } else {
+                    emptyList()
+                }
                 if (dish.id.isBlank()) null else CartItem(
                     dish = dish,
                     restaurantId = dish.restaurantId,
                     restaurantName = dish.restaurantName,
                     quantity = qty,
-                    selectedOptions = emptyList(),
+                    selectedOptions = restoredOptions,
                     specialInstructions = o.optString("specialInstructions")
                 )
             }

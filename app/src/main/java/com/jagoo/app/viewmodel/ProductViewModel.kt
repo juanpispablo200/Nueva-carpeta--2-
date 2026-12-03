@@ -71,7 +71,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _favoriteRestaurantIds = MutableStateFlow<Set<String>>(setOf("r1", "r3"))
+    private val _favoriteRestaurantIds = MutableStateFlow<Set<String>>(emptySet())
     val favoriteRestaurantIds: StateFlow<Set<String>> = _favoriteRestaurantIds.asStateFlow()
 
     private val _favoritesLoading = MutableStateFlow(false)
