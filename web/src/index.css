@@ -112,29 +112,32 @@ body {
 /* ── Kanban ──────────────────────────────────────────────── */
 .kanban-col { min-width: 280px; max-width: 320px; flex-shrink: 0; }
 
-/* ── Login dinámico 60fps (animación relajada a pantalla completa) ── */
+/* ── Login dinámico 60fps (escena urbana a borde completo) ── */
 @keyframes jagoo-breathe {
   0%, 100% { opacity: 0.45; transform: scale(1) translate3d(0, 0, 0); }
-  50%      { opacity: 0.85; transform: scale(1.07) translate3d(20px, -14px, 0); }
+  50%      { opacity: 0.85; transform: scale(1.07) translate3d(18px, -12px, 0); }
 }
-@keyframes jagoo-float-a {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50%      { transform: translate3d(-22px, 24px, 0); }
-}
-@keyframes jagoo-float-b {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50%      { transform: translate3d(24px, -20px, 0); }
-}
-@keyframes jagoo-float-c {
+@keyframes jagoo-mesh-drift {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50%      { transform: translate3d(-18px, -22px, 0) scale(1.06); }
+  33%      { transform: translate3d(26px, -18px, 0) scale(1.05); }
+  66%      { transform: translate3d(-20px, 22px, 0) scale(0.98); }
 }
 @keyframes jagoo-route-draw {
-  0%   { stroke-dashoffset: 380; opacity: 0.35; }
-  12%  { opacity: 1; }
-  78%  { stroke-dashoffset: 0; opacity: 1; }
-  95%  { stroke-dashoffset: 0; opacity: 0.85; }
-  100% { stroke-dashoffset: 380; opacity: 0.35; }
+  0%   { stroke-dashoffset: 420; opacity: 0.25; }
+  12%  { opacity: 0.95; }
+  78%  { stroke-dashoffset: 0; opacity: 0.95; }
+  96%  { stroke-dashoffset: 0; opacity: 0.7; }
+  100% { stroke-dashoffset: 420; opacity: 0.25; }
+}
+@keyframes jagoo-pin-pulse {
+  0%   { transform: scale(0.8); opacity: 0.75; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+@keyframes jagoo-delivered-rise {
+  0%   { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.94); }
+  18%  { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  72%  { opacity: 1; transform: translate3d(0, -10px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -20px, 0) scale(0.96); }
 }
 @keyframes jagoo-card-enter {
   from { opacity: 0; transform: translate3d(0, 18px, 0); }
@@ -163,23 +166,29 @@ body {
   88%      { transform: translate3d(-2px, 0, 0); }
 }
 
-.jagoo-breathe      { animation: jagoo-breathe 22s ease-in-out infinite; will-change: transform, opacity; }
-.jagoo-float-a      { animation: jagoo-float-a 20s ease-in-out infinite; will-change: transform; }
-.jagoo-float-b      { animation: jagoo-float-b 26s ease-in-out infinite; will-change: transform; }
-.jagoo-float-c      { animation: jagoo-float-c 28s ease-in-out infinite; will-change: transform; }
-.jagoo-route-draw   { stroke-dasharray: 6 6; animation: jagoo-route-draw 12s ease-in-out infinite; }
-.jagoo-card-enter   { animation: jagoo-card-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.jagoo-stagger      { animation: jagoo-stagger-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.jagoo-live-card    { animation: jagoo-toast-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.jagoo-shimmer-bar  { animation: jagoo-shimmer-once 1.4s ease-out 0.8s 1 both; }
-.jagoo-shake        { animation: jagoo-shake 0.42s ease-in-out; }
+.jagoo-breathe       { animation: jagoo-breathe 22s ease-in-out infinite; will-change: transform, opacity; }
+.jagoo-mesh-drift    { animation: jagoo-mesh-drift 24s ease-in-out infinite; will-change: transform; }
+.jagoo-route-draw    { stroke-dasharray: 6 7; animation: jagoo-route-draw 12s ease-in-out infinite; }
+.jagoo-pin-pulse     { transform-box: fill-box; transform-origin: center; animation: jagoo-pin-pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.jagoo-delivered     { animation: jagoo-delivered-rise 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.jagoo-card-enter    { animation: jagoo-card-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.jagoo-stagger       { animation: jagoo-stagger-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.jagoo-live-card     { animation: jagoo-toast-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.jagoo-shimmer-bar   { animation: jagoo-shimmer-once 1.4s ease-out 0.8s 1 both; }
+.jagoo-shake         { animation: jagoo-shake 0.42s ease-in-out; }
+
+/* Pausar animaciones cuando la pestaña no está visible */
+.jagoo-paused,
+.jagoo-paused * {
+  animation-play-state: paused !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .jagoo-breathe,
-  .jagoo-float-a,
-  .jagoo-float-b,
-  .jagoo-float-c,
+  .jagoo-mesh-drift,
   .jagoo-route-draw,
+  .jagoo-pin-pulse,
+  .jagoo-delivered,
   .jagoo-card-enter,
   .jagoo-stagger,
   .jagoo-live-card,

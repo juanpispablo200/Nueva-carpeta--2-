@@ -6,42 +6,76 @@ import {
 } from 'lucide-react'
 import { supabase, getMyProfile } from '../lib/supabase'
 import { ROLE_HOME } from '../lib/nav'
+import LoginCityScene from '../components/auth/LoginCityScene'
 
-const LIVE_ORDERS = [
-  { id: '#1042', store: 'Brasa & Pan', status: 'En camino', eta: '6 min' },
-  { id: '#1043', store: 'Licorería El Roble', status: 'Preparando', eta: '11 min' },
-  { id: '#1044', store: 'Farmacia Salud Total', status: 'En camino', eta: '4 min' },
+const LIVE_TOASTS = [
+  { id: '#1042', store: 'Brasa & Pan', status: 'En camino', eta: '6 min', pos: 'top-8 right-7' },
+  { id: '#1043', store: 'Licorería El Roble', status: 'Preparando', eta: '11 min', pos: 'top-[42%] right-6' },
+  { id: '#1044', store: 'Farmacia Salud Total', status: 'En camino', eta: '4 min', pos: 'bottom-28 right-7' },
+  { id: '#1045', store: 'Mini Market La Esquina', status: 'Listo', eta: '2 min', pos: 'top-[22%] right-8' },
 ] as const
 
-function useCountUp(target: number, durationMs = 1100): number {
-  const [value, setValue] = useState(0)
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReduced(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return reduced
+}
+
+function useLiveCounter(
+  initialTarget: number,
+  durationMs: number,
+  incrementEveryMs: number,
+  paused: boolean,
+  reducedMotion: boolean
+): number {
+  const [value, setValue] = useState(reducedMotion ? initialTarget : 0)
+  const [countUpDone, setCountUpDone] = useState(reducedMotion)
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReduced) {
-      setValue(target)
+    if (reducedMotion) {
+      setValue(initialTarget)
+      setCountUpDone(true)
       return
     }
-
     let frameId = 0
     const start = performance.now()
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / durationMs)
       const eased = 1 - Math.pow(1 - progress, 3)
-      setValue(Math.round(eased * target))
-      if (progress < 1) frameId = requestAnimationFrame(tick)
+      setValue(Math.round(eased * initialTarget))
+      if (progress < 1) {
+        frameId = requestAnimationFrame(tick)
+      } else {
+        setCountUpDone(true)
+      }
     }
     frameId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frameId)
-  }, [target, durationMs])
+  }, [initialTarget, durationMs, reducedMotion])
+
+  // Variación en vivo suave (+1 de vez en cuando)
+  useEffect(() => {
+    if (!countUpDone || paused || reducedMotion) return
+    const timer = window.setInterval(() => {
+      setValue(v => v + 1)
+    }, incrementEveryMs)
+    return () => window.clearInterval(timer)
+  }, [countUpDone, paused, reducedMotion, incrementEveryMs])
 
   return value
 }
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const reducedMotion = useReducedMotion()
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
@@ -51,10 +85,19 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState<'login' | 'reset'>('login')
   const [resetSent, setResetSent] = useState(false)
-  const [activeOrderIdx, setActiveOrderIdx] = useState(0)
+  const [toastIdx, setToastIdx] = useState(0)
+  const [tabHidden, setTabHidden] = useState(false)
+  const [parallax, setParallax] = useState({ x: 0, y: 0 })
 
-  const ordersToday = useCountUp(148, 1200)
-  const activeDrivers = useCountUp(19, 1000)
+  const ordersToday = useLiveCounter(148, 1200, 9500, tabHidden, reducedMotion)
+  const activeDrivers = useLiveCounter(19, 1000, 26000, tabHidden, reducedMotion)
+
+  // Pausar animaciones cuando la pestaña no está visible
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.visibilityState === 'hidden')
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   useEffect(() => {
     const authError = sessionStorage.getItem('authError')
@@ -64,18 +107,22 @@ export default function LoginPage() {
     }
   }, [])
 
-  // Rotar tarjetas de "pedidos en vivo" cada 4 segundos
+  // Rotar notificaciones flotantes tipo toast cada 3.6 segundos
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReduced) return
-
+    if (tabHidden || reducedMotion) return
     const timer = window.setInterval(() => {
-      setActiveOrderIdx(i => (i + 1) % LIVE_ORDERS.length)
-    }, 5000)
+      setToastIdx(i => (i + 1) % LIVE_TOASTS.length)
+    }, 3600)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [tabHidden, reducedMotion])
+
+  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (reducedMotion || tabHidden) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+    setParallax({ x: Math.round(-nx * 10), y: Math.round(-ny * 10) })
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -124,100 +171,82 @@ export default function LoginPage() {
     }
   }
 
-  const currentLiveOrder = LIVE_ORDERS[activeOrderIdx]
+  const currentToast = LIVE_TOASTS[toastIdx]
 
   return (
-    <div className="min-h-screen flex items-stretch bg-[#F3F6F4] font-sans relative overflow-hidden">
-      {/* Atmósfera relajada a pantalla completa (cubre ambas columnas suavemente) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-24 jagoo-breathe"
-        style={{
-          background:
-            'radial-gradient(circle at 78% 18%, rgba(255,214,10,0.14), transparent 44%), radial-gradient(circle at 64% 84%, rgba(11,66,34,0.10), transparent 48%)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 right-[-80px] w-[420px] h-[420px] rounded-full bg-[#0B4222]/[0.05] blur-2xl jagoo-float-a"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 right-[12%] w-[380px] h-[380px] rounded-full bg-[#FFD60A]/[0.11] blur-3xl jagoo-float-c"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[42%] left-[44%] w-[260px] h-[260px] rounded-full bg-[#0B4222]/[0.04] blur-2xl jagoo-float-b"
-      />
-      {/* Líneas de mapa muy sutiles en toda la zona derecha */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 800 800"
-        preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-[56%] h-full opacity-60"
-      >
-        <g stroke="rgba(11,66,34,0.045)" strokeWidth="1" fill="none">
-          <line x1="0" y1="140" x2="800" y2="140" />
-          <line x1="0" y1="320" x2="800" y2="320" />
-          <line x1="0" y1="520" x2="800" y2="520" />
-          <line x1="0" y1="680" x2="800" y2="680" />
-          <line x1="160" y1="0" x2="160" y2="800" />
-          <line x1="400" y1="0" x2="400" y2="800" />
-          <line x1="640" y1="0" x2="640" y2="800" />
-        </g>
-        <path
-          d="M -20 620 C 160 560, 260 360, 460 380 C 620 396, 680 220, 820 180"
-          fill="none"
-          stroke="rgba(11,66,34,0.09)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          className="jagoo-route-draw"
+    <div
+      className={`min-h-screen flex items-stretch bg-[#F4F7F5] font-sans relative overflow-hidden ${
+        tabHidden ? 'jagoo-paused' : ''
+      }`}
+    >
+      {/* En móvil: el mapa urbano se muestra a baja intensidad como fondo detrás del formulario */}
+      <div className="lg:hidden absolute inset-0 bg-[#0B4222] pointer-events-none">
+        <LoginCityScene
+          parallax={{ x: 0, y: 0 }}
+          paused={tabHidden}
+          reducedMotion={reducedMotion}
+          subtle
         />
-      </svg>
+        <div className="absolute inset-0 bg-[#F4F7F5]/88 backdrop-blur-[2px]" />
+      </div>
 
-      {/* Columna izquierda – verde corporativo animado (solo desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[46%] max-w-[600px] shrink-0 bg-[#0B4222] px-11 py-10 relative overflow-hidden z-10">
-        {/* Degradado que respira suavemente */}
+      {/* Panel izquierdo – escena de ciudad animada de borde a borde (desktop) */}
+      <div
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setParallax({ x: 0, y: 0 })}
+        className="hidden lg:flex flex-col justify-between w-[48%] max-w-[660px] shrink-0 bg-[#0B4222] px-12 py-11 relative overflow-hidden z-10"
+      >
+        {/* Escena urbana completa sin marcos ni contenedores */}
+        <LoginCityScene
+          parallax={parallax}
+          paused={tabHidden}
+          reducedMotion={reducedMotion}
+        />
+
+        {/* Degradado oscuro a la izquierda y abajo para legibilidad impecable */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-16 jagoo-breathe"
+          className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 22% 24%, rgba(255,214,10,0.16), transparent 48%), radial-gradient(circle at 82% 76%, rgba(34,197,94,0.22), transparent 52%)',
+              'linear-gradient(90deg, rgba(6,34,17,0.92) 0%, rgba(11,66,34,0.70) 56%, rgba(11,66,34,0.18) 100%), linear-gradient(0deg, rgba(6,34,17,0.88) 0%, rgba(11,66,34,0.22) 38%, rgba(11,66,34,0.05) 100%)',
           }}
         />
 
-        {/* Círculos translúcidos flotantes */}
+        {/* Notificación flotante tipo toast rotando por distintas zonas del mapa */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 w-[360px] h-[360px] rounded-full border-[40px] border-white/[0.04] jagoo-float-a"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-24 w-[320px] h-[320px] rounded-full bg-white/[0.035] jagoo-float-b"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[44%] right-8 w-24 h-24 rounded-full bg-[#FFD60A]/[0.07] jagoo-float-b"
-        />
+          key={currentToast.id}
+          className={`pointer-events-none absolute ${currentToast.pos} z-20 jagoo-live-card max-w-[290px]`}
+        >
+          <div className="flex items-center gap-2.5 rounded-full bg-[#062413]/85 backdrop-blur-md border border-white/15 px-3.5 py-2 shadow-[0_10px_28px_rgba(0,0,0,0.28)]">
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+            </span>
+            <span className="text-[11.5px] font-semibold text-white truncate">
+              {currentToast.id} · {currentToast.store} ·{' '}
+              <span className="text-[#FFD60A]">{currentToast.status}</span> · {currentToast.eta}
+            </span>
+          </div>
+        </div>
 
-        {/* Contenido superior */}
+        {/* Contenido superior sobre el mapa */}
         <div className="relative z-10">
           {/* Logo */}
-          <div className="flex items-center gap-3.5 mb-10 jagoo-stagger" style={{ animationDelay: '0ms' }}>
-            <div className="w-11 h-11 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-md">
+          <div className="flex items-center gap-3.5 mb-14 jagoo-stagger" style={{ animationDelay: '0ms' }}>
+            <div className="w-11 h-11 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-lg">
               <Package size={21} color="#0B4222" strokeWidth={2.5} />
             </div>
             <div>
               <span className="font-display font-extrabold text-white text-xl leading-none block">Jagoo</span>
-              <span className="text-[11px] text-[#FFD60A]/90 font-bold tracking-[0.12em] uppercase mt-1 block">
+              <span className="text-[11px] text-[#FFD60A]/95 font-bold tracking-[0.12em] uppercase mt-1 block">
                 Panel de gestión
               </span>
             </div>
           </div>
 
-          {/* Titular con entrada escalonada + brillo único en "con precisión" */}
-          <h2 className="font-display text-[34px] font-extrabold text-white leading-[1.15] mb-3.5">
+          {/* Titular escalonado + brillo único en "con precisión" */}
+          <h2 className="font-display text-[38px] font-extrabold text-white leading-[1.12] mb-4 max-w-[420px]">
             <span className="block jagoo-stagger" style={{ animationDelay: '90ms' }}>
               Gestiona tu operación
             </span>
@@ -238,147 +267,79 @@ export default function LoginPage() {
           </h2>
 
           <p
-            className="text-white/75 text-[14.5px] leading-relaxed max-w-[400px] mb-6 jagoo-stagger"
+            className="text-white/80 text-[15px] leading-relaxed max-w-[380px] mb-9 jagoo-stagger"
             style={{ animationDelay: '280ms' }}
           >
             Monitorea pedidos en tiempo real, administra repartidores, restaurantes y pagos desde un solo lugar.
           </p>
 
-          {/* Mini mapa estilizado + ruta punteada amarilla + moto en loop */}
+          {/* Contadores en vivo SIN cajas: tipografía grande directa sobre el fondo */}
           <div
-            className="relative rounded-2xl bg-[#08341A]/80 border border-white/10 p-4 mb-5 overflow-hidden jagoo-stagger"
-            style={{ animationDelay: '340ms' }}
+            className="flex items-baseline gap-10 mb-9 jagoo-stagger"
+            style={{ animationDelay: '350ms' }}
           >
-            <svg
-              viewBox="0 0 380 128"
-              className="w-full h-[116px] block"
-              aria-hidden="true"
-            >
-              {/* Calles sutiles */}
-              <g stroke="rgba(255,255,255,0.08)" strokeWidth="1.2" fill="none">
-                <line x1="0" y1="28" x2="380" y2="28" />
-                <line x1="0" y1="68" x2="380" y2="68" />
-                <line x1="0" y1="104" x2="380" y2="104" />
-                <line x1="58" y1="0" x2="58" y2="128" />
-                <line x1="142" y1="0" x2="142" y2="128" />
-                <line x1="234" y1="0" x2="234" y2="128" />
-                <line x1="318" y1="0" x2="318" y2="128" />
-              </g>
-
-              {/* Manzanas suaves */}
-              <rect x="66" y="34" width="68" height="28" rx="6" fill="rgba(255,255,255,0.035)" />
-              <rect x="150" y="74" width="76" height="24" rx="6" fill="rgba(255,255,255,0.035)" />
-              <rect x="242" y="34" width="68" height="28" rx="6" fill="rgba(255,255,255,0.035)" />
-
-              {/* Puntos origen (comercio) y destino (cliente) */}
-              <circle cx="34" cy="94" r="6" fill="#FFD60A" fillOpacity="0.25" />
-              <circle cx="34" cy="94" r="3.5" fill="#FFD60A" />
-              <circle cx="346" cy="34" r="7" fill="#22C55E" fillOpacity="0.28" />
-              <circle cx="346" cy="34" r="3.8" fill="#22C55E" />
-
-              {/* Ruta punteada amarilla que se dibuja sola */}
-              <path
-                id="jagoo-login-route"
-                d="M 34 94 C 82 94, 96 42, 162 48 C 228 54, 240 94, 294 74 C 324 62, 330 34, 346 34"
-                fill="none"
-                stroke="#FFD60A"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                className="jagoo-route-draw"
-              />
-
-              {/* Moto recorriendo la ruta en loop */}
-              <g>
-                <circle r="10" fill="#FFD60A" />
-                <path
-                  d="M-4.5 2.5h2.2l1.6-3.2h2.6l1.3 3.2h1.6M-3.2 2.5a1.6 1.6 0 1 0 0 .1M3.2 2.5a1.6 1.6 0 1 0 0 .1"
-                  fill="none"
-                  stroke="#0B4222"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <animateMotion dur="12s" repeatCount="indefinite" rotate="auto">
-                  <mpath href="#jagoo-login-route" />
-                </animateMotion>
-              </g>
-            </svg>
-
-            {/* Tarjeta flotante rotativa de "pedidos en vivo" */}
-            <div className="mt-2 min-h-[44px] flex items-center">
-              <div
-                key={currentLiveOrder.id}
-                className="w-full flex items-center justify-between gap-3 rounded-xl bg-white/[0.08] border border-white/10 px-3.5 py-2 jagoo-live-card"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="relative flex h-2.5 w-2.5 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
-                  </span>
-                  <span className="text-xs font-semibold text-white truncate">
-                    {currentLiveOrder.id} · {currentLiveOrder.store} ·{' '}
-                    <span className="text-[#FFD60A]">{currentLiveOrder.status}</span>
-                  </span>
-                </div>
-                <span className="text-[11px] font-bold text-emerald-200/90 shrink-0">
-                  {currentLiveOrder.eta}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Contadores animados (count-up) */}
-          <div
-            className="grid grid-cols-2 gap-3 mb-6 jagoo-stagger"
-            style={{ animationDelay: '420ms' }}
-          >
-            <div className="rounded-xl bg-white/[0.06] border border-white/10 px-4 py-3">
-              <p className="font-display text-2xl font-extrabold text-[#FFD60A] leading-none tabular-nums">
+            <div>
+              <p className="font-display text-[42px] font-extrabold text-[#FFD60A] leading-none tabular-nums tracking-tight drop-shadow-sm">
                 {ordersToday}
               </p>
-              <p className="text-xs text-white/75 font-medium mt-1">Pedidos hoy</p>
+              <p className="text-xs text-white/80 font-semibold uppercase tracking-wider mt-1.5">
+                Pedidos hoy
+              </p>
             </div>
-            <div className="rounded-xl bg-white/[0.06] border border-white/10 px-4 py-3">
-              <p className="font-display text-2xl font-extrabold text-white leading-none tabular-nums">
+            <div className="h-10 w-px bg-white/15 self-center" aria-hidden="true" />
+            <div>
+              <p className="font-display text-[42px] font-extrabold text-white leading-none tabular-nums tracking-tight drop-shadow-sm">
                 {activeDrivers}
               </p>
-              <p className="text-xs text-white/75 font-medium mt-1">Repartidores activos</p>
+              <p className="text-xs text-white/80 font-semibold uppercase tracking-wider mt-1.5">
+                Repartidores activos
+              </p>
             </div>
           </div>
 
-          {/* 3 pilares clave (preservados) */}
-          <div className="space-y-2.5 jagoo-stagger" style={{ animationDelay: '480ms' }}>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/20 flex items-center justify-center shrink-0">
-                <Activity size={15} className="text-[#FFD60A]" />
+          {/* 3 pilares clave */}
+          <div className="space-y-3.5 jagoo-stagger" style={{ animationDelay: '430ms' }}>
+            <div className="flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
+                <Activity size={16} className="text-[#FFD60A]" />
               </div>
-              <span className="text-sm font-medium text-white/90">Pedidos en vivo</span>
+              <span className="text-sm font-medium text-white/95">Pedidos en vivo</span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/20 flex items-center justify-center shrink-0">
-                <Users size={15} className="text-[#FFD60A]" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
+                <Users size={16} className="text-[#FFD60A]" />
               </div>
-              <span className="text-sm font-medium text-white/90">Repartidores y restaurantes</span>
+              <span className="text-sm font-medium text-white/95">Repartidores y restaurantes</span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/20 flex items-center justify-center shrink-0">
-                <CreditCard size={15} className="text-[#FFD60A]" />
+            <div className="flex items-center gap-3.5">
+              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
+                <CreditCard size={16} className="text-[#FFD60A]" />
               </div>
-              <span className="text-sm font-medium text-white/90">Pagos y reportes</span>
+              <span className="text-sm font-medium text-white/95">Pagos y reportes</span>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 border-t border-white/10 pt-4 mt-6">
-          <p className="text-xs text-white/60 font-medium">© 2026 Jagoo · Todos los derechos reservados</p>
+        <div className="relative z-10 border-t border-white/15 pt-4 mt-6">
+          <p className="text-xs text-white/65 font-medium">© 2026 Jagoo · Todos los derechos reservados</p>
         </div>
       </div>
 
-      {/* Columna derecha – tarjeta blanca traslúcida sobre atmósfera relajada */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-10">
+      {/* Panel derecho – malla de degradado suave en movimiento lento + tarjeta limpia */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-10 overflow-hidden">
+        {/* Malla de degradado suave moviéndose lento */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute -inset-24 jagoo-mesh-drift"
+          style={{
+            background:
+              'radial-gradient(circle at 22% 18%, rgba(11,66,34,0.08), transparent 42%), radial-gradient(circle at 84% 26%, rgba(255,214,10,0.13), transparent 40%), radial-gradient(circle at 72% 84%, rgba(11,66,34,0.07), transparent 45%)',
+          }}
+        />
+
         {/* Logo compacto solo en móvil */}
-        <div className="lg:hidden flex items-center gap-3 mb-7 jagoo-stagger">
+        <div className="relative z-10 lg:hidden flex items-center gap-3 mb-7 jagoo-stagger">
           <div className="w-10 h-10 rounded-xl bg-[#0B4222] flex items-center justify-center shadow-sm">
             <Package size={19} color="#FFD60A" strokeWidth={2.5} />
           </div>
@@ -390,7 +351,7 @@ export default function LoginPage() {
 
         <div
           key={shakeKey > 0 ? `shake-${shakeKey}` : 'card-initial'}
-          className={`w-full max-w-[420px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_18px_48px_rgba(11,66,34,0.11)] border border-white/80 overflow-hidden ${
+          className={`relative z-10 w-full max-w-[420px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_18px_48px_rgba(11,66,34,0.11)] border border-white/80 overflow-hidden ${
             shakeKey > 0 ? 'jagoo-shake' : 'jagoo-card-enter'
           }`}
         >
