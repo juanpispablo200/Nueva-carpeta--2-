@@ -292,14 +292,17 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 else              -> AuthState.WrongRole(profile.role)
             }
         } catch (e: Exception) {
-            // Nunca cerrar sesión por errores transitorios de red/timeout al volver de otra app
-            if (isResumeCheck && auth.currentUserOrNull() != null) {
-                _state.value = AuthState.Customer
-            } else if (auth.currentUserOrNull() != null) {
-                _state.value = AuthState.Customer
-            } else {
-                _state.value = AuthState.Error(friendlyError(e))
+            // Solo conservar sesión si ya estaba validada en pantalla (resume con señal débil)
+            if (isResumeCheck && _state.value is AuthState.Customer && auth.currentUserOrNull() != null) {
+                return
             }
+            // Fail-closed: nunca conceder rol sin verificar profiles (rol e is_active)
+            _state.value = AuthState.Error(
+                if (auth.currentUserOrNull() != null)
+                    "No se pudo verificar tu cuenta. Revisa tu conexión e intenta de nuevo."
+                else
+                    friendlyError(e)
+            )
         }
     }
 

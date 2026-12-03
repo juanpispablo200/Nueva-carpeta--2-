@@ -202,13 +202,17 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
             com.jagoo.driver.notifications.DriverFcmTokenSync.syncIfLoggedIn(getApplication())
             _state.value = DriverAuthState.Repartidor
         } catch (e: Exception) {
-            if (isResumeCheck && auth.currentUserOrNull() != null) {
-                _state.value = DriverAuthState.Repartidor
-            } else if (auth.currentUserOrNull() != null) {
-                _state.value = DriverAuthState.Repartidor
-            } else {
-                _state.value = DriverAuthState.Error(friendlyError(e))
+            // Solo conservar sesión si ya estaba validada en pantalla (resume con señal débil)
+            if (isResumeCheck && _state.value is DriverAuthState.Repartidor && auth.currentUserOrNull() != null) {
+                return
             }
+            // Fail-closed: nunca conceder rol sin verificar profiles (rol e is_active)
+            _state.value = DriverAuthState.Error(
+                if (auth.currentUserOrNull() != null)
+                    "No se pudo verificar tu cuenta de repartidor. Revisa tu conexión e intenta de nuevo."
+                else
+                    friendlyError(e)
+            )
         }
     }
 
@@ -234,7 +238,7 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
         return when {
             msg.contains("invalid login credentials") ||
             msg.contains("invalid login")            -> "Email o contraseña incorrectos. Si es tu primera vez, pulsa '¿No existe tu cuenta? Registrar como Repartidor'"
-            msg.contains("email not confirmed")      -> "Tu email requiere confirmación. Desactiva 'Confirm email' en Supabase Dashboard ➔ Auth ➔ Providers ➔ Email"
+            msg.contains("email not confirmed")      -> "Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o contacta al administrador."
             msg.contains("already registered") ||
             msg.contains("already in use")          -> "Este email ya está registrado. Ingresa tu contraseña y pulsa 'Ingresar como Repartidor'"
             msg.contains("user not found")           -> "El usuario no existe. Pulsa '¿No existe tu cuenta? Registrar como Repartidor'"
