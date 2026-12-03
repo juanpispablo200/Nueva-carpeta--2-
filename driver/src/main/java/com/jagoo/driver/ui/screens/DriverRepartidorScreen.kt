@@ -13,7 +13,20 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import android.location.Geocoder
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import com.jagoo.driver.BuildConfig
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -367,11 +380,30 @@ private fun DriverMapHomeContent(
     val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || misPedidos.isNotEmpty())
     val activeOrder = misPedidos.firstOrNull()
     val context = LocalContext.current
+    var recenterTrigger by remember { mutableIntStateOf(0) }
+
+    val activeDestTitle = activeOrder?.let { order ->
+        if (order.status.lowercase() in setOf("picked_up", "on_the_way")) {
+            order.customerName?.takeIf { it.isNotBlank() } ?: "Cliente"
+        } else {
+            order.restaurantName
+        }
+    }
+    val activeDestAddress = activeOrder?.let { order ->
+        if (order.status.lowercase() in setOf("picked_up", "on_the_way")) {
+            order.deliveryAddress?.takeIf { it.isNotBlank() }
+        } else {
+            "${order.restaurantName}, Loja, Ecuador"
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 1. Mapa real de Google Maps (con fallback al canvas solo si falta MAPS_API_KEY)
         if (BuildConfig.MAPS_API_KEY.isNotBlank()) {
             DriverLiveGoogleMap(
+                recenterTrigger = recenterTrigger,
+                destinationTitle = activeDestTitle,
+                destinationAddress = activeDestAddress,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -379,6 +411,29 @@ private fun DriverMapHomeContent(
                 showRoute = hasRouteTarget,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+
+        // Botón flotante para centrar el GPS en la ubicación del repartidor
+        if (BuildConfig.MAPS_API_KEY.isNotBlank()) {
+            Surface(
+                onClick = { recenterTrigger++ },
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 14.dp)
+                    .size(48.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.MyLocation,
+                        contentDescription = "Centrar en mi ubicación",
+                        tint = Color(0xFF0B4624),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
 
         // Gradiente sutil superior para legibilidad de hora/batería sobre el mapa
@@ -686,104 +741,114 @@ private fun DriverMapHomeContent(
 
                             Spacer(Modifier.width(10.dp))
 
-                            OutlinedIconButton(
-                                onClick = {
-                                    val rawPhone = activeOrder.customerPhone?.takeIf { it.isNotBlank() }
-                                        ?: activeOrder.restaurantPhone?.takeIf { it.isNotBlank() }
-                                    if (rawPhone != null) {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$rawPhone")))
-                                        }
-                                    } else {
-                                        onOpenOrder(activeOrder)
+                            val rawPhone = activeOrder.customerPhone?.takeIf { it.isNotBlank() }
+                                ?: activeOrder.restaurantPhone?.takeIf { it.isNotBlank() }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (rawPhone != null) {
+                                    OutlinedIconButton(
+                                        onClick = {
+                                            val digits = rawPhone.filter { it.isDigit() }
+                                            val intl = if (digits.startsWith("0")) "593${digits.drop(1)}" else digits
+                                            val waUri = Uri.parse("https://wa.me/$intl")
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, waUri))
+                                            }
+                                        },
+                                        border = BorderStroke(1.2.dp, Color(0xFF1DB954)),
+                                        modifier = Modifier.size(44.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Forum,
+                                            contentDescription = "WhatsApp al cliente",
+                                            tint = Color(0xFF1DB954),
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
-                                },
-                                border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Phone,
-                                    contentDescription = "Llamar",
-                                    tint = Color(0xFF0B4624),
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                }
+
+                                OutlinedIconButton(
+                                    onClick = {
+                                        if (rawPhone != null) {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$rawPhone")))
+                                            }
+                                        } else {
+                                            onOpenOrder(activeOrder)
+                                        }
+                                    },
+                                    border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Phone,
+                                        contentDescription = "Llamar",
+                                        tint = Color(0xFF0B4624),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
 
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(14.dp))
 
-                        // Botones pill: Abrir en Google Maps + Llegué al local / Entregado
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        // Acción secundaria: Navegar en Google Maps
+                        OutlinedButton(
+                            onClick = {
+                                val destQuery = Uri.encode(
+                                    if (activeOrder.status.lowercase() in setOf("picked_up", "on_the_way"))
+                                        direccionCliente
+                                    else
+                                        activeOrder.restaurantName
+                                )
+                                val navIntent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("google.navigation:q=$destQuery&mode=d")
+                                )
+                                runCatching { context.startActivity(navIntent) }.onFailure {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$destQuery"))
+                                        )
+                                    }
+                                }
+                            },
+                            shape = CircleShape,
+                            border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val destQuery = Uri.encode(
-                                        if (activeOrder.status.lowercase() in setOf("picked_up", "on_the_way"))
-                                            direccionCliente
-                                        else
-                                            activeOrder.restaurantName
-                                    )
-                                    val navIntent = Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("google.navigation:q=$destQuery&mode=d")
-                                    )
-                                    runCatching { context.startActivity(navIntent) }.onFailure {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$destQuery"))
-                                            )
-                                        }
-                                    }
-                                },
-                                shape = CircleShape,
-                                border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Navigation,
-                                    contentDescription = null,
-                                    tint = Color(0xFF0B4624),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "Navegar",
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = Color(0xFF0B4624),
-                                    maxLines = 1
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    if (activeOrder.ageCheckRequired && nextStatus == "delivered" && activeOrder.ageVerifiedAt == null) {
-                                        onOpenOrder(activeOrder)
-                                    } else {
-                                        onAdvanceActiveOrder(activeOrder, nextStatus)
-                                    }
-                                },
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                            ) {
-                                Text(
-                                    ctaLabel,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = Color.White,
-                                    maxLines = 1
-                                )
-                            }
+                            Icon(
+                                Icons.Rounded.Navigation,
+                                contentDescription = null,
+                                tint = Color(0xFF0B4624),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Navegar con Google Maps",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFF0B4624),
+                                maxLines = 1
+                            )
                         }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // Acción principal estilo Uber Driver: deslizar para confirmar (evita toques accidentales en moto)
+                        DriverSlideToConfirmButton(
+                            label = "Desliza: $ctaLabel",
+                            onConfirmed = {
+                                if (activeOrder.ageCheckRequired && nextStatus == "delivered" && activeOrder.ageVerifiedAt == null) {
+                                    onOpenOrder(activeOrder)
+                                } else {
+                                    onAdvanceActiveOrder(activeOrder, nextStatus)
+                                }
+                            }
+                        )
                     }
 
                     isAvailable && visibleOffers.isNotEmpty() -> {
@@ -1172,7 +1237,86 @@ private fun OfferMetricCell(top: String, bottom: String, modifier: Modifier = Mo
 }
 
 @Composable
+private fun DriverSlideToConfirmButton(
+    label: String,
+    onConfirmed: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val thumbSize = 46.dp
+    val padding = 4.dp
+    val thumbPx = with(density) { thumbSize.toPx() }
+    val paddingPx = with(density) { padding.toPx() }
+
+    var trackWidthPx by remember { mutableFloatStateOf(0f) }
+    var dragOffsetPx by remember(label) { mutableFloatStateOf(0f) }
+    val maxOffset = (trackWidthPx - thumbPx - paddingPx * 2f).coerceAtLeast(1f)
+    val progress = (dragOffsetPx / maxOffset).coerceIn(0f, 1f)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(CircleShape)
+            .background(Color(0xFF0B4624))
+            .onSizeChanged { trackWidthPx = it.width.toFloat() }
+            .pointerInput(label, maxOffset) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragOffsetPx >= maxOffset * 0.72f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            dragOffsetPx = 0f
+                            onConfirmed()
+                        } else {
+                            dragOffsetPx = 0f
+                        }
+                    },
+                    onDragCancel = { dragOffsetPx = 0f },
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragOffsetPx = (dragOffsetPx + dragAmount).coerceIn(0f, maxOffset)
+                    }
+                )
+            }
+            .padding(padding),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = label,
+            fontFamily = PoppinsFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.5.sp,
+            color = Color.White.copy(alpha = (1f - progress * 0.7f).coerceIn(0.3f, 1f)),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 52.dp)
+        )
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(JagooYellow)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DoubleArrow,
+                contentDescription = label,
+                tint = Color(0xFF0B4624),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun DriverLiveGoogleMap(
+    recenterTrigger: Int = 0,
+    destinationTitle: String? = null,
+    destinationAddress: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1186,21 +1330,37 @@ private fun DriverLiveGoogleMap(
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(lojaCenter, 14.5f)
     }
+    var destinationLatLng by remember { mutableStateOf<LatLng?>(null) }
 
-    LaunchedEffect(hasLocationPermission) {
+    LaunchedEffect(hasLocationPermission, recenterTrigger) {
         if (!hasLocationPermission) return@LaunchedEffect
         try {
             val fused = LocationServices.getFusedLocationProviderClient(context)
             fused.lastLocation.addOnSuccessListener { loc ->
                 if (loc != null) {
                     val target = LatLng(loc.latitude, loc.longitude)
-                    cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(target, 15.5f))
+                    cameraPositionState.move(CameraUpdateFactory.newLatLngZoom(target, 15.8f))
                 }
             }
         } catch (_: SecurityException) {
             // Permiso revocado en tiempo de ejecución
         } catch (_: Exception) {
             // Mantiene el centro por defecto en Loja
+        }
+    }
+
+    LaunchedEffect(destinationAddress) {
+        val query = destinationAddress?.takeIf { it.isNotBlank() }
+        if (query == null) {
+            destinationLatLng = null
+            return@LaunchedEffect
+        }
+        destinationLatLng = withContext(Dispatchers.IO) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                val matches = Geocoder(context, Locale("es", "EC")).getFromLocationName(query, 1)
+                matches?.firstOrNull()?.let { LatLng(it.latitude, it.longitude) }
+            }.getOrNull()
         }
     }
 
@@ -1218,7 +1378,15 @@ private fun DriverLiveGoogleMap(
             compassEnabled = false,
             mapToolbarEnabled = false
         )
-    )
+    ) {
+        destinationLatLng?.let { target ->
+            Marker(
+                state = MarkerState(position = target),
+                title = destinationTitle ?: "Destino",
+                snippet = destinationAddress
+            )
+        }
+    }
 }
 
 @Composable
