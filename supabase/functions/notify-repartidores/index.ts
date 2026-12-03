@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
     const name = String(record.restaurant_name ?? 'un negocio').slice(0, 60)
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabase = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
@@ -48,12 +49,18 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ error: 'No se pudo leer repartidores' }, 500)
     if (!couriers?.length) return json({ sent: 0, reason: 'no_available_couriers' })
 
-    const secret = Deno.env.get('WEBHOOK_SECRET') ?? ''
+    const secret = Deno.env.get('WEBHOOK_SECRET') ?? req.headers.get('x-webhook-secret') ?? ''
+    const internalHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${serviceKey}`,
+    }
+    if (secret) internalHeaders['x-webhook-secret'] = secret
+
     const results = await Promise.allSettled(
       couriers.map((c: { id: string }) =>
         fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-webhook-secret': secret },
+          headers: internalHeaders,
           body: JSON.stringify({
             user_id: c.id,
             order_id: orderId,

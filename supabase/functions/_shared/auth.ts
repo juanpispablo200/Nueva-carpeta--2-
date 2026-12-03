@@ -6,6 +6,8 @@
  * También se acepta `Authorization: Bearer <service_role_key>` (otras funciones).
  */
 
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
 const enc = new TextEncoder()
 
 async function sha256(s: string): Promise<Uint8Array> {
@@ -28,6 +30,19 @@ export async function isInternalCaller(req: Request): Promise<boolean> {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (serviceKey && bearer && (await safeEqual(bearer, serviceKey))) return true
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
+  if (header && supabaseUrl && serviceKey) {
+    try {
+      const admin = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const { data, error } = await admin.rpc('verify_webhook_secret', { p_candidate: header })
+      if (!error && data === true) return true
+    } catch {
+      return false
+    }
+  }
 
   return false
 }
