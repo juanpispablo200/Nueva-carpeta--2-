@@ -73,7 +73,7 @@ export default function LoginPage() {
 
     const timer = window.setInterval(() => {
       setActiveOrderIdx(i => (i + 1) % LIVE_ORDERS.length)
-    }, 4000)
+    }, 5000)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -127,9 +127,56 @@ export default function LoginPage() {
   const currentLiveOrder = LIVE_ORDERS[activeOrderIdx]
 
   return (
-    <div className="min-h-screen flex items-stretch bg-[#F5F6F5] font-sans">
+    <div className="min-h-screen flex items-stretch bg-[#F3F6F4] font-sans relative overflow-hidden">
+      {/* Atmósfera relajada a pantalla completa (cubre ambas columnas suavemente) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-24 jagoo-breathe"
+        style={{
+          background:
+            'radial-gradient(circle at 78% 18%, rgba(255,214,10,0.14), transparent 44%), radial-gradient(circle at 64% 84%, rgba(11,66,34,0.10), transparent 48%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 right-[-80px] w-[420px] h-[420px] rounded-full bg-[#0B4222]/[0.05] blur-2xl jagoo-float-a"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 right-[12%] w-[380px] h-[380px] rounded-full bg-[#FFD60A]/[0.11] blur-3xl jagoo-float-c"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[42%] left-[44%] w-[260px] h-[260px] rounded-full bg-[#0B4222]/[0.04] blur-2xl jagoo-float-b"
+      />
+      {/* Líneas de mapa muy sutiles en toda la zona derecha */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 800 800"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-[56%] h-full opacity-60"
+      >
+        <g stroke="rgba(11,66,34,0.045)" strokeWidth="1" fill="none">
+          <line x1="0" y1="140" x2="800" y2="140" />
+          <line x1="0" y1="320" x2="800" y2="320" />
+          <line x1="0" y1="520" x2="800" y2="520" />
+          <line x1="0" y1="680" x2="800" y2="680" />
+          <line x1="160" y1="0" x2="160" y2="800" />
+          <line x1="400" y1="0" x2="400" y2="800" />
+          <line x1="640" y1="0" x2="640" y2="800" />
+        </g>
+        <path
+          d="M -20 620 C 160 560, 260 360, 460 380 C 620 396, 680 220, 820 180"
+          fill="none"
+          stroke="rgba(11,66,34,0.09)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          className="jagoo-route-draw"
+        />
+      </svg>
+
       {/* Columna izquierda – verde corporativo animado (solo desktop) */}
-      <div className="hidden lg:flex flex-col justify-between w-[46%] max-w-[600px] shrink-0 bg-[#0B4222] px-11 py-10 relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-[46%] max-w-[600px] shrink-0 bg-[#0B4222] px-11 py-10 relative overflow-hidden z-10">
         {/* Degradado que respira suavemente */}
         <div
           aria-hidden="true"
@@ -251,7 +298,7 @@ export default function LoginPage() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <animateMotion dur="7s" repeatCount="indefinite" rotate="auto">
+                <animateMotion dur="12s" repeatCount="indefinite" rotate="auto">
                   <mpath href="#jagoo-login-route" />
                 </animateMotion>
               </g>
@@ -328,8 +375,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Columna derecha – tarjeta blanca con entrada + stagger + shake en error */}
-      <div className="flex-1 flex flex-col items-center justify-center px-5 py-10">
+      {/* Columna derecha – tarjeta blanca traslúcida sobre atmósfera relajada */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-10">
         {/* Logo compacto solo en móvil */}
         <div className="lg:hidden flex items-center gap-3 mb-7 jagoo-stagger">
           <div className="w-10 h-10 rounded-xl bg-[#0B4222] flex items-center justify-center shadow-sm">
@@ -343,7 +390,7 @@ export default function LoginPage() {
 
         <div
           key={shakeKey > 0 ? `shake-${shakeKey}` : 'card-initial'}
-          className={`w-full max-w-[420px] bg-white rounded-2xl shadow-[0_14px_40px_rgba(11,66,34,0.09)] border border-black/[0.06] overflow-hidden ${
+          className={`w-full max-w-[420px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_18px_48px_rgba(11,66,34,0.11)] border border-white/80 overflow-hidden ${
             shakeKey > 0 ? 'jagoo-shake' : 'jagoo-card-enter'
           }`}
         >
