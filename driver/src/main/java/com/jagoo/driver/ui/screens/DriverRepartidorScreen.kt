@@ -280,13 +280,18 @@ private fun DriverBottomNavBar(
         color = Color.White,
         shadowElevation = 10.dp
     ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
             HorizontalDivider(color = Color(0xFFEAECEB))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(62.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(54.dp)
+                    .padding(top = 4.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
                 items.forEach { (idx, label, icon) ->
                     val selected = selectedTab == idx
@@ -295,32 +300,42 @@ private fun DriverBottomNavBar(
                             .weight(1f)
                             .fillMaxHeight()
                             .clickable { onSelectTab(idx) },
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.BottomCenter
                     ) {
                         if (selected) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
-                                    .fillMaxWidth()
+                                    .width(30.dp)
                                     .height(3.dp)
+                                    .clip(CircleShape)
                                     .background(JagooYellow)
                             )
                         }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580),
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.height(2.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) Color(0xFFEAF3ED) else Color.Transparent)
+                                    .padding(horizontal = 14.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580),
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(1.dp))
                             Text(
                                 text = label,
                                 fontFamily = PoppinsFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580)
                             )
@@ -366,8 +381,21 @@ private fun DriverMapHomeContent(
             )
         }
 
-        // Etiquetas flotantes sobre el mapa cuando hay entrega en curso u oferta
-        if (hasRouteTarget) {
+        // Gradiente sutil superior para legibilidad de hora/batería sobre el mapa
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent)
+                    )
+                )
+        )
+
+        // Etiquetas demostrativas solo si se muestra el mapa fallback (sin Google Maps real)
+        if (hasRouteTarget && BuildConfig.MAPS_API_KEY.isBlank()) {
             Surface(
                 shape = CircleShape,
                 color = Color.White,
@@ -438,7 +466,7 @@ private fun DriverMapHomeContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 8.dp)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -715,11 +743,18 @@ private fun DriverMapHomeContent(
                                     .weight(1f)
                                     .height(50.dp)
                             ) {
+                                Icon(
+                                    Icons.Rounded.Navigation,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0B4624),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "Abrir en Google Maps",
+                                    "Navegar",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     color = Color(0xFF0B4624),
                                     maxLines = 1
                                 )

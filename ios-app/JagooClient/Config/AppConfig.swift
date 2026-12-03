@@ -17,10 +17,10 @@ enum AppConfig {
 
     static let webBaseUrl = "https://jagoo-app.vercel.app"
     static let supportEmail = "jagoopedidos@gmail.com"
-    static let bankName = "Banco del Pichincha"
-    static let bankAccount = "Cuenta Ahorros: 220000000"
-    static let bankHolder = "Jagoo S.A."
-    static let bankRuc = "1790000000001"
+    static let bankName = "Deuna - Banco Pichincha"
+    static let bankAccount = "7700213091"
+    static let bankHolder = "Juan Pablo Granda Rojas"
+    static let bankRuc = "1150052023"
     static let bankEmail = "jagoopedidos@gmail.com"
 }
 
