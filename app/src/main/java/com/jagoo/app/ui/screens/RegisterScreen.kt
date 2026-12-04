@@ -226,22 +226,13 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // ── 2. Teléfono + Verificación OTP ────────────────────────────
+            // ── 2. Teléfono celular ───────────────────────────────────────
             OutlinedTextField(
                 value = phone,
                 onValueChange = { authViewModel.onPhoneChange(it.filter { ch -> ch.isDigit() || ch == '+' }.take(13)) },
                 label = { Text("Teléfono celular", fontFamily = PoppinsFontFamily) },
                 placeholder = { Text("Ej. 0991234567", fontFamily = PoppinsFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = JagooGreen) },
-                trailingIcon = if (phoneOtpVerified) {
-                    {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = "Teléfono verificado",
-                            tint = JagooGreen
-                        )
-                    }
-                } else null,
                 isError = phoneError != null,
                 supportingText = phoneError?.let { msg -> { FieldErrorText(msg) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -250,83 +241,7 @@ fun RegisterScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Bloque OTP compacto y accesible (botones >= 48 dp)
-            if (phoneValid && !phoneOtpVerified) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { authViewModel.sendPhoneOtp() },
-                        enabled = !otpLoading,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        if (otpLoading && !phoneOtpSent) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = JagooGreen)
-                        } else {
-                            Icon(Icons.Default.Sms, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = if (phoneOtpSent) "Reenviar OTP" else "Verificar teléfono (OTP)",
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = JagooGreen
-                            )
-                        }
-                    }
-                }
-
-                if (phoneOtpSent) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = otpCode,
-                            onValueChange = { otpCode = it.filter { ch -> ch.isDigit() }.take(6) },
-                            label = { Text("Código OTP (6 dígitos)", fontFamily = PoppinsFontFamily) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            colors = textFieldColorsRegister(),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = { authViewModel.verifyPhoneOtp(otpCode) },
-                            enabled = !otpLoading && otpCode.length == 6,
-                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text("Validar", fontFamily = PoppinsFontFamily, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-
-            if (!otpMessage.isNullOrBlank()) {
-                Surface(
-                    color = if (phoneOtpVerified) VerifiedGreenBg else WarningBg,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                ) {
-                    Text(
-                        text = otpMessage!!,
-                        fontFamily = PoppinsFontFamily,
-                        fontSize = 12.sp,
-                        color = if (phoneOtpVerified) JagooGreen else WarningText,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // ── 3. Número de cédula ecuatoriana (sin escaneo) ─────────────
             OutlinedTextField(
