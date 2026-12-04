@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,23 +14,35 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +67,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jagoo.app.data.EcuadorCedulaValidator
+import com.jagoo.app.ui.components.LegalLinks
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
@@ -63,26 +80,81 @@ import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
+private val ErrorRed = Color(0xFFB71C1C)
+private val WarningBg = Color(0xFFFFF8E1)
+private val WarningText = Color(0xFF795500)
+private val VerifiedGreenBg = Color(0xFFE8F5E9)
+
 @Composable
 fun RegisterScreen(
     authViewModel: AuthViewModel,
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
-    val state    by authViewModel.state.collectAsState()
-    val email    by authViewModel.email.collectAsState()
-    val password by authViewModel.password.collectAsState()
-    val fullName by authViewModel.fullName.collectAsState()
-    val phone    by authViewModel.phone.collectAsState()
+    val state            by authViewModel.state.collectAsState()
+    val email            by authViewModel.email.collectAsState()
+    val password         by authViewModel.password.collectAsState()
+    val fullName         by authViewModel.fullName.collectAsState()
+    val phone            by authViewModel.phone.collectAsState()
+    val cedula           by authViewModel.cedula.collectAsState()
+    val birthDate        by authViewModel.birthDate.collectAsState()
+    val termsAccepted    by authViewModel.termsAccepted.collectAsState()
+    val phoneOtpSent     by authViewModel.phoneOtpSent.collectAsState()
+    val phoneOtpVerified by authViewModel.phoneOtpVerified.collectAsState()
+    val otpLoading       by authViewModel.otpLoading.collectAsState()
+    val otpMessage       by authViewModel.otpMessage.collectAsState()
 
     var passwordVisible by remember { mutableStateOf(false) }
+    var otpCode         by remember { mutableStateOf("") }
+    var submitAttempted by remember { mutableStateOf(false) }
 
-    // Cuando el registro es exitoso, navegar a Home
+    // Validaciones en vivo por campo (mensajes claros debajo de cada campo)
+    val nameError = remember(fullName, submitAttempted) {
+        if (!submitAttempted && fullName.isEmpty()) null
+        else if (fullName.trim().length < 3 || !fullName.trim().contains(" "))
+            "Ingresa tus nombres y apellidos completos."
+        else null
+    }
+    val phoneDigits = phone.filter { it.isDigit() }
+    val phoneValid = (phoneDigits.length == 10 && phoneDigits.startsWith("09")) ||
+        (phoneDigits.length == 12 && phoneDigits.startsWith("5939"))
+    val phoneError = remember(phone, submitAttempted) {
+        if (!submitAttempted && phone.isEmpty()) null
+        else if (!phoneValid) "Ingresa un celular ecuatoriano válido (ej. 0991234567)."
+        else null
+    }
+    val cedulaError = remember(cedula, submitAttempted) {
+        if (!submitAttempted && cedula.isEmpty()) null
+        else if (cedula.length < 10) "La cédula debe tener 10 dígitos."
+        else if (!EcuadorCedulaValidator.isValidEcuadorCedula(cedula))
+            "Cédula ecuatoriana inválida. Verifica provincia y dígito verificador."
+        else null
+    }
+    val parsedBirth = remember(birthDate) { authViewModel.parseBirthDate(birthDate) }
+    val computedAge = remember(parsedBirth) { parsedBirth?.let { authViewModel.calculateAge(it) } }
+    val birthError = remember(birthDate, parsedBirth, submitAttempted) {
+        if (!submitAttempted && birthDate.isEmpty()) null
+        else if (parsedBirth == null) "Usa el formato DD/MM/AAAA (ej. 15/08/2000)."
+        else null
+    }
+    val emailError = remember(email, submitAttempted) {
+        val clean = email.trim()
+        if (!submitAttempted && clean.isEmpty()) null
+        else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(clean).matches())
+            "Ingresa un correo electrónico válido."
+        else null
+    }
+    val passwordError = remember(password, submitAttempted) {
+        if (!submitAttempted && password.isEmpty()) null
+        else if (password.length < 8 || !password.any { it.isLetter() } || !password.any { it.isDigit() })
+            "Mínimo 8 caracteres incluyendo letras y números."
+        else null
+    }
+
     LaunchedEffect(state) {
         if (state is AuthState.Customer) onRegisterSuccess()
     }
 
-    // Cuenta creada: hay que confirmar el correo antes de entrar
     if (state is AuthState.ConfirmEmail) {
         ConfirmEmailNotice(
             email = (state as AuthState.ConfirmEmail).email,
@@ -101,12 +173,11 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = JagooSpacing.xl, vertical = JagooSpacing.xxl),
+                .padding(horizontal = JagooSpacing.xl, vertical = JagooSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-
-            // ── Header con botón atrás ────────────────────────────────────
+            // ── Header con botón atrás (48 dp) ────────────────────────────
             Box(modifier = Modifier.fillMaxWidth()) {
                 IconButton(
                     onClick = { authViewModel.clearError(); onNavigateToLogin() },
@@ -114,168 +185,332 @@ fun RegisterScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = "Volver a iniciar sesión",
                         tint = JagooGreen
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(JagooSpacing.lg))
-
             Text(
-                text = "Crear cuenta",
+                text = "Crear cuenta en Jagoo",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
+                fontSize = 24.sp,
                 color = JagooTextPrimary,
                 modifier = Modifier.fillMaxWidth().semantics { heading() }
             )
 
             Text(
-                text = "Regístrate gratis y empieza a pedir",
+                text = "Rápido, seguro y sin escanear documentos",
                 fontFamily = PoppinsFontFamily,
-                fontSize = 14.sp,
+                fontSize = 13.5.sp,
                 color = JagooTextMuted,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(JagooSpacing.lg))
+            Spacer(modifier = Modifier.height(JagooSpacing.md))
 
-            // ── Nombre completo ───────────────────────────────────────────
+            // ── 1. Nombres y apellidos ────────────────────────────────────
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { authViewModel.onFullNameChange(it) },
-                label = { Text("Nombre completo", fontFamily = PoppinsFontFamily) },
-                leadingIcon = {
-                    Icon(Icons.Default.Person, contentDescription = null, tint = JagooGreen)
-                },
+                label = { Text("Nombres y apellidos", fontFamily = PoppinsFontFamily) },
+                placeholder = { Text("Ej. María Fernanda López", fontFamily = PoppinsFontFamily) },
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = JagooGreen) },
+                isError = nameError != null,
+                supportingText = nameError?.let { msg -> { FieldErrorText(msg) } },
                 singleLine = true,
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(JagooSpacing.sm))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            // ── Teléfono celular (obligatorio para llamadas/WhatsApp del repartidor) ──
+            // ── 2. Teléfono + Verificación OTP ────────────────────────────
             OutlinedTextField(
                 value = phone,
-                onValueChange = { authViewModel.onPhoneChange(it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' }.take(15)) },
-                label = { Text("Teléfono / WhatsApp (obligatorio)", fontFamily = PoppinsFontFamily) },
+                onValueChange = { authViewModel.onPhoneChange(it.filter { ch -> ch.isDigit() || ch == '+' }.take(13)) },
+                label = { Text("Teléfono celular", fontFamily = PoppinsFontFamily) },
                 placeholder = { Text("Ej. 0991234567", fontFamily = PoppinsFontFamily) },
-                leadingIcon = {
-                    Icon(Icons.Default.Phone, contentDescription = null, tint = JagooGreen)
-                },
+                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = JagooGreen) },
+                trailingIcon = if (phoneOtpVerified) {
+                    {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = "Teléfono verificado",
+                            tint = JagooGreen
+                        )
+                    }
+                } else null,
+                isError = phoneError != null,
+                supportingText = phoneError?.let { msg -> { FieldErrorText(msg) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(JagooSpacing.sm))
+            // Bloque OTP compacto y accesible (botones >= 48 dp)
+            if (phoneValid && !phoneOtpVerified) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { authViewModel.sendPhoneOtp() },
+                        enabled = !otpLoading,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        if (otpLoading && !phoneOtpSent) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = JagooGreen)
+                        } else {
+                            Icon(Icons.Default.Sms, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (phoneOtpSent) "Reenviar OTP" else "Verificar teléfono (OTP)",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = JagooGreen
+                            )
+                        }
+                    }
+                }
 
-            // ── Email ─────────────────────────────────────────────────────
+                if (phoneOtpSent) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = otpCode,
+                            onValueChange = { otpCode = it.filter { ch -> ch.isDigit() }.take(6) },
+                            label = { Text("Código OTP (6 dígitos)", fontFamily = PoppinsFontFamily) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            colors = textFieldColorsRegister(),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = { authViewModel.verifyPhoneOtp(otpCode) },
+                            enabled = !otpLoading && otpCode.length == 6,
+                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Validar", fontFamily = PoppinsFontFamily, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            if (!otpMessage.isNullOrBlank()) {
+                Surface(
+                    color = if (phoneOtpVerified) VerifiedGreenBg else WarningBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
+                    Text(
+                        text = otpMessage!!,
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 12.sp,
+                        color = if (phoneOtpVerified) JagooGreen else WarningText,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ── 3. Número de cédula ecuatoriana (sin escaneo) ─────────────
+            OutlinedTextField(
+                value = cedula,
+                onValueChange = { authViewModel.onCedulaChange(it) },
+                label = { Text("Número de cédula ecuatoriana", fontFamily = PoppinsFontFamily) },
+                placeholder = { Text("10 dígitos (ej. 1104567890)", fontFamily = PoppinsFontFamily) },
+                leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = JagooGreen) },
+                isError = cedulaError != null,
+                supportingText = cedulaError?.let { msg -> { FieldErrorText(msg) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = textFieldColorsRegister(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // ── 4. Fecha de nacimiento (DD/MM/AAAA) ───────────────────────
+            OutlinedTextField(
+                value = birthDate,
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(8)
+                    val formatted = buildString {
+                        digits.forEachIndexed { idx, c ->
+                            append(c)
+                            if ((idx == 1 || idx == 3) && idx != digits.lastIndex) append('/')
+                        }
+                    }
+                    authViewModel.onBirthDateChange(formatted)
+                },
+                label = { Text("Fecha de nacimiento (DD/MM/AAAA)", fontFamily = PoppinsFontFamily) },
+                placeholder = { Text("Ej. 15/08/2000", fontFamily = PoppinsFontFamily) },
+                leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = JagooGreen) },
+                isError = birthError != null,
+                supportingText = birthError?.let { msg -> { FieldErrorText(msg) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = textFieldColorsRegister(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Aviso informativo si es menor de 18 años (sí permite registrarse)
+            if (computedAge != null && computedAge < 18) {
+                Surface(
+                    color = WarningBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = null, tint = WarningText, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Tienes $computedAge años. Puedes registrarte normalmente, pero los pedidos en licorerías estarán bloqueados hasta cumplir 18 años.",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.sp,
+                            color = WarningText
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // ── 5. Correo electrónico ─────────────────────────────────────
             OutlinedTextField(
                 value = email,
                 onValueChange = { authViewModel.onEmailChange(it.trim()) },
-                label = { Text("Email", fontFamily = PoppinsFontFamily) },
-                leadingIcon = {
-                    Icon(Icons.Default.Email, contentDescription = null, tint = JagooGreen)
-                },
+                label = { Text("Correo electrónico", fontFamily = PoppinsFontFamily) },
+                placeholder = { Text("tu@correo.com", fontFamily = PoppinsFontFamily) },
+                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = JagooGreen) },
+                isError = emailError != null,
+                supportingText = emailError?.let { msg -> { FieldErrorText(msg) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(JagooSpacing.sm))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            // ── Contraseña ────────────────────────────────────────────────
+            // ── 6. Contraseña segura ──────────────────────────────────────
             OutlinedTextField(
                 value = password,
                 onValueChange = { authViewModel.onPasswordChange(it) },
-                label = { Text("Contraseña (mín. 6 caracteres)", fontFamily = PoppinsFontFamily) },
-                leadingIcon = {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = JagooGreen)
-                },
+                label = { Text("Contraseña (mín. 8 caracteres, letras y números)", fontFamily = PoppinsFontFamily) },
+                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = JagooGreen) },
                 trailingIcon = {
                     IconButton(
                         onClick = { passwordVisible = !passwordVisible },
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff
-                                          else Icons.Default.Visibility,
+                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
                             tint = JagooTextMuted
                         )
                     }
                 },
-                visualTransformation = if (passwordVisible) VisualTransformation.None
-                                       else PasswordVisualTransformation(),
+                isError = passwordError != null,
+                supportingText = passwordError?.let { msg -> { FieldErrorText(msg) } },
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(JagooSpacing.md))
+            Spacer(modifier = Modifier.height(JagooSpacing.sm))
 
-            // ── Error ─────────────────────────────────────────────────────
+            // ── Casilla obligatoria de Términos y Política de Privacidad ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = termsAccepted,
+                    onCheckedChange = { authViewModel.onTermsAcceptedChange(it) },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = JagooGreen,
+                        checkmarkColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = "Acepto los términos y la política de privacidad" }
+                )
+                Text(
+                    text = "Acepto los términos y la política de privacidad (v${AuthViewModel.POLICY_VERSION})",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 13.sp,
+                    color = JagooTextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            LegalLinks()
+
+            Spacer(modifier = Modifier.height(JagooSpacing.sm))
+
+            // ── Error general del servidor ────────────────────────────────
             if (state is AuthState.Error) {
                 Text(
                     text = (state as AuthState.Error).message,
                     fontFamily = PoppinsFontFamily,
                     fontSize = 13.sp,
-                    color = Color(0xFFD32F2F),
+                    fontWeight = FontWeight.Medium,
+                    color = ErrorRed,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Assertive }
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Assertive }
                 )
                 Spacer(modifier = Modifier.height(JagooSpacing.sm))
             }
 
-            // ── Nota: el rol siempre es customer ──────────────────────────
-            Text(
-                text = "Al registrarte, tu cuenta será de tipo Cliente.\nSi eres restaurante o administrador, accede desde la página web.",
-                fontFamily = PoppinsFontFamily,
-                fontSize = 11.sp,
-                color = JagooTextMuted,
-                textAlign = TextAlign.Center,
-                lineHeight = 16.sp,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = "Al crear tu cuenta aceptas los Términos y la Política de privacidad.",
-                fontFamily = PoppinsFontFamily,
-                fontSize = 11.sp,
-                color = JagooTextMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = JagooSpacing.sm)
-            )
-            com.jagoo.app.ui.components.LegalLinks()
-
-            Spacer(modifier = Modifier.height(JagooSpacing.sm))
-
-            // ── Botón Crear cuenta ────────────────────────────────────────
+            // ── Botón Registrarme (desactivado hasta aceptar términos) ────
             Button(
                 onClick = {
+                    submitAttempted = true
                     if (state is AuthState.Error) authViewModel.clearError()
-                    val cleanEmail = email.trim()
-                    if (cleanEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                        authViewModel.setValidationError("Ingresa un email válido")
+                    if (nameError != null || phoneError != null || cedulaError != null ||
+                        birthError != null || emailError != null || passwordError != null
+                    ) {
+                        authViewModel.setValidationError("Revisa los campos marcados en rojo antes de continuar.")
                         return@Button
                     }
                     authViewModel.register()
                 },
-                enabled = state !is AuthState.Loading,
+                enabled = termsAccepted && state !is AuthState.Loading,
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JagooYellow,
-                    disabledContainerColor = JagooYellow.copy(alpha = 0.5f)
+                    disabledContainerColor = JagooYellow.copy(alpha = 0.4f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
             ) {
                 if (state is AuthState.Loading) {
                     CircularProgressIndicator(
@@ -285,7 +520,7 @@ fun RegisterScreen(
                     )
                 } else {
                     Text(
-                        text = "Crear cuenta",
+                        text = "Registrarme",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
@@ -312,6 +547,17 @@ fun RegisterScreen(
 }
 
 @Composable
+private fun FieldErrorText(message: String) {
+    Text(
+        text = message,
+        fontFamily = PoppinsFontFamily,
+        fontSize = 12.sp,
+        color = ErrorRed,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+@Composable
 private fun ConfirmEmailNotice(email: String, onGoToLogin: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(JagooBackground).padding(JagooSpacing.xl),
@@ -324,35 +570,35 @@ private fun ConfirmEmailNotice(email: String, onGoToLogin: () -> Unit) {
                 tint = JagooGreen,
                 modifier = Modifier.size(56.dp)
             )
-            Spacer(modifier = Modifier.height(JagooSpacing.lg))
+            Spacer(modifier = Modifier.height(JagooSpacing.md))
             Text(
                 text = "Revisa tu correo",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = JagooTextPrimary
+                fontSize = 22.sp,
+                color = JagooTextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(JagooSpacing.sm))
             Text(
-                text = "Te enviamos un enlace de confirmación a $email. Ábrelo para activar tu cuenta y luego inicia sesión. Si no lo ves, revisa la carpeta de spam.",
+                text = "Enviamos un enlace de confirmación a $email.\nÁbrelo y luego vuelve aquí para iniciar sesión.",
                 fontFamily = PoppinsFontFamily,
                 fontSize = 14.sp,
                 color = JagooTextMuted,
-                textAlign = TextAlign.Center,
-                lineHeight = 20.sp
+                textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(JagooSpacing.xl))
+            Spacer(modifier = Modifier.height(JagooSpacing.lg))
             Button(
                 onClick = onGoToLogin,
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
                 Text(
                     text = "Ir a iniciar sesión",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
                     color = JagooGreen
                 )
             }
@@ -361,9 +607,11 @@ private fun ConfirmEmailNotice(email: String, onGoToLogin: () -> Unit) {
 }
 
 @Composable
-private fun textFieldColorsRegister() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-    focusedBorderColor   = JagooGreen,
-    unfocusedBorderColor = JagooGreen.copy(alpha = 0.4f),
-    focusedLabelColor    = JagooGreen,
-    cursorColor          = JagooGreen
+private fun textFieldColorsRegister() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = JagooGreen,
+    unfocusedBorderColor = Color(0xFFBDBDBD),
+    focusedLabelColor = JagooGreen,
+    cursorColor = JagooGreen,
+    errorBorderColor = ErrorRed,
+    errorLabelColor = ErrorRed
 )

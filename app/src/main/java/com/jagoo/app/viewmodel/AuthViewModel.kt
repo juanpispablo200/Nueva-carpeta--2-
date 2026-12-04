@@ -3,10 +3,17 @@ package com.jagoo.app.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.jagoo.app.data.EcuadorCedulaValidator
 import com.jagoo.app.data.UserRole
 import com.jagoo.app.data.remote.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.builtin.OTP
+import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
+import java.time.format.DateTimeFormatter
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.ktor.client.statement.bodyAsText
@@ -71,13 +78,132 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _fullName = MutableStateFlow("")
     val fullName: StateFlow<String> = _fullName.asStateFlow()
 
+    companion object {
+        const val POLICY_VERSION = "2026-12-v1"
+    }
+
     private val _phone = MutableStateFlow("")
     val phone: StateFlow<String> = _phone.asStateFlow()
 
-    fun onEmailChange(v: String)    { _email.value    = v }
-    fun onPasswordChange(v: String) { _password.value = v }
-    fun onFullNameChange(v: String) { _fullName.value = v }
-    fun onPhoneChange(v: String)    { _phone.value    = v }
+    private val _cedula = MutableStateFlow("")
+    val cedula: StateFlow<String> = _cedula.asStateFlow()
+
+    private val _birthDate = MutableStateFlow("")
+    val birthDate: StateFlow<String> = _birthDate.asStateFlow()
+
+    private val _termsAccepted = MutableStateFlow(false)
+    val termsAccepted: StateFlow<Boolean> = _termsAccepted.asStateFlow()
+
+    private val _phoneOtpSent = MutableStateFlow(false)
+    val phoneOtpSent: StateFlow<Boolean> = _phoneOtpSent.asStateFlow()
+
+    private val _phoneOtpVerified = MutableStateFlow(false)
+    val phoneOtpVerified: StateFlow<Boolean> = _phoneOtpVerified.asStateFlow()
+
+    private val _otpLoading = MutableStateFlow(false)
+    val otpLoading: StateFlow<Boolean> = _otpLoading.asStateFlow()
+
+    private val _otpMessage = MutableStateFlow<String?>(null)
+    val otpMessage: StateFlow<String?> = _otpMessage.asStateFlow()
+
+    fun onEmailChange(v: String)      { _email.value         = v }
+    fun onPasswordChange(v: String)   { _password.value      = v }
+    fun onFullNameChange(v: String)   { _fullName.value      = v }
+    fun onPhoneChange(v: String) {
+        if (v != _phone.value) {
+            _phoneOtpSent.value = false
+            _phoneOtpVerified.value = false
+            _otpMessage.value = null
+        }
+        _phone.value = v
+    }
+    fun onCedulaChange(v: String)     { _cedula.value        = v.filter { it.isDigit() }.take(10) }
+    fun onBirthDateChange(v: String)  { _birthDate.value     = v }
+    fun onTermsAcceptedChange(v: Boolean) { _termsAccepted.value = v }
+
+    private fun normalizeEcuadorPhoneE164(raw: String): String? {
+        val digits = raw.filter { it.isDigit() }
+        return when {
+            digits.length == 10 && digits.startsWith("09") -> "+593${digits.drop(1)}"
+            digits.length == 12 && digits.startsWith("5939") -> "+$digits"
+            else -> null
+        }
+    }
+
+    fun sendPhoneOtp() {
+        val e164 = normalizeEcuadorPhoneE164(_phone.value)
+        if (e164 == null) {
+            _otpMessage.value = "Ingresa un celular ecuatoriano válido (ej. 0991234567)."
+            return
+        }
+        viewModelScope.launch {
+            _otpLoading.value = true
+            _otpMessage.value = null
+            try {
+                withTimeout(15_000L) {
+                    auth.signInWith(OTP) {
+                        phone = e164
+                    }
+                }
+                _phoneOtpSent.value = true
+                _otpMessage.value = "Código enviado a $e164. Ingrésalo para verificar tu teléfono."
+            } catch (e: TimeoutCancellationException) {
+                _otpMessage.value = "Conexión lenta. Intenta reenviar el código nuevamente."
+            } catch (e: Exception) {
+                _otpMessage.value = "No se pudo enviar el SMS OTP (verifica proveedor SMS en Supabase): ${e.message?.take(80) ?: ""}"
+            } finally {
+                _otpLoading.value = false
+            }
+        }
+    }
+
+    fun verifyPhoneOtp(code: String) {
+        val e164 = normalizeEcuadorPhoneE164(_phone.value)
+        val cleanCode = code.filter { it.isDigit() }
+        if (e164 == null || cleanCode.length < 6) {
+            _otpMessage.value = "Ingresa el código de 6 dígitos que recibiste."
+            return
+        }
+        viewModelScope.launch {
+            _otpLoading.value = true
+            _otpMessage.value = null
+            try {
+                withTimeout(15_000L) {
+                    auth.verifyPhoneOtp(
+                        type = OtpType.Phone.SMS,
+                        phone = e164,
+                        token = cleanCode
+                    )
+                }
+                // Cerrar sesión temporal OTP para continuar con el registro por correo+contraseña
+                try { auth.signOut() } catch (_: Exception) {}
+                _phoneOtpVerified.value = true
+                _otpMessage.value = "Teléfono verificado correctamente."
+            } catch (e: TimeoutCancellationException) {
+                _otpMessage.value = "Tiempo agotado por internet lento. Intenta de nuevo."
+            } catch (_: Exception) {
+                _otpMessage.value = "Código incorrecto o expirado. Solicita uno nuevo."
+            } finally {
+                _otpLoading.value = false
+            }
+        }
+    }
+
+    fun parseBirthDate(raw: String): LocalDate? {
+        val clean = raw.trim()
+        val formats = listOf("dd/MM/yyyy", "yyyy-MM-dd")
+        for (pattern in formats) {
+            try {
+                val parsed = LocalDate.parse(clean, DateTimeFormatter.ofPattern(pattern))
+                val today = LocalDate.now()
+                if (!parsed.isAfter(today) && parsed.year >= 1910) return parsed
+            } catch (_: Exception) {}
+        }
+        return null
+    }
+
+    fun calculateAge(birthDate: LocalDate): Int =
+        Period.between(birthDate, LocalDate.now()).years
 
     init { checkExistingSession() }
 
@@ -151,61 +277,91 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun register() {
         val cleanPhone = _phone.value.trim()
-        val phoneDigits = cleanPhone.filter { it.isDigit() }
-        if (_fullName.value.isBlank()) {
-            _state.value = AuthState.Error("Ingresa tu nombre completo")
+        if (_fullName.value.trim().length < 3 || !_fullName.value.trim().contains(" ")) {
+            _state.value = AuthState.Error("Ingresa tus nombres y apellidos completos")
             return
         }
-        if (phoneDigits.length < 9) {
-            _state.value = AuthState.Error("Ingresa tu número de celular (obligatorio para que el repartidor te contacte)")
+        if (normalizeEcuadorPhoneE164(cleanPhone) == null) {
+            _state.value = AuthState.Error("Ingresa un celular ecuatoriano válido (ej. 0991234567)")
+            return
+        }
+        val cleanCedula = _cedula.value.filter { it.isDigit() }
+        if (!EcuadorCedulaValidator.isValidEcuadorCedula(cleanCedula)) {
+            _state.value = AuthState.Error("Número de cédula ecuatoriana inválido (verifica los 10 dígitos)")
+            return
+        }
+        val parsedBirth = parseBirthDate(_birthDate.value)
+        if (parsedBirth == null) {
+            _state.value = AuthState.Error("Ingresa una fecha de nacimiento válida (DD/MM/AAAA)")
             return
         }
         if (_email.value.isBlank() || _password.value.isBlank()) {
-            _state.value = AuthState.Error("Completa email y contraseña")
+            _state.value = AuthState.Error("Completa correo y contraseña")
             return
         }
-        if (_password.value.length < 6) {
-            _state.value = AuthState.Error("La contraseña debe tener al menos 6 caracteres")
+        val pwd = _password.value
+        if (pwd.length < 8 || !pwd.any { it.isLetter() } || !pwd.any { it.isDigit() }) {
+            _state.value = AuthState.Error("La contraseña debe tener al menos 8 caracteres, letras y números")
             return
         }
+        if (!_termsAccepted.value) {
+            _state.value = AuthState.Error("Debes aceptar los términos y la política de privacidad")
+            return
+        }
+        val isAdult = calculateAge(parsedBirth) >= 18
+        val birthIso = parsedBirth.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        val acceptedAtIso = Instant.now().toString()
+
         viewModelScope.launch {
             _state.value = AuthState.Loading
             try {
-                // El enlace del correo lleva a la página pública de confirmación (si hay web.base.url)
                 val redirect = com.jagoo.app.BuildConfig.WEB_BASE_URL
                     .takeIf { it.isNotBlank() }?.let { "$it/email-confirmado" }
-                withTimeout(10_000L) {
+                withTimeout(15_000L) {
                     auth.signUpWith(Email, redirectUrl = redirect) {
                         email    = _email.value.trim()
                         password = _password.value
                         data     = kotlinx.serialization.json.buildJsonObject {
-                            put("full_name", kotlinx.serialization.json.JsonPrimitive(_fullName.value.trim()))
-                            put("phone",     kotlinx.serialization.json.JsonPrimitive(cleanPhone))
+                            put("full_name",         kotlinx.serialization.json.JsonPrimitive(_fullName.value.trim()))
+                            put("phone",             kotlinx.serialization.json.JsonPrimitive(cleanPhone))
+                            put("cedula",            kotlinx.serialization.json.JsonPrimitive(cleanCedula))
+                            put("birth_date",        kotlinx.serialization.json.JsonPrimitive(birthIso))
+                            put("es_mayor_de_edad",  kotlinx.serialization.json.JsonPrimitive(isAdult))
+                            put("terms_accepted_at", kotlinx.serialization.json.JsonPrimitive(acceptedAtIso))
+                            put("policy_version",    kotlinx.serialization.json.JsonPrimitive(POLICY_VERSION))
+                            put("phone_verified",    kotlinx.serialization.json.JsonPrimitive(_phoneOtpVerified.value))
                         }
                     }
                 }
-                // Con "Confirm email" activado en Supabase no hay sesión hasta que el
-                // usuario abre el enlace del correo: se le avisa en vez de entrar.
                 if (auth.currentSessionOrNull() == null) {
                     _state.value = AuthState.ConfirmEmail(_email.value.trim())
                     return@launch
                 }
 
-                // Asegurar que profiles.phone quede guardado para que el repartidor pueda llamar o escribir por WhatsApp
                 auth.currentUserOrNull()?.id?.let { uid ->
                     try {
                         supabase.from("profiles").update({
                             set("full_name", _fullName.value.trim())
                             set("phone", cleanPhone)
+                            set("cedula", cleanCedula)
+                            set("birth_date", birthIso)
+                            set("terms_accepted_at", acceptedAtIso)
+                            set("policy_version", POLICY_VERSION)
+                            set("phone_verified", _phoneOtpVerified.value)
                         }) { filter { eq("id", uid) } }
                     } catch (_: Exception) {}
                 }
 
                 resolveRole()
             } catch (e: TimeoutCancellationException) {
-                _state.value = AuthState.Error("Sin conexión. Verifica tu internet")
+                _state.value = AuthState.Error("Conexión lenta o sin internet. Intenta nuevamente.")
             } catch (e: Exception) {
-                _state.value = AuthState.Error(friendlyError(e))
+                val raw = e.message.orEmpty().lowercase()
+                if (raw.contains("idx_profiles_cedula_unique") || raw.contains("cedula")) {
+                    _state.value = AuthState.Error("Esa cédula ya está registrada en otra cuenta.")
+                } else {
+                    _state.value = AuthState.Error(friendlyError(e))
+                }
             }
         }
     }

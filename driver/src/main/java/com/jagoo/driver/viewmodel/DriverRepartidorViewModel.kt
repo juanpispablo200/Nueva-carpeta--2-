@@ -101,8 +101,8 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     private fun refrescoPeriodico() {
         viewModelScope.launch {
             while (true) {
-                kotlinx.coroutines.delay(30_000L)
-                if (_isAvailable.value) cargarPedidos()
+                kotlinx.coroutines.delay(8_000L)
+                if (_isAvailable.value || _misPedidos.value.isNotEmpty()) cargarPedidos()
             }
         }
     }
@@ -207,6 +207,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
             // 2. Mis pedidos en curso (con contacto real e ítems)
             if (userId != null) {
+                val miosAnteriores = _misPedidos.value.map { it.id }.toSet()
                 val mios = supabase.from("orders")
                     .select { filter {
                         eq("courier_id", userId)
@@ -215,6 +216,15 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                     }}
                     .decodeList<DriverOrderDto>()
                     .map { enriquecer(it) }
+                val recienAsignado = mios.firstOrNull { it.id !in miosAnteriores }
+                if (recienAsignado != null && !primeraCarga) {
+                    DriverNotificationManager.showNewOrderNotification(
+                        getApplication(),
+                        "Pedido Asignado",
+                        "Te asignaron una entrega en ${recienAsignado.restaurantName}",
+                        recienAsignado.id
+                    )
+                }
                 _misPedidos.value = mios
 
                 // 3. Historial de entregas completadas
