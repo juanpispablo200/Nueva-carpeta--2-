@@ -619,7 +619,12 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
      * Crea el pedido en el servidor y usa el uuid REAL que devuelve en toda la app.
      * paymentMethod: "cash" o "transfer". cashTendered: con cuánto paga (solo efectivo).
      */
-    fun placeOrder(paymentMethod: String, cashTendered: Double?, ageConfirmed: Boolean = false) {
+    fun placeOrder(
+        paymentMethod: String,
+        cashTendered: Double?,
+        ageConfirmed: Boolean = false,
+        transferProofUri: Uri? = null
+    ) {
         if (_orderState.value is OrderPlacement.Loading) return
         val items = _cartItems.value
         val restId = currentRestaurantId
@@ -636,8 +641,26 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _orderState.value = OrderPlacement.Loading
             var uploadedRxPath: String? = null
+            var uploadedProofPath: String? = null
             val supabase = SupabaseClient.client
             try {
+                // 0. Comprobante de transferencia: se sube ANTES de crear el pedido para no vaciar el carrito si falla
+                if (paymentMethod == "transfer" && transferProofUri != null) {
+                    val uid = supabase.auth.currentUserOrNull()?.id
+                        ?: throw IllegalStateException("NO_AUTENTICADO")
+                    val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        ImageCompressor.compressToJpeg(getApplication(), transferProofUri)
+                    }
+                    val path = "$uid/proof_${UUID.randomUUID()}.jpg"
+                    withTimeout(60_000L) {
+                        supabase.storage["payment-proofs"].upload(path, bytes) {
+                            contentType = io.ktor.http.ContentType.Image.JPEG
+                            upsert = false
+                        }
+                    }
+                    uploadedProofPath = path
+                }
+
                 // 1. Receta: se sube antes (la ruta debe empezar con <uid>/)
                 if (items.any { it.dish.requiresPrescription }) {
                     val uri = _prescriptionUri.value
@@ -684,6 +707,18 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
 
+                    // Vincular comprobante de transferencia ya subido al pedido recién creado
+                    if (paymentMethod == "transfer" && uploadedProofPath != null) {
+                        withTimeout(30_000L) {
+                            supabase.postgrest.rpc("upload_payment_proof", buildJsonObject {
+                                put("p_order_id", res.orderId)
+                                put("p_image_url", uploadedProofPath)
+                                put("p_reference_number", null as String?)
+                                put("p_amount", res.total)
+                            })
+                        }
+                    }
+
                     val created = ActiveOrder(
                         id                = res.orderId,
                         restaurantId      = storeId,
@@ -699,6 +734,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                         courier           = null,
                         rawStatus         = "pending",
                         paymentMethod     = paymentMethod,
+                        paymentStatus     = if (paymentMethod == "transfer" && uploadedProofPath != null) "verifying" else "pending",
                         changeDue         = res.changeDue,
                         transferDeadlineMillis = parseIsoMillis(res.transferDeadline),
                         ageCheckRequired  = res.ageCheckRequired,

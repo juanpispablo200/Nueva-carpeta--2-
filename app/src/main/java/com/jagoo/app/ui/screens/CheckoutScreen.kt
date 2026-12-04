@@ -266,35 +266,18 @@ fun CheckoutScreen(
         cartViewModel.loadCheckoutConfig()
     }
 
-    // Pedido creado: flujo de transferencia en UNA sola pantalla (sube comprobante y va directo a seguimiento)
+    LaunchedEffect(zones, selectedZone) {
+        if (selectedZone == null && zones.isNotEmpty()) {
+            cartViewModel.selectZone(zones.first())
+        }
+    }
+
+    // Pedido creado (con comprobante ya subido y vinculado atómicamente en placeOrder): ir directo a seguimiento
     LaunchedEffect(orderState) {
         val state = orderState
         if (state is OrderPlacement.Placed) {
-            val proofUri = transferProofUri
-            if (state.order.paymentMethod == "transfer" && proofUri != null) {
-                uploadingTransferProof = true
-                transferUploadError = null
-                cartViewModel.uploadPaymentProof(
-                    orderId = state.order.id,
-                    imageUri = proofUri,
-                    referenceNumber = transferRefNumber.trim().takeIf { it.isNotBlank() },
-                    amount = state.order.total,
-                    context = checkoutContext,
-                    onSuccess = {
-                        uploadingTransferProof = false
-                        onOrderPlaced(state.order.id, state.order.total, false)
-                        cartViewModel.resetOrderState()
-                    },
-                    onError = { errMsg ->
-                        uploadingTransferProof = false
-                        transferUploadError = errMsg
-                        cartViewModel.resetOrderState()
-                    }
-                )
-            } else {
-                onOrderPlaced(state.order.id, state.order.total, false)
-                cartViewModel.resetOrderState()
-            }
+            onOrderPlaced(state.order.id, state.order.total, false)
+            cartViewModel.resetOrderState()
         }
     }
 
@@ -749,16 +732,7 @@ fun CheckoutScreen(
                                 )
                             }
 
-                            OutlinedTextField(
-                                value = transferRefNumber,
-                                onValueChange = { transferRefNumber = it.take(30) },
-                                label = { Text("Número de referencia (opcional)", fontSize = 12.sp) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Surface(
                                 shape = PillShape,
@@ -812,64 +786,6 @@ fun CheckoutScreen(
                                 )
                             }
                         }
-                    }
-
-                    if (paymentMethod == "cash") {
-                        val haptic = LocalHapticFeedback.current
-                        val exactStr = String.format(Locale.US, "%.2f", total)
-                        val quickOptions = buildList {
-                            add(exactStr to "Exacto ($${exactStr})")
-                            listOf(5, 10, 20, 50).forEach { bill ->
-                                if (bill.toDouble() >= total) add(bill.toString() to "$$bill")
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            quickOptions.forEach { (amount, label) ->
-                                val selectedChip = cashText == amount
-                                Box(
-                                    modifier = Modifier
-                                        .clip(PillShape)
-                                        .background(if (selectedChip) JagooGreen else JagooYellow.copy(alpha = 0.25f))
-                                        .clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            cashText = amount
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = if (selectedChip) Color.White else JagooGreen
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = cashText,
-                            onValueChange = { cashText = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(8) },
-                            label = { Text("¿Con cuánto pagas?") },
-                            placeholder = { Text("Ej: 20.00") },
-                            prefix = { Text("$") },
-                            isError = cashError,
-                            supportingText = {
-                                when {
-                                    cashError -> Text("Debe ser al menos $${String.format(Locale.US, "%.2f", total)} (el total del pedido).")
-                                    change != null -> Text("Tu cambio será $${String.format(Locale.US, "%.2f", change)}.")
-                                    else -> Text("Escribe el billete con el que vas a pagar para que llevemos cambio.")
-                                }
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
                 }
             }
@@ -1395,7 +1311,12 @@ fun CheckoutScreen(
                     val fullWithRef = if (cleanRef.isNotBlank()) "$baseAddr · Ref: $cleanRef" else baseAddr
                     cartViewModel.setDeliveryAddress(fullWithRef)
                     confirmHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    cartViewModel.placeOrder(paymentMethod, effectiveCashTendered, ageConfirmed)
+                    cartViewModel.placeOrder(
+                        paymentMethod = paymentMethod,
+                        cashTendered = effectiveCashTendered,
+                        ageConfirmed = ageConfirmed,
+                        transferProofUri = if (paymentMethod == "transfer") transferProofUri else null
+                    )
                 },
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(
@@ -1422,6 +1343,10 @@ fun CheckoutScreen(
                         text = when {
                             primaryAddress == null -> "Configura una dirección primero"
                             referenceMissing -> "Agrega una referencia de tu ubicación"
+                            zoneMissing -> "Elige tu zona de entrega"
+                            belowMinimum -> "Pedido mínimo $${String.format(Locale.US, "%.2f", minOrder)}"
+                            hasAgeRestricted && !ageConfirmed -> "Valida tu cédula (+18) para continuar"
+                            needsPrescription && prescriptionUri == null -> "Adjunta la receta médica"
                             transferProofMissing -> "Adjunta el comprobante para confirmar"
                             else -> "Confirmar pedido · $${String.format(Locale.US, "%.2f", total)}"
                         },
