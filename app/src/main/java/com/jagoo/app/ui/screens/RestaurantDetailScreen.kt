@@ -97,6 +97,9 @@ fun RestaurantDetailScreen(
     }
 
     LaunchedEffect(restaurantId) {
+        if (restaurant == null) {
+            productViewModel.retryLoad()
+        }
         productViewModel.loadDishesForRestaurant(restaurantId)
     }
 
@@ -114,11 +117,67 @@ fun RestaurantDetailScreen(
     var dishQuery by remember { mutableStateOf("") }
 
     if (restaurant == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize()
+        val isLoading by productViewModel.isLoading.collectAsState()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(JagooBackground)
+                .padding(JagooSpacing.xl)
         ) {
-            Text("Negocio no encontrado")
+            if (isLoading) {
+                androidx.compose.material3.CircularProgressIndicator(color = JagooGreen)
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Cargando negocio…",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 14.sp,
+                    color = JagooTextMuted
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Store,
+                    contentDescription = null,
+                    tint = JagooGreen,
+                    modifier = Modifier.size(48.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "No se pudo cargar este negocio",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = JagooTextPrimary
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Verifica tu conexión a internet e intenta de nuevo.",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 13.sp,
+                    color = JagooTextMuted
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = onBackClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                        shape = PillShape
+                    ) {
+                        Text("Volver", color = JagooGreen, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            productViewModel.retryLoad()
+                            productViewModel.loadDishesForRestaurant(restaurantId)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                        shape = PillShape
+                    ) {
+                        Text("Reintentar", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
         return
     }
