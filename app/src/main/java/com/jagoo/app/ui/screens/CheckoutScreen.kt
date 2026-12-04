@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.jagoo.app.ui.theme.HeaderBottomShape
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,10 +26,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Payment
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CameraAlt
@@ -121,11 +130,21 @@ fun CheckoutScreen(
 ) {
     val bankInfoState = settingsViewModel?.bankInfo?.collectAsState()
     val bankInfo = bankInfoState?.value ?: com.jagoo.app.viewmodel.BankInfo()
+    val clipboardManager = LocalClipboardManager.current
     var transferProofUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var transferRefNumber by rememberSaveable { mutableStateOf("") }
     var uploadingTransferProof by remember { mutableStateOf(false) }
+    var transferUploadError by remember { mutableStateOf<String?>(null) }
+    var copiedNotice by remember { mutableStateOf<String?>(null) }
+    var couponExpanded by rememberSaveable { mutableStateOf(false) }
     val transferProofPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
-    ) { uri -> if (uri != null) transferProofUri = uri }
+    ) { uri ->
+        if (uri != null) {
+            transferProofUri = uri
+            transferUploadError = null
+        }
+    }
     val cartItems by cartViewModel.cartItems.collectAsState()
     val subtotal  = cartViewModel.getSubtotal()
     val fee       = cartViewModel.deliveryFee
@@ -247,17 +266,18 @@ fun CheckoutScreen(
         cartViewModel.loadCheckoutConfig()
     }
 
-    // Pedido creado: si ya adjuntó comprobante de transferencia, se sube directo y va a Pedidos
+    // Pedido creado: flujo de transferencia en UNA sola pantalla (sube comprobante y va directo a seguimiento)
     LaunchedEffect(orderState) {
         val state = orderState
         if (state is OrderPlacement.Placed) {
             val proofUri = transferProofUri
             if (state.order.paymentMethod == "transfer" && proofUri != null) {
                 uploadingTransferProof = true
+                transferUploadError = null
                 cartViewModel.uploadPaymentProof(
                     orderId = state.order.id,
                     imageUri = proofUri,
-                    referenceNumber = null,
+                    referenceNumber = transferRefNumber.trim().takeIf { it.isNotBlank() },
                     amount = state.order.total,
                     context = checkoutContext,
                     onSuccess = {
@@ -265,14 +285,14 @@ fun CheckoutScreen(
                         onOrderPlaced(state.order.id, state.order.total, false)
                         cartViewModel.resetOrderState()
                     },
-                    onError = {
+                    onError = { errMsg ->
                         uploadingTransferProof = false
-                        onOrderPlaced(state.order.id, state.order.total, true)
+                        transferUploadError = errMsg
                         cartViewModel.resetOrderState()
                     }
                 )
             } else {
-                onOrderPlaced(state.order.id, state.order.total, state.order.paymentMethod == "transfer")
+                onOrderPlaced(state.order.id, state.order.total, false)
                 cartViewModel.resetOrderState()
             }
         }
@@ -280,23 +300,27 @@ fun CheckoutScreen(
 
     // Si el usuario paga en efectivo y deja el campo vacío, se asume pago exacto para no bloquear el botón
     val effectiveCashTendered = if (paymentMethod == "cash") (tendered ?: total) else null
+    val transferProofMissing = paymentMethod == "transfer" && transferProofUri == null
     val canConfirm = primaryAddress != null && !referenceMissing && cartItems.isNotEmpty() && !loading && !uploadingTransferProof &&
         !belowMinimum && !zoneMissing &&
         (!hasAgeRestricted || ageConfirmed) &&
+        !transferProofMissing &&
         (paymentMethod == "transfer" || !cashError) &&
         (!needsPrescription || prescriptionUri != null)
+
+    val itemCount = cartItems.sumOf { it.quantity }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(JagooBackground)
+            .background(Color(0xFFF3F6F3))
     ) {
         // ── Header limpio estilo mockup ──────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(JagooBackground)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -309,27 +333,18 @@ fun CheckoutScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Volver",
-                    tint = JagooTextPrimary,
+                    tint = JagooGreen,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Icon(
-                imageVector = Icons.Default.Receipt,
-                contentDescription = null,
-                tint = JagooGreen,
-                modifier = Modifier.size(22.dp)
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
             Text(
-                text = "Confirmar Pedido",
+                text = "Confirmar pedido",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 19.sp,
+                fontSize = 20.sp,
                 color = JagooGreen,
                 modifier = Modifier.semantics { heading() }
             )
@@ -339,134 +354,186 @@ fun CheckoutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // ── Dirección de entrega ──────────────────────────────────────────
+            // ── Banner superior verde con total en píldora amarilla ──────────
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = JagooGreen,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "$itemCount ${if (itemCount == 1) "producto" else "productos"} · envío $${String.format(Locale.US, "%.2f", fee)}",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.5.sp,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Total a pagar",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                    Surface(
+                        shape = PillShape,
+                        color = JagooYellow
+                    ) {
+                        Text(
+                            text = "$${String.format(Locale.US, "%.2f", total)}",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp,
+                            color = JagooGreen,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            // ── Dirección de entrega (con chips rápidos de referencia) ───────
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = null,
-                            tint = JagooGreen,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Dirección de entrega",
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = JagooTextPrimary,
-                            modifier = Modifier.semantics { heading() }
-                        )
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = JagooGreen,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Dirección de entrega",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = JagooTextPrimary,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        }
+                        if (primaryAddress != null) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFFF4B8))
+                                    .clickable { editingReference = true }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Editar referencia",
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
                     if (primaryAddress != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                        Text(
+                            text = primaryAddress.label,
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = JagooTextPrimary
+                        )
+                        Text(
+                            text = primaryAddress.fullAddress,
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.5.sp,
+                            color = JagooTextMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "Referencia (obligatoria)",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = JagooTextPrimary
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val quickRefs = listOf("Casa azul", "Junto a la tienda", "Portón negro")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = primaryAddress.label,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = JagooTextPrimary
-                                )
-                                Text(
-                                    text = primaryAddress.fullAddress,
-                                    fontFamily = PoppinsFontFamily,
-                                    fontSize = 12.sp,
-                                    color = JagooTextMuted
-                                )
+                            quickRefs.forEach { chipText ->
+                                val isChosen = referenceInput.trim().equals(chipText, ignoreCase = true)
+                                Surface(
+                                    shape = PillShape,
+                                    color = if (isChosen) JagooGreen else Color(0xFFFFF4B8),
+                                    modifier = Modifier.clickable {
+                                        referenceInput = chipText
+                                        editingReference = true
+                                    }
+                                ) {
+                                    Text(
+                                        text = chipText,
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = if (isChosen) Color.White else JagooGreen,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null,
-                                tint = JagooGreen,
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        if (savedReference.isNotBlank() && !editingReference) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFEBF5EE),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "Ref: $savedReference",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = JagooGreen,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(
-                                        onClick = { editingReference = true },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                    ) {
-                                        Text(
-                                            "Cambiar",
-                                            fontFamily = PoppinsFontFamily,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = JagooGreen
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            OutlinedTextField(
-                                value = referenceInput,
-                                onValueChange = { referenceInput = it },
-                                label = {
-                                    Text(
-                                        "Referencia de tu ubicación (obligatoria)",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontSize = 12.sp
-                                    )
-                                },
-                                placeholder = {
-                                    Text(
-                                        "Ej. Casa verde 2 pisos, portón negro, frente a la farmacia",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontSize = 12.sp
-                                    )
-                                },
-                                singleLine = false,
-                                maxLines = 2,
-                                isError = referenceMissing,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Se guarda automáticamente para esta dirección; solo vuelve a pedirse si pides desde otro lugar.",
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 11.sp,
-                                color = if (referenceMissing) JagooRed else JagooTextMuted
-                            )
-                        }
+                        OutlinedTextField(
+                            value = referenceInput,
+                            onValueChange = { referenceInput = it },
+                            placeholder = {
+                                Text(
+                                    "O escribe: frente al parque",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 13.sp,
+                                    color = JagooTextMuted
+                                )
+                            },
+                            singleLine = true,
+                            isError = referenceMissing,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (referenceMissing) "Escribe una referencia corta (mín. 4 caracteres)." else "Se guarda para esta dirección.",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 11.sp,
+                            color = if (referenceMissing) JagooRed else JagooTextMuted
+                        )
                     } else {
                         Text(
                             text = "No tienes una dirección configurada. Ve a Perfil → Mis Direcciones.",
@@ -513,20 +580,20 @@ fun CheckoutScreen(
                 }
             }
 
-            // ── Método de pago ────────────────────────────────────────────────
+            // ── Método de pago (2 tarjetas lado a lado + transferencia en una sola pantalla) ──
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp).selectableGroup()) {
+                Column(modifier = Modifier.padding(16.dp).selectableGroup()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Payment,
                             contentDescription = null,
                             tint = JagooGreen,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -539,52 +606,172 @@ fun CheckoutScreen(
                         )
                     }
 
-                    ChoiceRow(
-                        title = "Efectivo al recibir",
-                        subtitle = "Pagas al repartidor cuando llega tu pedido",
-                        selected = paymentMethod == "cash",
-                        onSelect = { paymentMethod = "cash" }
-                    )
-                    ChoiceRow(
-                        title = "Transferencia bancaria",
-                        subtitle = "Subes el comprobante y lo verificamos.",
-                        selected = paymentMethod == "transfer",
-                        onSelect = { paymentMethod = "transfer"; cashText = "" }
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val cashSelected = paymentMethod == "cash"
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (cashSelected) Color(0xFFFFF4B8) else Color.White,
+                            border = BorderStroke(
+                                width = if (cashSelected) 1.5.dp else 1.dp,
+                                color = if (cashSelected) JagooGreen else Color(0xFFDDE2DF)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 84.dp)
+                                .selectable(selected = cashSelected, role = Role.RadioButton) {
+                                    paymentMethod = "cash"
+                                    transferUploadError = null
+                                }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Icon(
+                                    imageVector = Icons.Default.Payments,
+                                    contentDescription = null,
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Efectivo",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = JagooGreen
+                                )
+                                Text(
+                                    text = "Pagas al repartidor",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = JagooTextMuted
+                                )
+                            }
+                        }
+
+                        val transferSelected = paymentMethod == "transfer"
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (transferSelected) Color(0xFFFFF4B8) else Color.White,
+                            border = BorderStroke(
+                                width = if (transferSelected) 1.5.dp else 1.dp,
+                                color = if (transferSelected) JagooGreen else Color(0xFFDDE2DF)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 84.dp)
+                                .selectable(selected = transferSelected, role = Role.RadioButton) {
+                                    paymentMethod = "transfer"
+                                    cashText = ""
+                                }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Icon(
+                                    imageVector = Icons.Default.AccountBalance,
+                                    contentDescription = null,
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Transferencia",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = JagooGreen
+                                )
+                                Text(
+                                    text = "Subes el comprobante",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = JagooTextMuted
+                                )
+                            }
+                        }
+                    }
 
                     if (paymentMethod == "transfer") {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color(0xFFEEF7E8))
                                 .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Monto a depositar: $${String.format(Locale.US, "%.2f", total).replace('.', ',')}",
+                                text = "Deposita $${String.format(Locale.US, "%.2f", total)} y sube tu comprobante aquí",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 13.5.sp,
                                 color = JagooGreen
                             )
+
+                            @Composable
+                            fun CopyBankLine(label: String, value: String) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(label, fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextMuted)
+                                        Text(value, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooTextPrimary)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            clipboardManager.setText(AnnotatedString(value))
+                                            copiedNotice = "$label copiado"
+                                        },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copiar $label", tint = JagooGreen, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+
+                            CopyBankLine("Banco", bankInfo.bankName)
+                            CopyBankLine("Cuenta ${bankInfo.accountType}", bankInfo.accountNumber)
+                            CopyBankLine("Titular", bankInfo.holder)
+                            CopyBankLine("CI / RUC", bankInfo.ruc)
+
+                            if (copiedNotice != null) {
+                                Text(
+                                    text = "✓ $copiedNotice",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = JagooGreen
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = transferRefNumber,
+                                onValueChange = { transferRefNumber = it.take(30) },
+                                label = { Text("Número de referencia (opcional)", fontSize = 12.sp) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text("Banco: ${bankInfo.bankName}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
-                            Text("Cuenta ${bankInfo.accountType}: ${bankInfo.accountNumber}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
-                            Text("A nombre de: ${bankInfo.holder}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
-                            Text("CI/RUC: ${bankInfo.ruc}", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            androidx.compose.material3.Surface(
+
+                            Surface(
                                 shape = PillShape,
                                 color = if (transferProofUri != null) JagooGreen else Color.White,
-                                shadowElevation = 2.dp,
+                                border = if (transferProofUri != null) null else BorderStroke(1.2.dp, JagooGreen),
+                                shadowElevation = 1.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable { transferProofPicker.launch("image/*") }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -596,13 +783,33 @@ fun CheckoutScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (transferProofUri != null) "Comprobante adjuntado (cambiar)" else "Subir comprobante de transferencia",
+                                        text = if (transferProofUri != null) "Comprobante listo (cambiar)" else "Subir comprobante de transferencia",
                                         fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
                                         color = if (transferProofUri != null) Color.White else JagooGreen
                                     )
                                 }
+                            }
+
+                            Text(
+                                text = if (transferProofUri != null)
+                                    "Al confirmar, tu comprobante se enviará al administrador para validación inmediata."
+                                else
+                                    "Adjunta la captura de tu transferencia para habilitar el botón Confirmar.",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 11.sp,
+                                color = if (transferProofUri != null) JagooGreen else JagooTextMuted
+                            )
+
+                            if (transferUploadError != null) {
+                                Text(
+                                    text = transferUploadError!!,
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 12.sp,
+                                    color = JagooRed,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                                )
                             }
                         }
                     }
@@ -927,24 +1134,49 @@ fun CheckoutScreen(
                 }
             }
 
-            // ── Cupón de descuento ────────────────────────────────────────────
+            // ── Cupón de descuento (colapsable como el mockup) ────────────────
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "¿Tienes un cupón?",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = JagooTextPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 36.dp)
+                            .clickable { couponExpanded = !couponExpanded },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.LocalOffer,
+                                contentDescription = null,
+                                tint = JagooGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (couponApplied) "Cupón $couponCode (-$${String.format(Locale.US, "%.2f", couponDiscount)})" else "¿Tienes un cupón?",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = JagooGreen,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        }
+                        Icon(
+                            imageVector = if (couponExpanded || couponApplied) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = JagooGreen,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    if (couponExpanded || couponApplied) {
+                        Spacer(modifier = Modifier.height(10.dp))
 
                     if (couponApplied) {
                         Row(
@@ -1029,6 +1261,7 @@ fun CheckoutScreen(
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                             )
                         }
+                    }
                     }
                 }
             }
@@ -1165,19 +1398,22 @@ fun CheckoutScreen(
                     cartViewModel.placeOrder(paymentMethod, effectiveCashTendered, ageConfirmed)
                 },
                 shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JagooYellow,
+                    disabledContainerColor = JagooYellow.copy(alpha = 0.45f)
+                ),
                 enabled = canConfirm,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 54.dp)
             ) {
                 if (loading || uploadingTransferProof) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = JagooGreen, strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        if (uploadingTransferProof) "Subiendo comprobante…" else "Creando pedido…",
-                        color = Color.White,
+                        if (uploadingTransferProof) "Enviando comprobante…" else "Creando pedido…",
+                        color = JagooGreen,
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold
                     )
@@ -1186,12 +1422,13 @@ fun CheckoutScreen(
                         text = when {
                             primaryAddress == null -> "Configura una dirección primero"
                             referenceMissing -> "Agrega una referencia de tu ubicación"
-                            else -> "Confirmar y Pedir"
+                            transferProofMissing -> "Adjunta el comprobante para confirmar"
+                            else -> "Confirmar pedido · $${String.format(Locale.US, "%.2f", total)}"
                         },
                         fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = Color.White
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.5.sp,
+                        color = JagooGreen
                     )
                 }
             }
