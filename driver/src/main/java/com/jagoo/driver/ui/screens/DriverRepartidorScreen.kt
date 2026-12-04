@@ -294,9 +294,7 @@ private fun DriverBottomNavBar(
         shadowElevation = 10.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
+            modifier = Modifier.fillMaxWidth()
         ) {
             HorizontalDivider(color = Color(0xFFEAECEB))
             Row(
@@ -520,8 +518,7 @@ private fun DriverMapHomeContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 8.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
