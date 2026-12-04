@@ -644,9 +644,16 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                         ?: throw IllegalStateException("RECETA_REQUERIDA")
                     val uid = supabase.auth.currentUserOrNull()?.id
                         ?: throw IllegalStateException("NO_AUTENTICADO")
-                    val bytes = ImageCompressor.compressToJpeg(getApplication(), uri)
+                    val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        ImageCompressor.compressToJpeg(getApplication(), uri)
+                    }
                     val path = "$uid/${UUID.randomUUID()}.jpg"
-                    withTimeout(60_000L) { supabase.storage["prescriptions"].upload(path, bytes) }
+                    withTimeout(60_000L) {
+                        supabase.storage["prescriptions"].upload(path, bytes) {
+                            contentType = io.ktor.http.ContentType.Image.JPEG
+                            upsert = true
+                        }
+                    }
                     uploadedRxPath = path
                 }
 
@@ -780,9 +787,16 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                 val uid = supabase.auth.currentUserOrNull()?.id
                     ?: throw IllegalStateException("NO_AUTENTICADO")
 
-                val bytes = ImageCompressor.compressToJpeg(context, imageUri)
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    ImageCompressor.compressToJpeg(context, imageUri)
+                }
                 val path = "$uid/${orderId}_${System.currentTimeMillis()}.jpg"
-                withTimeout(60_000L) { supabase.storage["payment-proofs"].upload(path, bytes) }
+                withTimeout(60_000L) {
+                    supabase.storage["payment-proofs"].upload(path, bytes) {
+                        contentType = io.ktor.http.ContentType.Image.JPEG
+                        upsert = true
+                    }
+                }
 
                 withTimeout(30_000L) {
                     supabase.postgrest.rpc("upload_payment_proof", buildJsonObject {
@@ -805,9 +819,12 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
     private fun proofErrorMessage(e: Exception): String {
         val raw = e.message.orEmpty()
         return when {
+            raw.contains("NO_AUTENTICADO") -> "Tu sesión expiró. Inicia sesión de nuevo."
             raw.contains("PEDIDO_NO_PAGABLE") ||
             raw.contains("PEDIDO_CANCELADO")  -> "Este pedido ya fue cancelado. Haz uno nuevo."
             raw.contains("COMPROBANTE_YA_ENVIADO") -> "Ya enviaste un comprobante. Espera la verificación."
+            raw.contains("mime", true) -> "Formato de imagen no admitido. Elige otra foto."
+            raw.contains("Payload too large", true) || raw.contains("413") -> "La foto es muy pesada. Intenta con otra captura."
             e is kotlinx.coroutines.TimeoutCancellationException ||
             raw.contains("timeout", true) || raw.contains("unable to resolve", true) ->
                 "Conexión lenta o sin internet. Intenta de nuevo."
