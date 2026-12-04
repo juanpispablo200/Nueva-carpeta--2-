@@ -99,88 +99,117 @@ fun OrderTrackingScreen(
 ) {
     val activeOrder by cartViewModel.activeOrder.collectAsState()
 
-    // ── Realtime: actualizar el estado del pedido en vivo ─────────────────────
-    // Cuando Supabase cambia el status del pedido, la pantalla se actualiza sola
-    var liveOrder by remember { mutableStateOf<ActiveOrder?>(null) }
+    // ── Sincronización en vivo: Realtime + consulta inmediata + respaldo cada 5 s ──
+    var liveOrder by remember(activeOrder?.id) { mutableStateOf<ActiveOrder?>(null) }
+    var deliveredNotified by remember(activeOrder?.id) { mutableStateOf(false) }
 
     LaunchedEffect(activeOrder?.id) {
         val orderId = activeOrder?.id ?: return@LaunchedEffect
         val supabase = SupabaseClient.client
 
-        // Escuchar cambios en la tabla orders para este pedido
+        suspend fun applyStatusUpdate(
+            newStatus: String,
+            hasCourier: Boolean,
+            paymentStatus: String?,
+            prescriptionStatus: String?,
+            cancelReason: String?
+        ) {
+            val current = liveOrder ?: activeOrder ?: return
+            val newStep = when (newStatus) {
+                "pending", "accepted" -> OrderStatusStep.CONFIRMED
+                "preparing"           -> OrderStatusStep.PREPARING
+                "ready"               -> OrderStatusStep.READY
+                "picked_up",
+                "on_the_way"          -> OrderStatusStep.IN_TRANSIT
+                "delivered"           -> OrderStatusStep.DELIVERED
+                else                  -> current.statusStep
+            }
+
+            var courierInfo = current.courier
+            if (hasCourier && courierInfo == null && newStatus != "cancelled") {
+                try {
+                    val rows = supabase.postgrest
+                        .rpc("get_order_contact", kotlinx.serialization.json.buildJsonObject {
+                            put("p_order_id", kotlinx.serialization.json.JsonPrimitive(orderId))
+                        })
+                        .decodeList<OrderContactDto>()
+                    val c = rows.firstOrNull()
+                    if (c != null && !c.courierName.isNullOrBlank()) {
+                        courierInfo = com.jagoo.app.data.CourierInfo(
+                            name    = c.courierName,
+                            vehicle = c.courierVehicle.orEmpty(),
+                            plate   = c.courierPlate.orEmpty()
+                        )
+                    }
+                } catch (_: Exception) {}
+            }
+
+            liveOrder = current.copy(
+                statusStep         = newStep,
+                timelineItems      = buildTimeline(newStatus),
+                courier            = courierInfo,
+                rawStatus          = newStatus,
+                paymentStatus      = paymentStatus ?: current.paymentStatus,
+                prescriptionStatus = prescriptionStatus ?: current.prescriptionStatus,
+                cancelReason       = cancelReason ?: current.cancelReason
+            )
+
+            if (newStep == OrderStatusStep.DELIVERED && !deliveredNotified) {
+                deliveredNotified = true
+                cartViewModel.refreshOrderHistory()
+                onOrderDelivered(orderId, current.restaurantName, courierInfo?.name)
+            }
+        }
+
+        // 1. Escucha en tiempo real (WebSocket)
         val channel = supabase.realtime.channel("order-$orderId")
-
-        channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-            table  = "orders"
-        }.onEach { update ->
-            // Solo procesar si es el pedido activo
-            val recordId = update.record["id"]?.toString()?.trim('"') ?: return@onEach
-            if (recordId != orderId) return@onEach
-            // Decodificar el nuevo estado
+        val realtimeJob = launch {
             try {
-                val newStatus = update.record["status"]
-                    ?.toString()
-                    ?.trim('"')
-                    ?: return@onEach
-
-                val current = liveOrder ?: activeOrder ?: return@onEach
-
-                val newStep = when (newStatus) {
-                    "pending", "accepted" -> OrderStatusStep.CONFIRMED
-                    "preparing"           -> OrderStatusStep.PREPARING
-                    "ready"               -> OrderStatusStep.READY
-                    "picked_up",
-                    "on_the_way"          -> OrderStatusStep.IN_TRANSIT
-                    "delivered"           -> OrderStatusStep.DELIVERED
-                    else                  -> current.statusStep
-                }
-
-                // Datos reales del repartidor: la tabla orders no los guarda, se piden
-                // a get_order_contact (el servidor valida que el pedido sea del cliente).
-                var courierInfo = current.courier
-                val hasCourier = update.record["courier_id"]?.toString()?.trim('"')
-                    ?.let { it.isNotBlank() && it != "null" } == true
-                if (hasCourier && courierInfo == null && newStatus != "cancelled") {
-                    try {
-                        val rows = supabase.postgrest
-                            .rpc("get_order_contact", kotlinx.serialization.json.buildJsonObject {
-                                put("p_order_id", kotlinx.serialization.json.JsonPrimitive(orderId))
-                            })
-                            .decodeList<OrderContactDto>()
-                        val c = rows.firstOrNull()
-                        if (c != null && !c.courierName.isNullOrBlank()) {
-                            courierInfo = com.jagoo.app.data.CourierInfo(
-                                name    = c.courierName,
-                                vehicle = c.courierVehicle.orEmpty(),
-                                plate   = c.courierPlate.orEmpty()
-                            )
-                        }
-                    } catch (_: Exception) {}
-                }
-
-                fun field(name: String) = update.record[name]?.toString()?.trim('"')?.takeIf { it != "null" }
-                liveOrder = current.copy(
-                    statusStep    = newStep,
-                    timelineItems = buildTimeline(newStatus),
-                    courier       = courierInfo,
-                    rawStatus     = newStatus,
-                    paymentStatus = field("payment_status") ?: current.paymentStatus,
-                    prescriptionStatus = field("prescription_status") ?: current.prescriptionStatus,
-                    cancelReason  = field("cancel_reason") ?: current.cancelReason
-                )
-
-                // Disparar calificación cuando se entrega el pedido
-                if (newStep == OrderStatusStep.DELIVERED) {
-                    onOrderDelivered(
-                        orderId,
-                        current.restaurantName,
-                        courierInfo?.name
+                channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+                    table = "orders"
+                }.onEach { update ->
+                    val recordId = update.record["id"]?.toString()?.trim('"') ?: return@onEach
+                    if (recordId != orderId) return@onEach
+                    val newStatus = update.record["status"]?.toString()?.trim('"') ?: return@onEach
+                    val hasCourier = update.record["courier_id"]?.toString()?.trim('"')
+                        ?.let { it.isNotBlank() && it != "null" } == true
+                    fun field(name: String) = update.record[name]?.toString()?.trim('"')?.takeIf { it != "null" }
+                    applyStatusUpdate(
+                        newStatus = newStatus,
+                        hasCourier = hasCourier,
+                        paymentStatus = field("payment_status"),
+                        prescriptionStatus = field("prescription_status"),
+                        cancelReason = field("cancel_reason")
                     )
-                }
+                }.launchIn(this)
+                channel.subscribe()
             } catch (_: Exception) {}
-        }.launchIn(this)
+        }
 
-        channel.subscribe()
+        // 2. Consulta inmediata + respaldo automático cada 5 segundos (por si el WebSocket se desconecta)
+        try {
+            while (true) {
+                try {
+                    val row = supabase.from("orders")
+                        .select { filter { eq("id", orderId) } }
+                        .decodeSingleOrNull<OrderDto>()
+                    if (row != null) {
+                        applyStatusUpdate(
+                            newStatus = row.status,
+                            hasCourier = !row.courierId.isNullOrBlank(),
+                            paymentStatus = row.paymentStatus,
+                            prescriptionStatus = row.prescriptionStatus,
+                            cancelReason = row.cancelReason
+                        )
+                        if (row.status == "delivered" || row.status == "cancelled") break
+                    }
+                } catch (_: Exception) {}
+                kotlinx.coroutines.delay(5_000L)
+            }
+        } finally {
+            realtimeJob.cancel()
+            try { channel.unsubscribe() } catch (_: Exception) {}
+        }
     }
 
     // Usar liveOrder si existe (tiene el status más reciente), si no usar activeOrder
