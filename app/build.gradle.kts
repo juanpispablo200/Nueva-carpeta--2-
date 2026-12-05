@@ -79,6 +79,7 @@ android {
             logger.warn("AVISO [app]: falta web.base.url en local.properties; BuildConfig.WEB_BASE_URL quedará vacío y los enlaces legales/redirecciones no abrirán.")
         }
         buildConfigField("String", "WEB_BASE_URL", "\"$webBaseUrl\"")
+        buildConfigField("String", "MAPS_API_KEY", "\"${localProps.getProperty("maps.api.key", "")}\"")
         manifestPlaceholders["crashlyticsEnabled"] = "true"
         manifestPlaceholders["MAPS_API_KEY"] =
             localProps.getProperty("maps.api.key", "")    }
