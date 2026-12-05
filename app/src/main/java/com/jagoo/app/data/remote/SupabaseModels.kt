@@ -68,6 +68,9 @@ data class AddressDto(
     @SerialName("user_id")     val userId: String      = "",
     val label: String                                  = "Casa",
     @SerialName("full_address") val fullAddress: String = "",
+    val reference: String                              = "",
+    val lat: Double?                                   = null,
+    val lng: Double?                                   = null,
     @SerialName("is_primary")  val isPrimary: Boolean  = false
 )
 

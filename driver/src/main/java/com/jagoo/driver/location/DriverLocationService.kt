@@ -24,13 +24,25 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.jagoo.driver.data.remote.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+@Serializable
+private data class DriverLiveLocationUpsert(
+    @SerialName("driver_id") val driverId: String,
+    val lat: Double,
+    val lng: Double,
+    val heading: Double? = null
+)
 
 /**
  * Foreground Service que actualiza la ubicación del repartidor en Supabase
@@ -99,10 +111,10 @@ class DriverLocationService : Service() {
         }
 
         val request = LocationRequest.Builder(
-            Priority.PRIORITY_HIGH_ACCURACY,
-            5_000L  // cada 5 segundos
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            15_000L  // cada 15 segundos para ahorrar batería y datos
         )
-            .setMinUpdateIntervalMillis(3_000L)
+            .setMinUpdateIntervalMillis(10_000L)
             .setWaitForAccurateLocation(false)
             .build()
 
@@ -112,10 +124,10 @@ class DriverLocationService : Service() {
                 val now = System.currentTimeMillis()
                 val prev = lastSentLocation
                 val movedMeters = if (prev != null) prev.distanceTo(loc) else Float.MAX_VALUE
-                if (prev == null || movedMeters >= 8f || now - lastSentAtMs >= 15_000L) {
+                if (prev == null || movedMeters >= 10f || now - lastSentAtMs >= 20_000L) {
                     lastSentLocation = loc
                     lastSentAtMs = now
-                    publishLocation(loc.latitude, loc.longitude)
+                    publishLocation(loc.latitude, loc.longitude, if (loc.hasBearing()) loc.bearing.toDouble() else null)
                 }
             }
         }
@@ -127,18 +139,32 @@ class DriverLocationService : Service() {
         )
     }
 
-    private fun publishLocation(lat: Double, lng: Double) {
+    private fun publishLocation(lat: Double, lng: Double, heading: Double? = null) {
         scope.launch {
             var attempt = 0
             while (attempt < 2) {
                 try {
-                    SupabaseClient.client.postgrest.rpc(
+                    val client = SupabaseClient.client
+                    client.postgrest.rpc(
                         "update_driver_location",
                         buildJsonObject {
                             put("p_lat", lat)
                             put("p_lng", lng)
                         }
                     )
+                    val uid = client.auth.currentUserOrNull()?.id
+                    if (uid != null) {
+                        runCatching {
+                            client.from("driver_live_locations").upsert(
+                                DriverLiveLocationUpsert(
+                                    driverId = uid,
+                                    lat = lat,
+                                    lng = lng,
+                                    heading = heading
+                                )
+                            )
+                        }
+                    }
                     return@launch
                 } catch (e: Exception) {
                     attempt++

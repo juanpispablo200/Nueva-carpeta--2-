@@ -55,7 +55,13 @@ fun parseOptionGroups(json: String): List<DishOptionGroup> {
 }
 
 fun AddressDto.toAddressItem(): AddressItem = AddressItem(
-    id = id, label = label, fullAddress = fullAddress, isPrimary = isPrimary
+    id = id,
+    label = label,
+    fullAddress = fullAddress,
+    reference = reference,
+    lat = lat,
+    lng = lng,
+    isPrimary = isPrimary
 )
 
 fun OrderDto.toActiveOrder(): ActiveOrder {

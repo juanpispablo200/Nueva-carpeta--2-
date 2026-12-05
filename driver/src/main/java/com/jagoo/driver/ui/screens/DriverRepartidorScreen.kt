@@ -112,6 +112,7 @@ fun DriverRepartidorScreen(
     var pedidoDetalleId by remember { mutableStateOf<String?>(null) }
     var isAccepting     by remember { mutableStateOf(false) }
     var errorDialog     by remember { mutableStateOf<String?>(null) }
+    val baseZoneLabel   by repartidorViewModel.baseZoneLabel.collectAsState()
 
     val pedidoDetalle = remember(pedidoDetalleId, misPedidos, disponibles) {
         pedidoDetalleId?.let { id ->
@@ -264,12 +265,14 @@ fun DriverRepartidorScreen(
                     DriverProfileTabContent(
                         driverName = driverName,
                         remotePlate = driverPlate,
+                        baseZoneLabel = baseZoneLabel,
                         isAvailable = isAvailable,
                         hoyGanado = hoyGanado,
                         hoyEntregas = hoyEntregas,
                         activasCount = misPedidos.size,
                         onToggleAvailable = { repartidorViewModel.toggleDisponible() },
                         onSavePlateToSupabase = { plate -> repartidorViewModel.guardarPlacaEnSupabase(plate) },
+                        onSaveBaseZone = { label, lat, lng -> repartidorViewModel.guardarZonaBaseEnSupabase(label, lat, lng) },
                         onOpenGanancias = { selectedTab = 1 },
                         onLogout = onLogout
                     )
@@ -402,6 +405,12 @@ private fun DriverMapHomeContent(
                 recenterTrigger = recenterTrigger,
                 destinationTitle = activeDestTitle,
                 destinationAddress = activeDestAddress,
+                customerLat = activeOrder?.deliveryLat,
+                customerLng = activeOrder?.deliveryLng,
+                customerReference = activeOrder?.deliveryReference,
+                businessLat = activeOrder?.restaurantLat,
+                businessLng = activeOrder?.restaurantLng,
+                businessTitle = activeOrder?.restaurantName,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -753,11 +762,11 @@ private fun DriverMapHomeContent(
                                             }
                                         },
                                         border = BorderStroke(1.2.dp, Color(0xFF1DB954)),
-                                        modifier = Modifier.size(44.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             Icons.Rounded.Forum,
-                                            contentDescription = "WhatsApp al cliente",
+                                            contentDescription = "Escribir por WhatsApp al cliente",
                                             tint = Color(0xFF1DB954),
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -775,11 +784,11 @@ private fun DriverMapHomeContent(
                                         }
                                     },
                                     border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
-                                    modifier = Modifier.size(44.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.Phone,
-                                        contentDescription = "Llamar",
+                                        contentDescription = "Llamar al cliente",
                                         tint = Color(0xFF0B4624),
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -787,50 +796,91 @@ private fun DriverMapHomeContent(
                             }
                         }
 
-                        Spacer(Modifier.height(14.dp))
-
-                        // Acción secundaria: Navegar en Google Maps
-                        OutlinedButton(
-                            onClick = {
-                                val destQuery = Uri.encode(
-                                    if (activeOrder.status.lowercase() in setOf("picked_up", "on_the_way"))
-                                        direccionCliente
-                                    else
-                                        activeOrder.restaurantName
-                                )
-                                val navIntent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("google.navigation:q=$destQuery&mode=d")
-                                )
-                                runCatching { context.startActivity(navIntent) }.onFailure {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$destQuery"))
-                                        )
-                                    }
-                                }
-                            },
-                            shape = CircleShape,
-                            border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Navigation,
-                                contentDescription = null,
-                                tint = Color(0xFF0B4624),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
+                        if (!activeOrder.deliveryReference.isNullOrBlank()) {
+                            Spacer(Modifier.height(6.dp))
                             Text(
-                                "Navegar con Google Maps",
+                                text = "Ref: ${activeOrder.deliveryReference}",
                                 fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color(0xFF0B4624),
-                                maxLines = 1
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = Color(0xFF0B4624)
                             )
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        // Navegación exacta con Google Maps: botón al negocio y botón al cliente
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val bizQuery = if (activeOrder.restaurantLat != null && activeOrder.restaurantLng != null) {
+                                        "${activeOrder.restaurantLat},${activeOrder.restaurantLng}"
+                                    } else {
+                                        Uri.encode("${activeOrder.restaurantName}, Loja, Ecuador")
+                                    }
+                                    val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$bizQuery&mode=d"))
+                                    runCatching { context.startActivity(navIntent) }.onFailure {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$bizQuery"))
+                                            )
+                                        }
+                                    }
+                                },
+                                shape = CircleShape,
+                                border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Store, null, tint = Color(0xFF0B4624), modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    "Ir al negocio",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF0B4624),
+                                    maxLines = 1
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    val clientQuery = if (activeOrder.deliveryLat != null && activeOrder.deliveryLng != null) {
+                                        "${activeOrder.deliveryLat},${activeOrder.deliveryLng}"
+                                    } else {
+                                        Uri.encode(direccionCliente)
+                                    }
+                                    val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$clientQuery&mode=d"))
+                                    runCatching { context.startActivity(navIntent) }.onFailure {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$clientQuery"))
+                                            )
+                                        }
+                                    }
+                                },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Navigation, null, tint = JagooYellow, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    "Cómo llegar",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
                         }
 
                         Spacer(Modifier.height(10.dp))
@@ -1314,6 +1364,12 @@ private fun DriverLiveGoogleMap(
     recenterTrigger: Int = 0,
     destinationTitle: String? = null,
     destinationAddress: String? = null,
+    customerLat: Double? = null,
+    customerLng: Double? = null,
+    customerReference: String? = null,
+    businessLat: Double? = null,
+    businessLng: Double? = null,
+    businessTitle: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1346,7 +1402,11 @@ private fun DriverLiveGoogleMap(
         }
     }
 
-    LaunchedEffect(destinationAddress) {
+    LaunchedEffect(customerLat, customerLng, destinationAddress) {
+        if (customerLat != null && customerLng != null) {
+            destinationLatLng = LatLng(customerLat, customerLng)
+            return@LaunchedEffect
+        }
         val query = destinationAddress?.takeIf { it.isNotBlank() }
         if (query == null) {
             destinationLatLng = null
@@ -1359,6 +1419,10 @@ private fun DriverLiveGoogleMap(
                 matches?.firstOrNull()?.let { LatLng(it.latitude, it.longitude) }
             }.getOrNull()
         }
+    }
+
+    val businessLatLng = remember(businessLat, businessLng) {
+        if (businessLat != null && businessLng != null) LatLng(businessLat, businessLng) else null
     }
 
     GoogleMap(
@@ -1376,11 +1440,22 @@ private fun DriverLiveGoogleMap(
             mapToolbarEnabled = false
         )
     ) {
+        businessLatLng?.let { bizPos ->
+            Marker(
+                state = MarkerState(position = bizPos),
+                title = businessTitle ?: "Negocio",
+                snippet = "Punto de recogida"
+            )
+        }
         destinationLatLng?.let { target ->
+            val snippetText = listOfNotNull(
+                customerReference?.takeIf { it.isNotBlank() }?.let { "Ref: $it" },
+                destinationAddress?.takeIf { it.isNotBlank() }
+            ).joinToString(" · ").ifBlank { "Punto exacto de entrega" }
             Marker(
                 state = MarkerState(position = target),
-                title = destinationTitle ?: "Destino",
-                snippet = destinationAddress
+                title = destinationTitle ?: "Entrega al cliente",
+                snippet = snippetText
             )
         }
     }
@@ -1485,12 +1560,14 @@ private fun DriverRouteMapCanvas(
 private fun DriverProfileTabContent(
     driverName: String,
     remotePlate: String,
+    baseZoneLabel: String = "",
     isAvailable: Boolean,
     hoyGanado: Double,
     hoyEntregas: Long,
     activasCount: Int,
     onToggleAvailable: () -> Unit,
     onSavePlateToSupabase: (String) -> Unit,
+    onSaveBaseZone: (label: String, lat: Double, lng: Double) -> Unit = { _, _, _ -> },
     onOpenGanancias: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -1516,6 +1593,17 @@ private fun DriverProfileTabContent(
         }
     }
     var showEditVehicleDialog by remember { mutableStateOf(false) }
+    var showBaseZonePicker by remember { mutableStateOf(false) }
+
+    if (showBaseZonePicker) {
+        DriverBaseZonePickerModal(
+            onDismiss = { showBaseZonePicker = false },
+            onConfirm = { label, lat, lng ->
+                onSaveBaseZone(label, lat, lng)
+                showBaseZonePicker = false
+            }
+        )
+    }
 
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1689,6 +1777,56 @@ private fun DriverProfileTabContent(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = Color(0xFF0B4624)
                         )
+                    )
+                }
+            }
+
+            // Zona base de operación (en mapa con pin al centro)
+            Card(
+                onClick = { showBaseZonePicker = true },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE7EAE8)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = Color(0xFF0B4624))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "Zona base en el mapa",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = JagooTextPrimary
+                            )
+                            Text(
+                                text = baseZoneLabel.ifBlank { "Toca para elegir tu zona base en Loja" },
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.sp,
+                                color = Color(0xFF5A5A5A),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Text(
+                        "Elegir",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color(0xFF0B4624)
                     )
                 }
             }

@@ -174,20 +174,46 @@ fun MapaTrackingScreen(
         } catch (_: Exception) {}
         loading = false
 
-        val channel = supabase.realtime.channel("driver-location-$orderId")
-        channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
-            table = "profiles"
-        }.onEach { update ->
-            val lat = update.record["current_lat"]?.toString()?.toDoubleOrNull()
-            val lng = update.record["current_lng"]?.toString()?.toDoubleOrNull()
-            if (lat != null && lng != null) {
-                val newPos = LatLng(lat, lng)
-                applyLocationUpdate(newPos)
-                cameraState.position = CameraPosition.fromLatLngZoom(newPos, 15.5f)
-            }
-        }.launchIn(this)
+        // Suscripción en tiempo real a driver_live_locations (con RLS: solo repartidor del pedido activo)
+        try {
+            val channel = supabase.realtime.channel("driver-live-$orderId")
+            channel.postgresChangeFlow<PostgresAction>(schema = "public") {
+                table = "driver_live_locations"
+            }.onEach { action ->
+                val rec = when (action) {
+                    is PostgresAction.Insert -> action.record
+                    is PostgresAction.Update -> action.record
+                    else -> null
+                } ?: return@onEach
+                val lat = rec["lat"]?.toString()?.toDoubleOrNull()
+                val lng = rec["lng"]?.toString()?.toDoubleOrNull()
+                if (lat != null && lng != null) {
+                    val newPos = LatLng(lat, lng)
+                    applyLocationUpdate(newPos)
+                    cameraState.position = CameraPosition.fromLatLngZoom(newPos, 15.5f)
+                }
+            }.launchIn(this)
+            channel.subscribe()
+        } catch (_: Exception) {}
 
-        channel.subscribe()
+        // Respaldo cada 15s por si el WebSocket se desconecta en internet lento
+        while (true) {
+            delay(15_000L)
+            try {
+                val result = supabase.postgrest
+                    .rpc("get_driver_location", buildJsonObject {
+                        put("p_order_id", orderId)
+                    })
+                    .decodeList<DriverLocationDto>()
+                result.firstOrNull()?.let { loc ->
+                    if (loc.lat != null && loc.lng != null) {
+                        val pos = LatLng(loc.lat, loc.lng)
+                        if (loc.courierName != null) courierName = loc.courierName
+                        applyLocationUpdate(pos)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     val pulseTransition = rememberInfiniteTransition(label = "gpsPulse")

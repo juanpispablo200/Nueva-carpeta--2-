@@ -44,9 +44,18 @@ private data class OrderContactRow(
 
 @Serializable
 private data class DriverProfileSyncRow(
-    @SerialName("full_name")    val fullName: String?    = null,
-    @SerialName("is_available") val isAvailable: Boolean = false,
-    val plate: String?                                   = null
+    @SerialName("full_name")       val fullName: String?      = null,
+    @SerialName("is_available")    val isAvailable: Boolean   = false,
+    val plate: String?                                         = null,
+    @SerialName("base_zone_label") val baseZoneLabel: String? = null,
+    @SerialName("base_zone_lat")   val baseZoneLat: Double?   = null,
+    @SerialName("base_zone_lng")   val baseZoneLng: Double?   = null
+)
+
+@Serializable
+private data class RestaurantCoordsRow(
+    val lat: Double? = null,
+    val lng: Double? = null
 )
 
 class DriverRepartidorViewModel(application: Application) : AndroidViewModel(application) {
@@ -64,6 +73,12 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
     private val _driverPlate = MutableStateFlow("")
     val driverPlate: StateFlow<String> = _driverPlate.asStateFlow()
+
+    private val _baseZoneLabel = MutableStateFlow("")
+    val baseZoneLabel: StateFlow<String> = _baseZoneLabel.asStateFlow()
+
+    private val _baseZoneLatLng = MutableStateFlow<Pair<Double, Double>?>(null)
+    val baseZoneLatLng: StateFlow<Pair<Double, Double>?> = _baseZoneLatLng.asStateFlow()
 
     private val _pedidosDisponibles = MutableStateFlow<List<DriverOrderDto>>(emptyList())
     val pedidosDisponibles: StateFlow<List<DriverOrderDto>> = _pedidosDisponibles.asStateFlow()
@@ -117,7 +132,30 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 _isAvailable.value = row.isAvailable
                 row.fullName?.takeIf { it.isNotBlank() }?.let { _driverName.value = it }
                 row.plate?.takeIf { it.isNotBlank() }?.let { _driverPlate.value = it.uppercase() }
+                row.baseZoneLabel?.takeIf { it.isNotBlank() }?.let { _baseZoneLabel.value = it }
+                if (row.baseZoneLat != null && row.baseZoneLng != null) {
+                    _baseZoneLatLng.value = row.baseZoneLat to row.baseZoneLng
+                }
             } catch (_: Exception) {}
+        }
+    }
+
+    fun guardarZonaBaseEnSupabase(label: String, lat: Double, lng: Double) {
+        val clean = label.trim().ifBlank { "Zona base" }
+        _baseZoneLabel.value = clean
+        _baseZoneLatLng.value = lat to lng
+        viewModelScope.launch {
+            val userId = auth.currentUserOrNull()?.id ?: return@launch
+            try {
+                supabase.from("profiles")
+                    .update({
+                        set("base_zone_label", clean)
+                        set("base_zone_lat", lat)
+                        set("base_zone_lng", lng)
+                    }) { filter { eq("id", userId) } }
+            } catch (_: Exception) {
+                // Conserva la zona seleccionada en memoria si no hay conexión
+            }
         }
     }
 
@@ -266,6 +304,16 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 .decodeList<DriverOrderItemDto>()
             out = out.copy(items = items)
         } catch (_: Exception) {}
+        if (p.restaurantId.isNotBlank()) {
+            try {
+                val rc = supabase.from("restaurants")
+                    .select { filter { eq("id", p.restaurantId) } }
+                    .decodeSingleOrNull<RestaurantCoordsRow>()
+                if (rc != null) {
+                    out = out.copy(restaurantLat = rc.lat, restaurantLng = rc.lng)
+                }
+            } catch (_: Exception) {}
+        }
         return out
     }
 

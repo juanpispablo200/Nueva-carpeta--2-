@@ -623,7 +623,10 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
         paymentMethod: String,
         cashTendered: Double?,
         ageConfirmed: Boolean = false,
-        transferProofUri: Uri? = null
+        transferProofUri: Uri? = null,
+        deliveryLat: Double? = null,
+        deliveryLng: Double? = null,
+        deliveryReference: String? = null
     ) {
         if (_orderState.value is OrderPlacement.Loading) return
         val items = _cartItems.value
@@ -695,15 +698,18 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
                     val res = withTimeout(30_000L) {
                         supabaseRepo.createOrderSuspend(
-                            restaurantId     = storeId,
-                            items            = storeItems,
-                            deliveryAddress  = address,
-                            zoneId           = zoneId,
-                            paymentMethod    = paymentMethod,
-                            cashTendered     = storeCash,
-                            couponCode       = if (storeIdx == 0) coupon else null,
-                            prescriptionPath = if (storeItems.any { it.dish.requiresPrescription }) uploadedRxPath else null,
-                            ageConfirmed     = ageConfirmed
+                            restaurantId      = storeId,
+                            items             = storeItems,
+                            deliveryAddress   = address,
+                            zoneId            = zoneId,
+                            paymentMethod     = paymentMethod,
+                            cashTendered      = storeCash,
+                            couponCode        = if (storeIdx == 0) coupon else null,
+                            prescriptionPath  = if (storeItems.any { it.dish.requiresPrescription }) uploadedRxPath else null,
+                            ageConfirmed      = ageConfirmed,
+                            deliveryLat       = deliveryLat,
+                            deliveryLng       = deliveryLng,
+                            deliveryReference = deliveryReference
                         )
                     }
 

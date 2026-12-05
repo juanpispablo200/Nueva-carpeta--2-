@@ -24,6 +24,7 @@ data class DriverOrderItemDto(
 @Serializable
 data class DriverOrderDto(
     val id: String                                            = "",
+    @SerialName("restaurant_id")   val restaurantId: String   = "",
     @SerialName("restaurant_name") val restaurantName: String = "",
     @SerialName("business_type")   val businessType: String  = "restaurante",
     // Contacto: no existe en la tabla orders; lo completa get_order_contact. Sin valores falsos.
@@ -34,6 +35,11 @@ data class DriverOrderDto(
     @SerialName("driver_amount") val driverAmount: Double?     = null,
     @SerialName("delivery_zone_name") val zoneName: String?    = null,
     @SerialName("delivery_address") val deliveryAddress: String? = null,
+    @SerialName("delivery_lat") val deliveryLat: Double?       = null,
+    @SerialName("delivery_lng") val deliveryLng: Double?       = null,
+    @SerialName("delivery_reference") val deliveryReference: String? = null,
+    val restaurantLat: Double?                                 = null,
+    val restaurantLng: Double?                                 = null,
     val total: Double                                         = 0.0,
     val status: String                                        = "ready",
     @SerialName("courier_id") val courierId: String?          = null,

@@ -360,9 +360,35 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // ── CRUD direcciones ──────────────────────────────────────────────────────
-    fun saveAddress(id: String, label: String, fullAddress: String, isPrimary: Boolean) {
+    fun saveAddress(
+        id: String,
+        label: String,
+        fullAddress: String,
+        isPrimary: Boolean,
+        reference: String = "",
+        lat: Double? = null,
+        lng: Double? = null
+    ) {
+        val validId = runCatching { java.util.UUID.fromString(id).toString() }
+            .getOrElse { java.util.UUID.randomUUID().toString() }
+        // Actualización optimista inmediata para redes lentas
+        _addresses.update { current ->
+            val others = current.filterNot { it.id == validId }
+                .map { if (isPrimary) it.copy(isPrimary = false) else it }
+            listOf(
+                AddressItem(
+                    id = validId,
+                    label = label,
+                    fullAddress = fullAddress,
+                    isPrimary = isPrimary,
+                    reference = reference,
+                    lat = lat,
+                    lng = lng
+                )
+            ) + others
+        }
         viewModelScope.launch {
-            supabaseRepo.saveAddressSuspend(id, label, fullAddress, isPrimary)
+            supabaseRepo.saveAddressSuspend(validId, label, fullAddress, isPrimary, reference, lat, lng)
             loadAddressesFromSupabase()
         }
     }

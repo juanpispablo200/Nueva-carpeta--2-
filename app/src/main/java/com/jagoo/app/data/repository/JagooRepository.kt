@@ -26,7 +26,10 @@ data class AddressItem(
     val id: String,
     val label: String,
     val fullAddress: String,
-    val isPrimary: Boolean
+    val isPrimary: Boolean,
+    val reference: String = "",
+    val lat: Double? = null,
+    val lng: Double? = null
 )
 
 interface JagooRepository {
@@ -222,7 +225,10 @@ class SupabaseJagooRepository(
         cashTendered: Double?,
         couponCode: String?,
         prescriptionPath: String?,
-        ageConfirmed: Boolean
+        ageConfirmed: Boolean,
+        deliveryLat: Double? = null,
+        deliveryLng: Double? = null,
+        deliveryReference: String? = null
     ): com.jagoo.app.data.remote.CreateOrderResponse {
         val params = kotlinx.serialization.json.buildJsonObject {
             put("p_restaurant_id", restaurantId)
@@ -252,6 +258,9 @@ class SupabaseJagooRepository(
             put("p_coupon_code", couponCode)
             put("p_prescription_path", prescriptionPath)
             put("p_age_confirmed", ageConfirmed)
+            if (deliveryLat != null) put("p_delivery_lat", deliveryLat)
+            if (deliveryLng != null) put("p_delivery_lng", deliveryLng)
+            if (!deliveryReference.isNullOrBlank()) put("p_delivery_reference", deliveryReference)
         }
         return supabase.postgrest.rpc("create_order", params)
             .decodeAs<com.jagoo.app.data.remote.CreateOrderResponse>()
@@ -289,8 +298,18 @@ class SupabaseJagooRepository(
     override fun saveAddress(id: String, label: String, fullAddress: String, isPrimary: Boolean) =
         localRepo.saveAddress(id, label, fullAddress, isPrimary)
 
-    suspend fun saveAddressSuspend(id: String, label: String, fullAddress: String, isPrimary: Boolean) {
+    suspend fun saveAddressSuspend(
+        id: String,
+        label: String,
+        fullAddress: String,
+        isPrimary: Boolean,
+        reference: String = "",
+        lat: Double? = null,
+        lng: Double? = null
+    ) {
         val userId = supabase.auth.currentUserOrNull()?.id ?: return
+        val validUuid = runCatching { java.util.UUID.fromString(id).toString() }
+            .getOrElse { java.util.UUID.randomUUID().toString() }
         try {
             if (isPrimary) {
                 supabase.from("addresses")
@@ -298,11 +317,19 @@ class SupabaseJagooRepository(
             }
             supabase.from("addresses").upsert(
                 com.jagoo.app.data.remote.AddressDto(
-                    id = id, userId = userId, label = label,
-                    fullAddress = fullAddress, isPrimary = isPrimary
+                    id = validUuid,
+                    userId = userId,
+                    label = label,
+                    fullAddress = fullAddress,
+                    reference = reference,
+                    lat = lat,
+                    lng = lng,
+                    isPrimary = isPrimary
                 )
             )
-        } catch (e: Exception) { localRepo.saveAddress(id, label, fullAddress, isPrimary) }
+        } catch (e: Exception) {
+            localRepo.saveAddress(validUuid, label, fullAddress, isPrimary)
+        }
     }
 
     override fun deleteAddress(id: String) = localRepo.deleteAddress(id)

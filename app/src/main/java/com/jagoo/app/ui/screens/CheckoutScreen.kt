@@ -178,8 +178,10 @@ fun CheckoutScreen(
     val addressKey = remember(primaryAddress?.fullAddress) {
         primaryAddress?.fullAddress?.trim()?.lowercase()?.replace(Regex("\\s+"), " ") ?: ""
     }
-    var savedReference by remember(addressKey) {
-        mutableStateOf(if (addressKey.isNotBlank()) refPrefs.getString("ref_$addressKey", "") ?: "" else "")
+    var savedReference by remember(addressKey, primaryAddress?.reference) {
+        val fromAddress = primaryAddress?.reference?.trim().orEmpty()
+        val fromPrefs = if (addressKey.isNotBlank()) refPrefs.getString("ref_$addressKey", "") ?: "" else ""
+        mutableStateOf(fromAddress.ifBlank { fromPrefs })
     }
     var referenceInput by remember(addressKey) { mutableStateOf(savedReference) }
     var editingReference by remember(addressKey) { mutableStateOf(savedReference.isBlank()) }
@@ -1038,7 +1040,10 @@ fun CheckoutScreen(
                         paymentMethod = paymentMethod,
                         cashTendered = effectiveCashTendered,
                         ageConfirmed = true,
-                        transferProofUri = if (paymentMethod == "transfer") transferProofUri else null
+                        transferProofUri = if (paymentMethod == "transfer") transferProofUri else null,
+                        deliveryLat = primaryAddress?.lat,
+                        deliveryLng = primaryAddress?.lng,
+                        deliveryReference = cleanRef.ifBlank { primaryAddress?.reference }
                     )
                 },
                 shape = PillShape,

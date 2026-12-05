@@ -94,7 +94,32 @@ fun AddressesScreen(
     onBackClick: () -> Unit
 ) {
     val addresses by productViewModel.addresses.collectAsState()
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showModeChooser by remember { mutableStateOf(false) }
+    var showGpsDialog by remember { mutableStateOf(false) }
+    var showMapPicker by remember { mutableStateOf(false) }
+
+    if (showMapPicker) {
+        MapLocationPickerScreen(
+            title = "Elegir en el mapa",
+            showLabelChips = true,
+            showReferenceField = true,
+            confirmButtonText = "Confirmar ubicación",
+            onBackClick = { showMapPicker = false },
+            onConfirm = { label, fullAddr, ref, lat, lng ->
+                productViewModel.saveAddress(
+                    id = java.util.UUID.randomUUID().toString(),
+                    label = label,
+                    fullAddress = fullAddr,
+                    isPrimary = true,
+                    reference = ref,
+                    lat = lat,
+                    lng = lng
+                )
+                showMapPicker = false
+            }
+        )
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -153,7 +178,7 @@ fun AddressesScreen(
                 .padding(16.dp)
         ) {
             Button(
-                onClick = { showAddDialog = true },
+                onClick = { showModeChooser = true },
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                 modifier = Modifier
@@ -168,7 +193,7 @@ fun AddressesScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Agregar Nueva Dirección (GPS o manual)",
+                    text = "Agregar Nueva Dirección",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -234,8 +259,30 @@ fun AddressesScreen(
                                     text = addr.fullAddress,
                                     fontFamily = PoppinsFontFamily,
                                     fontSize = 13.sp,
-                                    color = JagooTextSecondary
+                                    color = Color(0xFF5A5A5A)
                                 )
+
+                                if (addr.reference.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "Ref: ${addr.reference}",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 12.sp,
+                                        color = JagooGreen,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+
+                                if (addr.lat != null && addr.lng != null) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "📍 Punto exacto en mapa",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF2E7D32),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
 
                             IconButton(
@@ -256,13 +303,90 @@ fun AddressesScreen(
         }
     }
 
-    if (showAddDialog) {
+    if (showModeChooser) {
+        Dialog(onDismissRequest = { showModeChooser = false }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = JagooCardWhite,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Agregar Nueva Dirección",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = JagooGreen
+                    )
+                    Text(
+                        text = "Elige cómo deseas registrar tu punto de entrega:",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 13.sp,
+                        color = Color(0xFF5A5A5A)
+                    )
+                    Button(
+                        onClick = {
+                            showModeChooser = false
+                            showMapPicker = true
+                        },
+                        shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                    ) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = JagooYellow, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Elegir en el mapa",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showModeChooser = false
+                            showGpsDialog = true
+                        },
+                        shape = PillShape,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                    ) {
+                        Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Usar mi ubicación actual (GPS)",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = JagooGreen
+                        )
+                    }
+                    TextButton(
+                        onClick = { showModeChooser = false },
+                        modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
+                    ) {
+                        Text("Cancelar", color = Color(0xFF5A5A5A))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showGpsDialog) {
         AddAddressModal(
-            onDismiss = { showAddDialog = false },
-            onSave = { label, fullAddr ->
-                val newId = "addr_${System.currentTimeMillis()}"
-                productViewModel.saveAddress(newId, label, fullAddr, isPrimary = true)
-                showAddDialog = false
+            onDismiss = { showGpsDialog = false },
+            onSave = { label, fullAddr, ref ->
+                productViewModel.saveAddress(
+                    id = java.util.UUID.randomUUID().toString(),
+                    label = label,
+                    fullAddress = fullAddr,
+                    isPrimary = true,
+                    reference = ref
+                )
+                showGpsDialog = false
             }
         )
     }
@@ -271,7 +395,7 @@ fun AddressesScreen(
 @Composable
 private fun AddAddressModal(
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, String, String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -416,12 +540,7 @@ private fun AddAddressModal(
                     Button(
                         onClick = {
                             if (fullAddress.isNotBlank()) {
-                                val combined = if (houseOrApt.isNotBlank()) {
-                                    "${fullAddress.trim()} (${houseOrApt.trim()})"
-                                } else {
-                                    fullAddress.trim()
-                                }
-                                onSave(label.ifBlank { "Casa" }, combined)
+                                onSave(label.ifBlank { "Casa" }, fullAddress.trim(), houseOrApt.trim())
                             }
                         },
                         shape = PillShape,
