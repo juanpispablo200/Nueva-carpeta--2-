@@ -180,6 +180,15 @@ fun PharmacyChatScreen(
         loading = true
         errorMsg = null
         try {
+            // Refrescar sesión automáticamente si expiró el token
+            if (supabase.auth.currentUserOrNull() == null) {
+                runCatching { supabase.auth.refreshCurrentSession() }
+            }
+            if (supabase.auth.currentUserOrNull() == null) {
+                loading = false
+                errorMsg = "Inicia sesión en tu cuenta para chatear con la farmacia."
+                return@LaunchedEffect
+            }
             val id = kotlinx.coroutines.withTimeout(15_000L) {
                 supabase.postgrest
                     .rpc("iniciar_chat_farmacia", buildJsonObject { put("p_negocio_id", restaurantId) })
@@ -206,7 +215,12 @@ fun PharmacyChatScreen(
             }
         } catch (e: Exception) {
             loading = false
-            errorMsg = "No se pudo abrir el chat con la farmacia. Verifica tu conexión."
+            val raw = e.message.orEmpty()
+            errorMsg = if (raw.contains("NO_AUTENTICADO", ignoreCase = true)) {
+                "Tu sesión expiró. Cierra sesión y vuelve a iniciar sesión para chatear."
+            } else {
+                "No se pudo abrir el chat con la farmacia. Intenta tocar el botón de actualizar arriba."
+            }
         }
     }
 
@@ -284,26 +298,6 @@ fun PharmacyChatScreen(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = "Actualizar chat", tint = JagooYellow)
-            }
-        }
-
-        // Aviso de receta médica
-        Surface(
-            color = Color(0xFFFFF8E1),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Default.Info, null, tint = Color(0xFF795500), modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Si pides medicamentos con receta, la farmacia la validará antes de confirmar.",
-                    fontFamily = PoppinsFontFamily,
-                    fontSize = 11.5.sp,
-                    color = Color(0xFF795500)
-                )
             }
         }
 
