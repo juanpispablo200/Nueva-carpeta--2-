@@ -279,76 +279,80 @@ fun HomeScreen(
             return@Column
         }
 
+        val isSearching = searchQuery.isNotBlank()
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)
         ) {
-            // 1. 4 tarjetas blancas limpias (Comida, Tiendas, Farmacia, Licores)
-            BusinessTypeTiles(
-                selectedType = selectedType,
-                onSelect = { productViewModel.selectType(it) }
-            )
+            if (!isSearching) {
+                // 1. 4 tarjetas blancas limpias (Comida, Tiendas, Farmacia, Licores)
+                BusinessTypeTiles(
+                    selectedType = selectedType,
+                    onSelect = { productViewModel.selectType(it) }
+                )
 
-            Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-            // 2. Categorías con "Ver todo >"
-            if (selectedType == null || selectedType == "restaurante") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = JagooSpacing.md),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Categorías",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = JagooTextPrimary,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = "Ver todo >",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = JagooGreen,
-                        modifier = Modifier.clickable { onNavigateToCategory("Todos") }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = JagooSpacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(categories) { category ->
-                        CategoryItem(
-                            category = category,
-                            isSelected = selectedCategory == category.name,
-                            onClick = {
-                                productViewModel.selectCategory(category.name)
-                                onNavigateToCategory(category.name)
-                            }
+                // 2. Categorías con "Ver todo >"
+                if (selectedType == null || selectedType == "restaurante") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = JagooSpacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Categorías",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = JagooTextPrimary,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = "Ver todo >",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = JagooGreen,
+                            modifier = Modifier.clickable { onNavigateToCategory("Todos") }
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = JagooSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(categories) { category ->
+                            CategoryItem(
+                                category = category,
+                                isSelected = selectedCategory == category.name,
+                                onClick = {
+                                    productViewModel.selectCategory(category.name)
+                                    onNavigateToCategory(category.name)
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                // 3. Única sección de ofertas: "Ofertas de hoy"
+                if (promotions.isNotEmpty()) {
+                    PromoBanner(promotions = promotions, onClick = onNavigateToRestaurant)
+                    Spacer(modifier = Modifier.height(22.dp))
+                }
             }
 
-            // 3. Única sección de ofertas: "Ofertas de hoy"
-            if (promotions.isNotEmpty()) {
-                PromoBanner(promotions = promotions, onClick = onNavigateToRestaurant)
-                Spacer(modifier = Modifier.height(22.dp))
-            }
-
-            // Sección "Negocios cerca de ti"
+            // Sección "Negocios cerca de ti" o resultados de búsqueda
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -357,43 +361,81 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = (com.jagoo.app.data.BusinessType.entries.firstOrNull { it.key == selectedType }?.label ?: "Negocios") + " cerca de ti",
+                    text = if (isSearching) {
+                        "Resultados para \"$searchQuery\" (${restaurants.size})"
+                    } else {
+                        (com.jagoo.app.data.BusinessType.entries.firstOrNull { it.key == selectedType }?.label ?: "Negocios") + " cerca de ti"
+                    },
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = if (isSearching) 16.sp else 18.sp,
                     color = JagooTextPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
 
                 Text(
-                    text = "Ver todos",
+                    text = if (isSearching) "Limpiar" else "Ver todos",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooGreen,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .clickable(role = Role.Button, onClickLabel = "Ver todos los negocios") {
-                            onNavigateToCategory("Todos")
+                        .clickable(role = Role.Button, onClickLabel = if (isSearching) "Limpiar búsqueda" else "Ver todos los negocios") {
+                            if (isSearching) productViewModel.updateSearchQuery("")
+                            else onNavigateToCategory("Todos")
                         }
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = JagooSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                restaurants.forEach { restaurant ->
-                    RestaurantCard(
-                        restaurant = restaurant,
-                        isFavorite = favoriteIds.contains(restaurant.id),
-                        onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
-                        onClick = { onNavigateToRestaurant(restaurant.id) }
+            if (isSearching && restaurants.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = JagooSpacing.md, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "No encontramos resultados para \"$searchQuery\"",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = JagooTextPrimary
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Prueba con otro plato, categoría o nombre de negocio.",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 13.sp,
+                        color = com.jagoo.app.ui.theme.JagooTextMuted
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TextButton(onClick = { productViewModel.updateSearchQuery("") }) {
+                        Text(
+                            text = "Ver todos los negocios",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = JagooGreen
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = JagooSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    restaurants.forEach { restaurant ->
+                        RestaurantCard(
+                            restaurant = restaurant,
+                            isFavorite = favoriteIds.contains(restaurant.id),
+                            onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
+                            onClick = { onNavigateToRestaurant(restaurant.id) }
+                        )
+                    }
                 }
             }
 

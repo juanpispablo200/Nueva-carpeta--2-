@@ -39,15 +39,9 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import com.jagoo.app.data.IdAgeResult
-import com.jagoo.app.data.IdAgeVerifier
-import kotlinx.coroutines.launch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -174,17 +168,7 @@ fun CheckoutScreen(
     // Método de pago: efectivo o transferencia
     var paymentMethod by rememberSaveable { mutableStateOf("cash") }
     var cashText by rememberSaveable { mutableStateOf("") }
-    // Verificación estricta +18 (cédula ecuatoriana Módulo 10 + fecha de nacimiento >= 18 años)
-    var cedulaInput by rememberSaveable { mutableStateOf("") }
-    var birthDayInput by rememberSaveable { mutableStateOf("") }
-    var birthMonthInput by rememberSaveable { mutableStateOf("") }
-    var birthYearInput by rememberSaveable { mutableStateOf("") }
-    var ageConfirmed by rememberSaveable { mutableStateOf(false) }
-    var ageVerifiedInfo by rememberSaveable { mutableStateOf<String?>(null) }
-    var ageScanLoading by remember { mutableStateOf(false) }
-    var ageScanError by remember { mutableStateOf<String?>(null) }
     val checkoutContext = LocalContext.current
-    val ageScope = rememberCoroutineScope()
 
     // Referencia obligatoria del lugar: se guarda 1 sola vez por dirección;
     // si el usuario cambia a otra ubicación/dirección, vuelve a pedirla automáticamente.
@@ -201,46 +185,6 @@ fun CheckoutScreen(
     var editingReference by remember(addressKey) { mutableStateOf(savedReference.isBlank()) }
     val referenceMissing = primaryAddress != null && referenceInput.trim().length < 4
 
-    fun handleAgeResult(res: IdAgeResult) {
-        ageScanLoading = false
-        when (res) {
-            is IdAgeResult.Adult -> {
-                ageConfirmed = true
-                ageVerifiedInfo = "${res.age} años · Nac. ${res.birthDate}"
-                ageScanError = null
-            }
-            is IdAgeResult.Minor -> {
-                ageConfirmed = false
-                ageVerifiedInfo = null
-                ageScanError = "Menor de edad detectado (${res.age} años). Solo para mayores de 18."
-            }
-            is IdAgeResult.Unreadable -> {
-                ageConfirmed = false
-                ageVerifiedInfo = null
-                ageScanError = res.reason
-            }
-        }
-    }
-
-    val idCameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            ageScanLoading = true
-            ageScanError = null
-            ageScope.launch { handleAgeResult(IdAgeVerifier.verifyFromBitmap(bitmap)) }
-        }
-    }
-
-    val idGalleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            ageScanLoading = true
-            ageScanError = null
-            ageScope.launch { handleAgeResult(IdAgeVerifier.verifyFromUri(checkoutContext, uri)) }
-        }
-    }
     val tendered = CashRules.parseAmount(cashText)
     val change = tendered?.let { CashRules.change(total, it) }
     val cashError = paymentMethod == "cash" && cashText.isNotBlank() && change == null
@@ -252,7 +196,6 @@ fun CheckoutScreen(
     val prescriptionUri by cartViewModel.prescriptionUri.collectAsState()
 
     val needsPrescription = cartViewModel.cartRequiresPrescription
-    val hasAgeRestricted  = cartViewModel.cartHasAgeRestricted
     val belowMinimum      = subtotal < minOrder
     val zoneMissing       = zones.isNotEmpty() && selectedZone == null
     val loading           = orderState is OrderPlacement.Loading
@@ -286,7 +229,6 @@ fun CheckoutScreen(
     val transferProofMissing = paymentMethod == "transfer" && transferProofUri == null
     val canConfirm = primaryAddress != null && !referenceMissing && cartItems.isNotEmpty() && !loading && !uploadingTransferProof &&
         !belowMinimum && !zoneMissing &&
-        (!hasAgeRestricted || ageConfirmed) &&
         !transferProofMissing &&
         (paymentMethod == "transfer" || !cashError) &&
         (!needsPrescription || prescriptionUri != null)
@@ -790,225 +732,6 @@ fun CheckoutScreen(
                 }
             }
 
-            // ── Verificación automática de cédula (+18) ───────────────────────
-            if (hasAgeRestricted) {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (ageConfirmed) Color(0xFFE8F5E9) else JagooCardWhite
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        if (ageConfirmed) JagooGreen.copy(alpha = 0.4f) else Color(0xFFE0E4E2)
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (ageConfirmed) Icons.Default.CheckCircle else Icons.Default.Badge,
-                                contentDescription = null,
-                                tint = JagooGreen,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (ageConfirmed) "Cédula verificada (+18)" else "Verificación de cédula (+18)",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = JagooTextPrimary,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        }
-
-                        Text(
-                            text = if (ageConfirmed) {
-                                "Cédula ecuatoriana y mayoría de edad verificadas (" + (ageVerifiedInfo ?: "+18 años") + ")."
-                            } else {
-                                "Venta exclusiva para mayores de 18 años. Ingresa tu cédula ecuatoriana (10 dígitos) y fecha de nacimiento para validar."
-                            },
-                            fontFamily = PoppinsFontFamily,
-                            fontSize = 12.sp,
-                            color = if (ageConfirmed) JagooGreen else JagooTextMuted
-                        )
-
-                        OutlinedTextField(
-                            value = cedulaInput,
-                            onValueChange = {
-                                cedulaInput = it.filter(Char::isDigit).take(10)
-                                ageConfirmed = false
-                                ageVerifiedInfo = null
-                                ageScanError = null
-                            },
-                            label = { Text("Cédula ecuatoriana (10 dígitos)") },
-                            placeholder = { Text("Ej. 1104680135") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = birthDayInput,
-                                onValueChange = {
-                                    birthDayInput = it.filter(Char::isDigit).take(2)
-                                    ageConfirmed = false
-                                    ageScanError = null
-                                },
-                                label = { Text("Día") },
-                                placeholder = { Text("15") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = birthMonthInput,
-                                onValueChange = {
-                                    birthMonthInput = it.filter(Char::isDigit).take(2)
-                                    ageConfirmed = false
-                                    ageScanError = null
-                                },
-                                label = { Text("Mes") },
-                                placeholder = { Text("05") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = birthYearInput,
-                                onValueChange = {
-                                    birthYearInput = it.filter(Char::isDigit).take(4)
-                                    ageConfirmed = false
-                                    ageScanError = null
-                                },
-                                label = { Text("Año") },
-                                placeholder = { Text("1995") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1.3f)
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                when (val res = com.jagoo.app.data.EcuadorCedulaValidator.verifyAdult(
-                                    cedulaRaw = cedulaInput,
-                                    dayRaw = birthDayInput,
-                                    monthRaw = birthMonthInput,
-                                    yearRaw = birthYearInput
-                                )) {
-                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.ValidAdult -> {
-                                        ageConfirmed = true
-                                        ageVerifiedInfo = "${res.age} años · C.I. ${res.cedula}"
-                                        ageScanError = null
-                                    }
-                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.InvalidCedula -> {
-                                        ageConfirmed = false
-                                        ageVerifiedInfo = null
-                                        ageScanError = res.reason
-                                    }
-                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.InvalidBirthDate -> {
-                                        ageConfirmed = false
-                                        ageVerifiedInfo = null
-                                        ageScanError = res.reason
-                                    }
-                                    is com.jagoo.app.data.EcuadorCedulaValidator.ValidationResult.UnderAge -> {
-                                        ageConfirmed = false
-                                        ageVerifiedInfo = null
-                                        ageScanError = "No autorizado: debes tener al menos 18 años para comprar alcohol (edad: ${res.age} años)."
-                                    }
-                                }
-                            },
-                            shape = PillShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        ) {
-                            Text(
-                                text = if (ageConfirmed) "Cédula verificada (+18)" else "Validar cédula y edad (+18)",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
-                        }
-
-                        if (ageScanLoading) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    color = JagooGreen,
-                                    strokeWidth = 2.dp
-                                )
-                                Text(
-                                    text = "Analizando cédula en el dispositivo…",
-                                    fontFamily = PoppinsFontFamily,
-                                    fontSize = 12.sp,
-                                    color = JagooGreen
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = { idCameraLauncher.launch(null) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                                ) {
-                                    Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(17.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (ageConfirmed) "Reescanear" else "Tomar foto",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = Color.White
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = { idGalleryLauncher.launch("image/*") },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, JagooGreen.copy(alpha = 0.4f)),
-                                    modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                                ) {
-                                    Icon(Icons.Default.PhotoLibrary, null, tint = JagooGreen, modifier = Modifier.size(17.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Galería",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = JagooGreen
-                                    )
-                                }
-                            }
-                        }
-
-                        if (ageScanError != null) {
-                            Text(
-                                text = ageScanError!!,
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 12.sp,
-                                color = JagooRed,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
-                            )
-                        }
-                    }
-                }
-            }
             if (needsPrescription) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -1314,7 +1037,7 @@ fun CheckoutScreen(
                     cartViewModel.placeOrder(
                         paymentMethod = paymentMethod,
                         cashTendered = effectiveCashTendered,
-                        ageConfirmed = ageConfirmed,
+                        ageConfirmed = true,
                         transferProofUri = if (paymentMethod == "transfer") transferProofUri else null
                     )
                 },
@@ -1345,7 +1068,6 @@ fun CheckoutScreen(
                             referenceMissing -> "Agrega una referencia de tu ubicación"
                             zoneMissing -> "Elige tu zona de entrega"
                             belowMinimum -> "Pedido mínimo $${String.format(Locale.US, "%.2f", minOrder)}"
-                            hasAgeRestricted && !ageConfirmed -> "Valida tu cédula (+18) para continuar"
                             needsPrescription && prescriptionUri == null -> "Adjunta la receta médica"
                             transferProofMissing -> "Adjunta el comprobante para confirmar"
                             else -> "Confirmar pedido · $${String.format(Locale.US, "%.2f", total)}"

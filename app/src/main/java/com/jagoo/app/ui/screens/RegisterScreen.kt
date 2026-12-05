@@ -1,5 +1,8 @@
 package com.jagoo.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,12 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -51,10 +56,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -68,7 +75,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.data.EcuadorCedulaValidator
+import com.jagoo.app.data.IdAgeResult
+import com.jagoo.app.data.IdAgeVerifier
 import com.jagoo.app.ui.components.LegalLinks
+import kotlinx.coroutines.launch
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
@@ -107,6 +117,49 @@ fun RegisterScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var otpCode         by remember { mutableStateOf("") }
     var submitAttempted by remember { mutableStateOf(false) }
+    var cedulaPhotoCaptured by remember { mutableStateOf(false) }
+    var cedulaScanLoading by remember { mutableStateOf(false) }
+    var cedulaScanNotice by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scanScope = rememberCoroutineScope()
+
+    fun handleCedulaScan(res: IdAgeResult) {
+        cedulaScanLoading = false
+        cedulaPhotoCaptured = true
+        when (res) {
+            is IdAgeResult.Adult -> {
+                authViewModel.onBirthDateChange(res.birthDate)
+                cedulaScanNotice = "Foto capturada · Fecha detectada: ${res.birthDate} (${res.age} años)"
+            }
+            is IdAgeResult.Minor -> {
+                authViewModel.onBirthDateChange(res.birthDate)
+                cedulaScanNotice = "Foto capturada · Fecha detectada: ${res.birthDate} (${res.age} años)"
+            }
+            is IdAgeResult.Unreadable -> {
+                cedulaScanNotice = "Foto de cédula capturada. Verifica que tu número y fecha estén correctos."
+            }
+        }
+    }
+
+    val cedulaCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            cedulaScanLoading = true
+            cedulaScanNotice = null
+            scanScope.launch { handleCedulaScan(IdAgeVerifier.verifyFromBitmap(bitmap)) }
+        }
+    }
+
+    val cedulaGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            cedulaScanLoading = true
+            cedulaScanNotice = null
+            scanScope.launch { handleCedulaScan(IdAgeVerifier.verifyFromUri(context, uri)) }
+        }
+    }
 
     // Validaciones en vivo por campo (mensajes claros debajo de cada campo)
     val nameError = remember(fullName, submitAttempted) {
@@ -201,7 +254,7 @@ fun RegisterScreen(
             )
 
             Text(
-                text = "Rápido, seguro y sin escanear documentos",
+                text = "Valida tu identidad con tu cédula una sola vez",
                 fontFamily = PoppinsFontFamily,
                 fontSize = 13.5.sp,
                 color = JagooTextMuted,
@@ -283,6 +336,104 @@ fun RegisterScreen(
                 colors = textFieldColorsRegister(),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // ── Captura de foto de cédula (dentro del registro) ───────────
+            Surface(
+                color = if (cedulaPhotoCaptured) VerifiedGreenBg else Color.White,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (cedulaPhotoCaptured) JagooGreen.copy(alpha = 0.45f) else Color(0xFFDDE2DF)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 4.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (cedulaPhotoCaptured) Icons.Default.CheckCircle else Icons.Default.CameraAlt,
+                            contentDescription = null,
+                            tint = JagooGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (cedulaPhotoCaptured) "Foto de cédula capturada" else "Capturar foto de tu cédula",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = JagooTextPrimary
+                        )
+                    }
+                    Text(
+                        text = cedulaScanNotice
+                            ?: "Toma una foto o sube una imagen de tu cédula para completar tu verificación en el registro.",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 11.5.sp,
+                        color = if (cedulaPhotoCaptured) JagooGreen else JagooTextMuted
+                    )
+                    if (cedulaScanLoading) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = JagooGreen,
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = "Analizando cédula…",
+                                fontFamily = PoppinsFontFamily,
+                                fontSize = 12.sp,
+                                color = JagooGreen
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { cedulaCameraLauncher.launch(null) },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            ) {
+                                Icon(Icons.Default.CameraAlt, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = if (cedulaPhotoCaptured) "Retomar foto" else "Tomar foto",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color.White
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { cedulaGalleryLauncher.launch("image/*") },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, JagooGreen.copy(alpha = 0.45f)),
+                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            ) {
+                                Icon(Icons.Default.PhotoLibrary, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Galería",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = JagooGreen
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // Aviso informativo si es menor de 18 años (sí permite registrarse)
             if (computedAge != null && computedAge < 18) {

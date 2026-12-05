@@ -55,21 +55,41 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     private val _selectedType = MutableStateFlow<String?>(null)
     val selectedType: StateFlow<String?> = _selectedType.asStateFlow()
 
-    /** Negocios activos del tipo elegido. */
+    private val _selectedCategory = MutableStateFlow<String?>(null)
+    val selectedCategory: StateFlow<String?> = _selectedCategory.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    /** Negocios activos filtrados por tipo y búsqueda (incluye coincidencia en platos). */
     val visibleRestaurants: StateFlow<List<Restaurant>> =
-        kotlinx.coroutines.flow.combine(_restaurants, _selectedType) { list, type ->
-            list.filter { it.isActive && (type == null || it.businessType == type) }
+        kotlinx.coroutines.flow.combine(_restaurants, _selectedType, _searchQuery, _dishes) { list, type, query, allDishes ->
+            val q = query.trim().lowercase()
+            val matchingRestaurantIdsByDish = if (q.isNotEmpty()) {
+                allDishes.filter { d ->
+                    d.isAvailable && (
+                        d.name.lowercase().contains(q) ||
+                            d.description.lowercase().contains(q)
+                        )
+                }.map { it.restaurantId }.toSet()
+            } else {
+                emptySet()
+            }
+            list.filter { r ->
+                r.isActive &&
+                    (type == null || r.businessType == type) &&
+                    (q.isEmpty() ||
+                        r.name.lowercase().contains(q) ||
+                        r.category.lowercase().contains(q) ||
+                        r.description.lowercase().contains(q) ||
+                        matchingRestaurantIdsByDish.contains(r.id))
+            }
         }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, RestaurantData.restaurants)
 
     fun selectType(key: String?) {
         _selectedType.value = if (_selectedType.value == key) null else key
         _selectedCategory.value = null
     }
-    private val _selectedCategory = MutableStateFlow<String?>(null)
-    val selectedCategory: StateFlow<String?> = _selectedCategory.asStateFlow()
-
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
     private val _favoriteRestaurantIds = MutableStateFlow<Set<String>>(emptySet())
     val favoriteRestaurantIds: StateFlow<Set<String>> = _favoriteRestaurantIds.asStateFlow()
@@ -208,7 +228,10 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     // ── Filtros y búsqueda ────────────────────────────────────────────────────
     fun selectFilterChip(chip: String)      { _selectedFilterChip.value = chip }
     fun selectCategory(name: String?)       { _selectedCategory.value = name }
-    fun updateSearchQuery(query: String)    { _searchQuery.value = query }
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+        if (query.isNotBlank()) loadAllDishesIfNeeded()
+    }
 
     // ── Favoritos persistentes en Supabase ───────────────────────────────────
     private fun loadFavoritesFromSupabase() {
