@@ -658,7 +658,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     withTimeout(60_000L) {
                         supabase.storage["payment-proofs"].upload(path, bytes) {
                             contentType = io.ktor.http.ContentType.Image.JPEG
-                            upsert = false
+                            upsert = true
                         }
                     }
                     uploadedProofPath = path

@@ -106,6 +106,7 @@ import com.jagoo.app.ui.components.NoticeCard
 import com.jagoo.app.viewmodel.OrderPlacement
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -131,12 +132,30 @@ fun CheckoutScreen(
     var transferUploadError by remember { mutableStateOf<String?>(null) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
     var couponExpanded by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val transferProofPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            transferProofUri = uri
             transferUploadError = null
+            scope.launch {
+                val cachedUri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val jpegBytes = com.jagoo.app.data.ImageCompressor.compressToJpeg(context, uri)
+                        val cacheFile = java.io.File(context.cacheDir, "transfer_proof_pending.jpg")
+                        cacheFile.writeBytes(jpegBytes)
+                        android.net.Uri.fromFile(cacheFile)
+                    }.getOrNull()
+                }
+                if (cachedUri != null) {
+                    transferProofUri = cachedUri
+                    transferUploadError = null
+                } else {
+                    transferProofUri = null
+                    transferUploadError = "No se pudo leer esa imagen. Selecciona una foto o captura en JPG/PNG."
+                }
+            }
         }
     }
     val cartItems by cartViewModel.cartItems.collectAsState()
@@ -1015,7 +1034,11 @@ fun CheckoutScreen(
 
             // ── Confirmar ─────────────────────────────────────────────────────
             (orderState as? OrderPlacement.Failed)?.let {
-                ErrorCard(message = it.error.message)
+                val diag = it.error.detail?.take(120)?.takeIf { d -> d.isNotBlank() }
+                ErrorCard(
+                    message = if (diag != null) "${it.error.message}\n(${it.error.code}: $diag)"
+                              else "${it.error.message} (${it.error.code})"
+                )
             }
 
             if (belowMinimum) {
