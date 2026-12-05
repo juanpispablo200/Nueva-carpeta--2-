@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, Package, ShoppingBag, ShieldCheck,
-  Check, X, Clock, CreditCard, Banknote, RefreshCw
+  Check, X, Clock, CreditCard, Banknote, RefreshCw, MessageSquare
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
 import type { Restaurant, Order, Dish } from '../../lib/types'
@@ -287,10 +287,11 @@ export default function RestaurantHomePage() {
 
   return (
     <AppLayout role="restaurant" userName={businessName} businessType={restaurant?.business_type}>
-      {/* Barra segmentada de 4 pestañas */}
+      {/* Barra segmentada de pestañas */}
       <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
         {([
           ['pedidos', 'Pedidos', isFarmacia || isTienda ? ShoppingBag : UtensilsCrossed],
+          ...(isFarmacia ? [['chat', 'Chat clientes', MessageSquare] as const] : []),
           ['menu', isLicoreria || isFarmacia || isTienda ? 'Productos' : 'Menú', isLicoreria ? Wine : isFarmacia ? Pill : isTienda ? Package : BookOpen],
           ['promos', 'Promociones', Tag],
           ['negocio', 'Mi negocio', Store],
@@ -671,6 +672,19 @@ export default function RestaurantHomePage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Botón flotante de Chat Farmacia (siempre visible en el panel de farmacia) */}
+      {isFarmacia && tab !== 'chat' && (
+        <button
+          type="button"
+          onClick={() => setTab('chat')}
+          aria-label="Abrir chat con clientes"
+          className="fixed right-5 bottom-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#0B5D2E] text-white font-bold text-sm shadow-xl hover:brightness-110 transition border-2 border-[#FFD600]"
+        >
+          <MessageSquare size={18} className="text-[#FFD600]" />
+          <span>Chat clientes</span>
+        </button>
       )}
 
       {/* Toast flotante */}
