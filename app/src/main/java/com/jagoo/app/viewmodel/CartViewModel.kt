@@ -743,6 +743,10 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     localRepo.saveOrder(created)
                     lastOrder = created
+                    // Quitar del carrito los ítems de este negocio apenas se confirme en servidor
+                    // para que un fallo en un negocio posterior nunca duplique pedidos ya creados.
+                    _cartItems.update { current -> current.filterNot { it.restaurantId == storeId } }
+                    persistCart(_cartItems.value)
                     storeIdx++
                 }
 
