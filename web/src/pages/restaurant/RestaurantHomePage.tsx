@@ -9,7 +9,7 @@ import type { Restaurant, Order, Dish } from '../../lib/types'
 import { useOrders } from '../../hooks/useOrders'
 import MenuEditor from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
-import RestaurantProfileEditor, { evaluateScheduleOpen } from '../../components/restaurant/RestaurantProfileEditor'
+import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfileEditor'
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
 import AppLayout from '../../components/layout/AppLayout'
@@ -205,26 +205,40 @@ export default function RestaurantHomePage() {
     prevPendingRef.current = pendingCount
   }, [pendingCount])
 
-  // Sincronización automática de apertura/cierre según horario y ley seca
-  const scheduleStatus = useMemo(
-    () => evaluateScheduleOpen(restaurant?.opening_hours, restaurant?.dry_law_blocked),
-    [restaurant?.opening_hours, restaurant?.dry_law_blocked]
-  )
+  const [togglingOpen, setTogglingOpen] = useState(false)
 
-  useEffect(() => {
-    if (!restaurant) return
-    if (restaurant.is_open !== scheduleStatus.isOpen) {
-      supabase
-        .from('restaurants')
-        .update({ is_open: scheduleStatus.isOpen })
-        .eq('id', restaurant.id)
-        .then(({ error }) => {
-          if (!error) {
-            setRestaurant(r => (r ? { ...r, is_open: scheduleStatus.isOpen } : r))
-          }
-        })
+  // Control manual de disponibilidad (Activo / Desactivado) para todos los negocios
+  const isBusinessOpen = Boolean(restaurant?.is_open) && !restaurant?.dry_law_blocked
+  const scheduleStatus = {
+    isOpen: isBusinessOpen,
+    label: restaurant?.dry_law_blocked
+      ? 'Bloqueado (ley seca)'
+      : isBusinessOpen
+        ? 'Activo · recibiendo pedidos'
+        : 'Desactivado · cerrado',
+  }
+
+  async function toggleBusinessOpen() {
+    if (!restaurant || togglingOpen) return
+    if (restaurant.dry_law_blocked) {
+      showToast('Desactiva el bloqueo de ley seca en Mi negocio para abrir.')
+      return
     }
-  }, [restaurant?.id, scheduleStatus.isOpen])
+    const next = !restaurant.is_open
+    setTogglingOpen(true)
+    setRestaurant(r => (r ? { ...r, is_open: next } : r))
+    const { error } = await supabase
+      .from('restaurants')
+      .update({ is_open: next })
+      .eq('id', restaurant.id)
+    setTogglingOpen(false)
+    if (error) {
+      setRestaurant(r => (r ? { ...r, is_open: !next } : r))
+      showToast('No se pudo cambiar el estado del negocio')
+    } else {
+      showToast(next ? 'Negocio ACTIVADO · recibiendo pedidos' : 'Negocio DESACTIVADO')
+    }
+  }
 
   // KPIs reales de hoy
   const kpis = useMemo(() => {
@@ -287,8 +301,9 @@ export default function RestaurantHomePage() {
 
   return (
     <AppLayout role="restaurant" userName={businessName} businessType={restaurant?.business_type}>
-      {/* Barra segmentada de pestañas */}
-      <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 mb-5 overflow-x-auto">
+      {/* Barra segmentada de pestañas + interruptor global Activo / Desactivado */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 overflow-x-auto">
         {([
           ['pedidos', 'Pedidos', isFarmacia || isTienda ? ShoppingBag : UtensilsCrossed],
           ...(isFarmacia ? [['chat', 'Chat clientes', MessageSquare] as const] : []),
@@ -318,6 +333,35 @@ export default function RestaurantHomePage() {
             </button>
           )
         })}
+        </div>
+
+        {/* Interruptor manual Activo / Desactivado (visible en todas las secciones del negocio) */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isBusinessOpen}
+          disabled={togglingOpen}
+          onClick={toggleBusinessOpen}
+          className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border text-sm font-bold transition shadow-sm shrink-0 ${
+            isBusinessOpen
+              ? 'bg-[#0B5D2E] text-white border-[#0B5D2E]'
+              : 'bg-white text-[#5A5A5A] border-[#D5DBD7]'
+          }`}
+        >
+          <span className={`w-2.5 h-2.5 rounded-full ${isBusinessOpen ? 'bg-[#FFD600]' : 'bg-red-500'}`} />
+          <span>{isBusinessOpen ? 'Activo' : 'Desactivado'}</span>
+          <span
+            className={`relative inline-flex w-10 h-5 rounded-full transition-colors ${
+              isBusinessOpen ? 'bg-[#FFD600]' : 'bg-[#C5CBC8]'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
+                isBusinessOpen ? 'translate-x-5' : ''
+              }`}
+            />
+          </span>
+        </button>
       </div>
 
       {/* Contenido por pestaña */}
@@ -332,7 +376,7 @@ export default function RestaurantHomePage() {
           weeklyBars={weeklyBars}
           onUpdateStatus={updateStatus}
           onGoProductos={() => selectTab('menu')}
-          onGoNegocio={() => selectTab('negocio')}
+          onGoNegocio={toggleBusinessOpen}
           onToast={showToast}
         />
       ) : tab === 'pedidos' ? (
@@ -345,7 +389,7 @@ export default function RestaurantHomePage() {
               </h2>
               <button
                 type="button"
-                onClick={() => selectTab('negocio')}
+                onClick={toggleBusinessOpen}
                 className="mt-2.5 inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors px-3.5 py-1.5 rounded-full text-xs font-semibold"
               >
                 <span

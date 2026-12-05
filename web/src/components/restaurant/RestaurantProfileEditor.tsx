@@ -55,11 +55,6 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
   const [phone, setPhone] = useState(restaurant.phone ?? '')
   const [dryLawBlocked, setDryLawBlocked] = useState(Boolean(restaurant.dry_law_blocked))
   const isLicoreria = restaurant.business_type === 'licoreria'
-  const [schedule, setSchedule] = useState<DaySchedule[]>(
-    Array.isArray(restaurant.opening_hours) && restaurant.opening_hours.length === 7
-      ? restaurant.opening_hours
-      : DEFAULT_SCHEDULE
-  )
   const [logoUrl, setLogoUrl] = useState(restaurant.logo_url ?? '')
   const [coverUrl, setCoverUrl] = useState(restaurant.cover_url ?? '')
   const [logoFile, setLogoFile] = useState<File | null>(null)
@@ -69,10 +64,6 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
 
   const logoRef = useRef<HTMLInputElement>(null)
   const coverRef = useRef<HTMLInputElement>(null)
-
-  function updateDay(index: number, patch: Partial<DaySchedule>) {
-    setSchedule(prev => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)))
-  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -88,16 +79,14 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       if (logoFile) nextLogo = await uploadPublicImage(`businesses/${restaurant.id}/logo`, logoFile, 512)
       if (coverFile) nextCover = await uploadPublicImage(`businesses/${restaurant.id}/cover`, coverFile, 1200)
 
-      const autoOpen = evaluateScheduleOpen(schedule, dryLawBlocked).isOpen
       const patch = {
         name:            name.trim(),
         description:     description.trim(),
         address:         address.trim() || 'Loja, Ecuador',
         delivery_time:   deliveryTime.trim() || '15 - 20 min',
         phone:           phone.trim() || null,
-        opening_hours:   schedule,
         dry_law_blocked: dryLawBlocked,
-        is_open:         autoOpen,
+        is_open:         dryLawBlocked ? false : restaurant.is_open,
         logo_url:        nextLogo,
         cover_url:       nextCover,
       }
@@ -109,7 +98,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       setLogoUrl(nextLogo)
       setCoverUrl(nextCover)
       onSaved({ ...restaurant, ...patch })
-      setMsg({ type: 'ok', text: 'Horario automático y datos del negocio guardados.' })
+      setMsg({ type: 'ok', text: 'Datos del negocio guardados.' })
     } catch (err: unknown) {
       setMsg({ type: 'err', text: err instanceof Error ? err.message : 'No se pudo guardar.' })
     } finally {
@@ -121,7 +110,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
     <div className="space-y-5">
       <SectionHeader
         title="Mi negocio"
-        description={`Tipo: ${BUSINESS_LABEL[restaurant.business_type ?? 'restaurante']}${restaurant.permit_number ? ` · Permiso: ${restaurant.permit_number}` : ''} · Apertura y cierre automáticos por horario`}
+        description={`Tipo: ${BUSINESS_LABEL[restaurant.business_type ?? 'restaurante']}${restaurant.permit_number ? ` · Permiso: ${restaurant.permit_number}` : ''}`}
       />
 
       {msg && (
@@ -131,50 +120,6 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
       )}
 
       <form onSubmit={save} className="space-y-4">
-        {/* Tarjeta Horario de atención (Lunes a Domingo) */}
-        <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#6B7A70] mb-1">
-            <Clock size={15} />
-            <span>Horario de atención (automático)</span>
-          </div>
-
-          <div className="space-y-2.5">
-            {schedule.map((d, idx) => (
-              <div key={d.day} className="grid grid-cols-[88px_1fr_1fr_46px] gap-2.5 items-center">
-                <span className="text-sm font-bold text-[#12251A]">{d.day}</span>
-                <input
-                  type="time"
-                  value={d.open}
-                  disabled={!d.enabled}
-                  onChange={e => updateDay(idx, { open: e.target.value })}
-                  className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
-                />
-                <input
-                  type="time"
-                  value={d.close}
-                  disabled={!d.enabled}
-                  onChange={e => updateDay(idx, { close: e.target.value })}
-                  className="w-full bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[#0F5132]/25"
-                />
-                <button
-                  type="button"
-                  onClick={() => updateDay(idx, { enabled: !d.enabled })}
-                  aria-label={`${d.day} ${d.enabled ? 'abierto' : 'cerrado'}`}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${
-                    d.enabled ? 'bg-[#0F5132]' : 'bg-[#9AA8A0]'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
-                      d.enabled ? 'translate-x-5' : ''
-                    }`}
-                  />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Dirección, Teléfono y Tiempo de preparación */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
