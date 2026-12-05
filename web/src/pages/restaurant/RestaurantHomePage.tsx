@@ -206,6 +206,40 @@ export default function RestaurantHomePage() {
   }, [pendingCount])
 
   const [togglingOpen, setTogglingOpen] = useState(false)
+  const [unreadChatCount, setUnreadChatCount] = useState(0)
+
+  // Aviso sonoro + badge en tiempo real cuando un cliente envía un mensaje al Chat Farmacia
+  useEffect(() => {
+    if (!restaurant?.id || !isFarmacia) return
+    const ch = supabase
+      .channel(`pharma-alert-${restaurant.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'mensajes' },
+        async payload => {
+          const rec = payload.new as { conversacion_id?: string; autor_id?: string; tipo?: string }
+          if (!rec?.conversacion_id || rec.tipo === 'propuesta' || rec.tipo === 'sistema') return
+          const { data: u } = await supabase.auth.getUser()
+          if (rec.autor_id && rec.autor_id === u.user?.id) return
+          const { data: conv } = await supabase
+            .from('conversaciones')
+            .select('negocio_id')
+            .eq('id', rec.conversacion_id)
+            .single()
+          if (conv?.negocio_id !== restaurant.id) return
+          playOrderBeep()
+          showToast('💬 Nuevo mensaje de cliente en Chat Farmacia')
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Jagoo Farmacia — Nuevo mensaje', {
+              body: 'Un cliente escribió en el Chat Farmacia',
+            })
+          }
+          setUnreadChatCount(c => (tab === 'chat' ? 0 : c + 1))
+        }
+      )
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [restaurant?.id, isFarmacia, tab])
 
   // Control manual de disponibilidad (Activo / Desactivado) para todos los negocios
   const isBusinessOpen = Boolean(restaurant?.is_open) && !restaurant?.dry_law_blocked
@@ -316,7 +350,10 @@ export default function RestaurantHomePage() {
             <button
               key={key}
               type="button"
-              onClick={() => selectTab(key)}
+              onClick={() => {
+                if (key === 'chat') setUnreadChatCount(0)
+                selectTab(key)
+              }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                 active
                   ? 'bg-[#0F5132] text-white shadow-sm'
@@ -328,6 +365,11 @@ export default function RestaurantHomePage() {
               {key === 'pedidos' && pendingCount > 0 && (
                 <span className="bg-[#FFD400] text-[#082A1A] text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
                   {pendingCount}
+                </span>
+              )}
+              {key === 'chat' && unreadChatCount > 0 && (
+                <span className="bg-red-600 text-white text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none animate-pulse">
+                  {unreadChatCount}
                 </span>
               )}
             </button>
@@ -704,12 +746,20 @@ export default function RestaurantHomePage() {
       {isFarmacia && tab !== 'chat' && (
         <button
           type="button"
-          onClick={() => setTab('chat')}
+          onClick={() => {
+            setUnreadChatCount(0)
+            setTab('chat')
+          }}
           aria-label="Abrir chat con clientes"
           className="fixed right-5 bottom-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#0B5D2E] text-white font-bold text-sm shadow-xl hover:brightness-110 transition border-2 border-[#FFD600]"
         >
           <MessageSquare size={18} className="text-[#FFD600]" />
           <span>Chat clientes</span>
+          {unreadChatCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-red-600 text-white font-extrabold text-xs animate-pulse">
+              {unreadChatCount}
+            </span>
+          )}
         </button>
       )}
 
