@@ -109,12 +109,16 @@ export default function DriverVerificationDrawer({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mensajes_verificacion', filter: `repartidor_id=eq.${driver.id}` }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'documentos_repartidor', filter: `repartidor_id=eq.${driver.id}` }, () => loadAll())
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    const poll = setInterval(() => { loadAll() }, 5000)
+    return () => {
+      clearInterval(poll)
+      supabase.removeChannel(ch)
+    }
   }, [driver.id])
 
   const docsByTipo = Object.fromEntries(docs.map(d => [d.tipo, d])) as Partial<Record<'cedula' | 'licencia' | 'matricula', DriverDocRow>>
   const approvedCount = (['cedula', 'licencia', 'matricula'] as const).filter(t => docsByTipo[t]?.estado === 'aprobado').length
-  const threadOpen = ['pendiente', 'en_revision', 'correccion'].includes(estado)
+  const threadOpen = true
   const badge = VERIF_BADGE[estado] || VERIF_BADGE.pendiente
 
   async function aprobarDoc(tipo: 'cedula' | 'licencia' | 'matricula') {

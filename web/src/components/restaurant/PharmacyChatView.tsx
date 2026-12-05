@@ -80,7 +80,11 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
       .channel(`pharma-convs-${restaurantId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversaciones', filter: `negocio_id=eq.${restaurantId}` }, () => loadConvs())
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    const poll = setInterval(() => { loadConvs() }, 5000)
+    return () => {
+      clearInterval(poll)
+      supabase.removeChannel(ch)
+    }
   }, [restaurantId])
 
   useEffect(() => {
@@ -91,7 +95,11 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mensajes', filter: `conversacion_id=eq.${selectedId}` }, () => loadThread(selectedId))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'propuestas', filter: `conversacion_id=eq.${selectedId}` }, () => loadThread(selectedId))
       .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    const poll = setInterval(() => { loadThread(selectedId) }, 5000)
+    return () => {
+      clearInterval(poll)
+      supabase.removeChannel(ch)
+    }
   }, [selectedId])
 
   const activeConv = convs.find(c => c.id === selectedId) || null

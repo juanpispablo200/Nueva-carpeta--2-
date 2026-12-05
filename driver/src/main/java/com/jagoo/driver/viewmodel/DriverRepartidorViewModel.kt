@@ -79,6 +79,7 @@ private data class DriverProfileSyncRow(
     @SerialName("full_name")            val fullName: String?      = null,
     @SerialName("is_available")         val isAvailable: Boolean   = false,
     val plate: String?                                              = null,
+    @SerialName("vehicle_type")         val vehicleType: String?   = null,
     @SerialName("base_zone_label")      val baseZoneLabel: String? = null,
     @SerialName("base_zone_lat")        val baseZoneLat: Double?   = null,
     @SerialName("base_zone_lng")        val baseZoneLng: Double?   = null,
@@ -107,6 +108,9 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
     private val _driverPlate = MutableStateFlow("")
     val driverPlate: StateFlow<String> = _driverPlate.asStateFlow()
+
+    private val _vehicleType = MutableStateFlow("moto")
+    val vehicleType: StateFlow<String> = _vehicleType.asStateFlow()
 
     private val _baseZoneLabel = MutableStateFlow("")
     val baseZoneLabel: StateFlow<String> = _baseZoneLabel.asStateFlow()
@@ -164,6 +168,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
             while (true) {
                 kotlinx.coroutines.delay(8_000L)
                 if (_isAvailable.value || _misPedidos.value.isNotEmpty()) cargarPedidos()
+                cargarVerificacion()
             }
         }
     }
@@ -178,6 +183,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 _isAvailable.value = row.isAvailable
                 row.fullName?.takeIf { it.isNotBlank() }?.let { _driverName.value = it }
                 row.plate?.takeIf { it.isNotBlank() }?.let { _driverPlate.value = it.uppercase() }
+                row.vehicleType?.takeIf { it.isNotBlank() }?.let { _vehicleType.value = it.lowercase() }
                 row.baseZoneLabel?.takeIf { it.isNotBlank() }?.let { _baseZoneLabel.value = it }
                 if (row.baseZoneLat != null && row.baseZoneLng != null) {
                     _baseZoneLatLng.value = row.baseZoneLat to row.baseZoneLng
@@ -266,6 +272,28 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 onResult(null)
             } catch (_: Exception) {
                 onResult("No se pudo enviar el aviso. Intenta nuevamente.")
+            }
+        }
+    }
+
+    fun enviarMensajeAdmin(texto: String, onResult: (String?) -> Unit) {
+        val clean = texto.trim()
+        if (clean.isBlank()) {
+            onResult("Escribe un mensaje antes de enviar.")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                kotlinx.coroutines.withTimeout(15_000L) {
+                    supabase.postgrest.rpc(
+                        "driver_enviar_mensaje_admin",
+                        buildJsonObject { put("p_contenido", clean) }
+                    )
+                }
+                cargarVerificacion()
+                onResult(null)
+            } catch (_: Exception) {
+                onResult("No se pudo enviar el mensaje. Revisa tu conexión.")
             }
         }
     }

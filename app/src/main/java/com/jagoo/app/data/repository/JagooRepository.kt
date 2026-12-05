@@ -258,9 +258,9 @@ class SupabaseJagooRepository(
             put("p_coupon_code", couponCode)
             put("p_prescription_path", prescriptionPath)
             put("p_age_confirmed", ageConfirmed)
-            if (deliveryLat != null) put("p_delivery_lat", deliveryLat)
-            if (deliveryLng != null) put("p_delivery_lng", deliveryLng)
-            if (!deliveryReference.isNullOrBlank()) put("p_delivery_reference", deliveryReference)
+            put("p_delivery_lat", deliveryLat)
+            put("p_delivery_lng", deliveryLng)
+            put("p_delivery_reference", deliveryReference?.takeIf { it.isNotBlank() })
         }
         return supabase.postgrest.rpc("create_order", params)
             .decodeAs<com.jagoo.app.data.remote.CreateOrderResponse>()

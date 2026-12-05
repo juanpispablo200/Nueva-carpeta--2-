@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  ShoppingBag, Bike, X, ChevronLeft, ChevronRight, RefreshCw,
+  ShoppingBag, X, ChevronLeft, ChevronRight, RefreshCw,
   SlidersHorizontal, Calendar
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Order, OrderStatus, Restaurant } from '../../lib/types'
 import type { Profile } from '../../lib/types'
-import { StatusBadge, EmptyState, Skeleton } from '../../components/ui'
+import { EmptyState, Skeleton } from '../../components/ui'
 import { STATUS_LABEL } from '../../lib/types'
-import AssignCourierModal from '../../components/admin/AssignCourierModal'
-import { useToast } from '../../components/common/ToastContext'
 
 const PAGE_SIZE    = 20
 const ALL_STATUSES: OrderStatus[] = ['pending','accepted','preparing','ready','on_the_way','delivered','cancelled']
@@ -38,11 +36,9 @@ export default function PedidosAdminPage() {
   const [loading,      setLoading]      = useState(true)
   const [restaurants,  setRestaurants]  = useState<Restaurant[]>([])
   const [couriers,     setCouriers]     = useState<Profile[]>([])
-  const [assignOrder,  setAssignOrder]  = useState<OrderWithCourier | null>(null)
   const [searchInput,  setSearchInput]  = useState(params.get('q') ?? '')
   const [showFilters,  setShowFilters]  = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const toast = useToast()
 
   const status       = params.get('status')   ?? ''
   const restaurantId = params.get('rest')     ?? ''
@@ -268,7 +264,7 @@ export default function PedidosAdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--color-border)] bg-[var(--color-bg)]">
-                    {['Pedido', 'Negocio', 'Total', 'Estado', 'Repartidor', 'Fecha', ''].map(h => (
+                    {['Pedido', 'Negocio', 'Total', 'Estado', 'Repartidor', 'Fecha'].map(h => (
                       <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-[var(--color-ink-sub)] uppercase tracking-wide whitespace-nowrap">
                         {h}
                       </th>
@@ -278,7 +274,6 @@ export default function PedidosAdminPage() {
                 <tbody className="divide-y divide-[var(--color-border)]">
                   {orders.map(o => {
                     const courier   = o.courier_id ? courierById.get(o.courier_id) : undefined
-                    const canAssign = !['delivered', 'cancelled'].includes(o.status)
                     const statusCls = STATUS_COLOR[o.status] ?? 'bg-slate-50 text-slate-700 border-slate-200'
                     return (
                       <tr key={o.id} className="hover:bg-[var(--color-bg)] transition-colors group">
@@ -322,18 +317,6 @@ export default function PedidosAdminPage() {
                         <td className="px-5 py-3.5 text-xs text-[var(--color-ink-muted)] whitespace-nowrap">
                           {new Date(o.created_at).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
-                        {/* Acción */}
-                        <td className="px-5 py-3.5">
-                          {canAssign && (
-                            <button
-                              onClick={() => setAssignOrder(o)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-brand-700)] bg-[var(--color-brand-100)] hover:bg-[var(--color-brand-200)] transition-colors opacity-80 group-hover:opacity-100"
-                            >
-                              <Bike size={12} />
-                              {o.courier_id ? 'Reasignar' : 'Asignar'}
-                            </button>
-                          )}
-                        </td>
                       </tr>
                     )
                   })}
@@ -371,22 +354,6 @@ export default function PedidosAdminPage() {
           </>
         )}
       </div>
-
-      {/* ── Modal asignar ─────────────────────────────────────────────────── */}
-      {assignOrder && (
-        <AssignCourierModal
-          orderId={assignOrder.id}
-          currentCourierId={assignOrder.courier_id}
-          onClose={() => setAssignOrder(null)}
-          onSuccess={(courierId, courierName) => {
-            setOrders(prev =>
-              prev.map(o => o.id === assignOrder.id ? { ...o, courier_id: courierId } : o)
-            )
-            toast.success(`Repartidor ${courierName} asignado`)
-            setAssignOrder(null)
-          }}
-        />
-      )}
     </div>
   )
 }

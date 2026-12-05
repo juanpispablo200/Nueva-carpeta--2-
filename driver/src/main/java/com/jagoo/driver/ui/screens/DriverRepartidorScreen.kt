@@ -84,6 +84,7 @@ import com.jagoo.driver.data.remote.DriverOrderDto
 import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.util.PhoneRules
 import com.jagoo.driver.viewmodel.DriverRepartidorViewModel
+import com.jagoo.driver.viewmodel.VerificationMessageDto
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -113,21 +114,25 @@ fun DriverRepartidorScreen(
     var isAccepting     by remember { mutableStateOf(false) }
     var errorDialog     by remember { mutableStateOf<String?>(null) }
     val baseZoneLabel       by repartidorViewModel.baseZoneLabel.collectAsState()
+    val vehicleType         by repartidorViewModel.vehicleType.collectAsState()
     val estadoVerificacion  by repartidorViewModel.estadoVerificacion.collectAsState()
     val motivoVerificacion  by repartidorViewModel.motivoVerificacion.collectAsState()
     val documentos          by repartidorViewModel.documentos.collectAsState()
     val mensajesVerif       by repartidorViewModel.mensajesVerificacion.collectAsState()
+    var showAdminMessages   by remember { mutableStateOf(false) }
 
     // Si el repartidor no está 'activo', mostrar pantalla de verificación (bloquea conexión y ofertas)
     if (estadoVerificacion != "activo") {
         DriverVerificationScreen(
             driverName = driverName,
+            vehicleType = vehicleType,
             estadoVerificacion = estadoVerificacion,
             motivoVerificacion = motivoVerificacion,
             documentos = documentos,
             mensajes = mensajesVerif,
             onUploadDocument = { tipo, bytes, cb -> repartidorViewModel.subirDocumento(tipo, bytes, cb) },
             onSendResubmitNotice = { docTipo, cb -> repartidorViewModel.enviarAvisoResubida(docTipo, cb) },
+            onSendMessageToAdmin = { txt, cb -> repartidorViewModel.enviarMensajeAdmin(txt, cb) },
             onRefresh = { repartidorViewModel.cargarVerificacion() },
             onLogout = onLogout
         )
@@ -160,6 +165,15 @@ fun DriverRepartidorScreen(
             pedidoDetalleId = found.id
             repartidorViewModel.consumePendingOrderId()
         }
+    }
+
+    if (showAdminMessages) {
+        DriverAdminMessagesDialog(
+            mensajes = mensajesVerif,
+            onRefresh = { repartidorViewModel.cargarVerificacion() },
+            onSendMessage = { txt, cb -> repartidorViewModel.enviarMensajeAdmin(txt, cb) },
+            onDismiss = { showAdminMessages = false }
+        )
     }
 
     errorDialog?.let { msg ->
@@ -243,6 +257,11 @@ fun DriverRepartidorScreen(
                         isAccepting = isAccepting,
                         onToggleAvailable = { repartidorViewModel.toggleDisponible() },
                         onOpenGanancias = { selectedTab = 1 },
+                        adminMessagesCount = mensajesVerif.count { it.autor == "admin" },
+                        onOpenAdminMessages = {
+                            repartidorViewModel.cargarVerificacion()
+                            showAdminMessages = true
+                        },
                         onRefresh = {
                             dismissedIds = emptySet()
                             repartidorViewModel.cargarPedidos()
@@ -392,6 +411,8 @@ private fun DriverMapHomeContent(
     isAccepting: Boolean,
     onToggleAvailable: () -> Unit,
     onOpenGanancias: () -> Unit,
+    adminMessagesCount: Int = 0,
+    onOpenAdminMessages: () -> Unit = {},
     onRefresh: () -> Unit,
     onOpenOrder: (DriverOrderDto) -> Unit,
     onAdvanceActiveOrder: (DriverOrderDto, String) -> Unit,
@@ -595,37 +616,72 @@ private fun DriverMapHomeContent(
                 }
             }
 
-            Surface(
-                onClick = onOpenGanancias,
-                shape = CircleShape,
-                color = Color.White,
-                shadowElevation = 6.dp
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                Surface(
+                    onClick = onOpenAdminMessages,
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 6.dp
                 ) {
-                    Icon(
-                        Icons.Rounded.Payments,
-                        contentDescription = "Ganancias hoy",
-                        tint = Color(0xFF0B4624),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
-                        color = JagooTextPrimary
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "hoy",
-                        fontFamily = PoppinsFontFamily,
-                        fontSize = 11.sp,
-                        color = JagooTextSecondary
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.Chat,
+                                contentDescription = "Mensajes del administrador",
+                                tint = Color(0xFF0B4624),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (adminMessagesCount > 0) {
+                                Spacer(Modifier.width(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFE53935))
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Surface(
+                    onClick = onOpenGanancias,
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Payments,
+                            contentDescription = "Ganancias hoy",
+                            tint = Color(0xFF0B4624),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = JagooTextPrimary
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "hoy",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 11.sp,
+                            color = JagooTextSecondary
+                        )
+                    }
                 }
             }
         }
@@ -663,9 +719,9 @@ private fun DriverMapHomeContent(
                             ?: activeOrder.zoneName?.takeIf { it.isNotBlank() }
                             ?: "Dirección del cliente"
                         val (ctaLabel, nextStatus) = when (activeOrder.status.lowercase()) {
-                            "ready", "preparing", "confirmed", "pending" -> "Llegué al local" to "picked_up"
+                            "ready", "preparing", "confirmed", "pending", "accepted" -> "Ya recibí el pedido" to "picked_up"
                             "picked_up" -> "En camino al cliente" to "on_the_way"
-                            else -> "Marcar entregado" to "delivered"
+                            else -> "Ya llegué · Entregado" to "delivered"
                         }
 
                         // Fila título: Entrega en curso + pill Efectivo / Transferencia
@@ -836,19 +892,12 @@ private fun DriverMapHomeContent(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    val bizQuery = if (activeOrder.restaurantLat != null && activeOrder.restaurantLng != null) {
-                                        "${activeOrder.restaurantLat},${activeOrder.restaurantLng}"
-                                    } else {
-                                        Uri.encode("${activeOrder.restaurantName}, Loja, Ecuador")
-                                    }
-                                    val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$bizQuery&mode=d"))
-                                    runCatching { context.startActivity(navIntent) }.onFailure {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$bizQuery"))
-                                            )
-                                        }
-                                    }
+                                    openGoogleMapsDirections(
+                                        context = context,
+                                        lat = activeOrder.restaurantLat,
+                                        lng = activeOrder.restaurantLng,
+                                        fallbackQuery = "${activeOrder.restaurantName}, Loja, Ecuador"
+                                    )
                                 },
                                 shape = CircleShape,
                                 border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
@@ -870,19 +919,12 @@ private fun DriverMapHomeContent(
 
                             Button(
                                 onClick = {
-                                    val clientQuery = if (activeOrder.deliveryLat != null && activeOrder.deliveryLng != null) {
-                                        "${activeOrder.deliveryLat},${activeOrder.deliveryLng}"
-                                    } else {
-                                        Uri.encode(direccionCliente)
-                                    }
-                                    val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$clientQuery&mode=d"))
-                                    runCatching { context.startActivity(navIntent) }.onFailure {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$clientQuery"))
-                                            )
-                                        }
-                                    }
+                                    openGoogleMapsDirections(
+                                        context = context,
+                                        lat = activeOrder.deliveryLat,
+                                        lng = activeOrder.deliveryLng,
+                                        fallbackQuery = "$direccionCliente, Loja, Ecuador"
+                                    )
                                 },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
@@ -893,7 +935,7 @@ private fun DriverMapHomeContent(
                                 Icon(Icons.Rounded.Navigation, null, tint = JagooYellow, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    "Cómo llegar",
+                                    "Ir al usuario",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp,
@@ -2471,9 +2513,29 @@ private fun DriverDetalleScreen(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             InfoRow(Icons.Rounded.Storefront, "Recoger en", pedido.restaurantName, Modifier.weight(1f))
-                            PhoneRules.dialable(pedido.restaurantPhone)?.let { phone ->
-                                IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(44.dp).clip(CircleShape).background(JagooGreenLight)) {
-                                    Icon(Icons.Rounded.Phone, "Llamar negocio", tint = JagooGreen, modifier = Modifier.size(18.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedButton(
+                                    onClick = {
+                                        openGoogleMapsDirections(
+                                            context = context,
+                                            lat = pedido.restaurantLat,
+                                            lng = pedido.restaurantLng,
+                                            fallbackQuery = "${pedido.restaurantName}, Loja, Ecuador"
+                                        )
+                                    },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, JagooGreen),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.height(38.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Navigation, null, tint = JagooGreen, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Ir", fontFamily = PoppinsFontFamily, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = JagooGreen)
+                                }
+                                PhoneRules.dialable(pedido.restaurantPhone)?.let { phone ->
+                                    IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(40.dp).clip(CircleShape).background(JagooGreenLight)) {
+                                        Icon(Icons.Rounded.Phone, "Llamar negocio", tint = JagooGreen, modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
@@ -2501,7 +2563,14 @@ private fun DriverDetalleScreen(
                                 InfoRow(Icons.Rounded.LocationOn, "Entregar en", address, Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
                                 Button(
-                                    onClick = { abrirMapa(address) },
+                                    onClick = {
+                                        openGoogleMapsDirections(
+                                            context = context,
+                                            lat = pedido.deliveryLat,
+                                            lng = pedido.deliveryLng,
+                                            fallbackQuery = "$address, Loja, Ecuador"
+                                        )
+                                    },
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -2705,7 +2774,7 @@ private fun DeliveryStepper(status: String) {
         "delivered" to "Entregado"
     )
     val currentIdx = when (status) {
-        "ready" -> -1
+        "pending", "accepted", "preparing", "ready" -> -1
         "picked_up" -> 0
         "on_the_way" -> 1
         "delivered" -> 2
@@ -2797,10 +2866,177 @@ private fun businessTypeLabel(type: String) = when (type) {
 }
 
 private fun nextAction(status: String): Pair<String?, String> = when (status) {
-    "ready"      -> "picked_up"  to "Marcar como recogido"
-    "picked_up"  -> "on_the_way" to "Marcar en camino"
-    "on_the_way" -> "delivered"  to "Marcar como entregado"
+    "pending", "accepted", "preparing", "ready" -> "picked_up"  to "Ya recibí el pedido"
+    "picked_up"  -> "on_the_way" to "En camino al cliente"
+    "on_the_way" -> "delivered"  to "Ya llegué · Entregado"
     else         -> null to ""
+}
+
+private fun openGoogleMapsDirections(
+    context: Context,
+    lat: Double?,
+    lng: Double?,
+    fallbackQuery: String
+) {
+    val destination = if (lat != null && lng != null) {
+        "$lat,$lng"
+    } else {
+        Uri.encode(fallbackQuery)
+    }
+    val mapsUrl = "https://www.google.com/maps/dir/?api=1&destination=$destination&travelmode=driving"
+    val mapsAppIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl)).apply {
+        setPackage("com.google.android.apps.maps")
+    }
+    runCatching {
+        context.startActivity(mapsAppIntent)
+    }.onFailure {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl)))
+        }
+    }
+}
+
+@Composable
+private fun DriverAdminMessagesDialog(
+    mensajes: List<VerificationMessageDto>,
+    onRefresh: () -> Unit,
+    onSendMessage: (String, (String?) -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Mensajes del Administrador",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = JagooGreen
+                    )
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar", tint = JagooGreen, modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 260.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (mensajes.isEmpty()) {
+                        Text(
+                            "Aún no tienes mensajes del administrador. Puedes escribirle aquí y te responderá en el panel.",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.5.sp,
+                            color = JagooTextSecondary
+                        )
+                    } else {
+                        mensajes.forEach { msg ->
+                            val isAdmin = msg.autor == "admin"
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isAdmin) Color(0xFFF3F5F4) else Color(0xFFE8F5E9),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = if (isAdmin) "Administrador" else "Tú",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = if (isAdmin) JagooGreen else Color(0xFF2E7D32)
+                                    )
+                                    Text(
+                                        text = msg.contenido,
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 13.sp,
+                                        color = JagooTextPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (feedback != null) {
+                    Text(
+                        text = feedback!!,
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 11.5.sp,
+                        color = JagooGreen
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = { Text("Responder al admin...", fontSize = 12.5.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            val txt = input.trim()
+                            if (txt.isBlank()) return@Button
+                            sending = true
+                            feedback = null
+                            onSendMessage(txt) { err ->
+                                sending = false
+                                if (err != null) feedback = err
+                                else {
+                                    input = ""
+                                    feedback = "Mensaje enviado ✓"
+                                }
+                            }
+                        },
+                        enabled = !sending && input.isNotBlank(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                        modifier = Modifier.height(50.dp)
+                    ) {
+                        if (sending) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.Send, contentDescription = "Enviar", tint = JagooYellow, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text("Cerrar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                }
+            }
+        }
+    }
 }
 
 

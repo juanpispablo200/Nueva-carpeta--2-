@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,6 +45,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,12 +87,14 @@ private data class DocSpec(
 @Composable
 fun DriverVerificationScreen(
     driverName: String,
+    vehicleType: String = "moto",
     estadoVerificacion: String,
     motivoVerificacion: String?,
     documentos: List<DriverDocumentDto>,
     mensajes: List<VerificationMessageDto>,
     onUploadDocument: (tipo: String, jpegBytes: ByteArray, onResult: (String?) -> Unit) -> Unit,
     onSendResubmitNotice: (documentoTipo: String?, onResult: (String?) -> Unit) -> Unit,
+    onSendMessageToAdmin: (texto: String, onResult: (String?) -> Unit) -> Unit = { _, cb -> cb(null) },
     onRefresh: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -102,6 +106,8 @@ fun DriverVerificationScreen(
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var sendingNotice by remember { mutableStateOf(false) }
+    var replyText by remember { mutableStateOf("") }
+    var sendingReply by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { onRefresh() }
 
@@ -154,11 +160,23 @@ fun DriverVerificationScreen(
         }
     }
 
-    val specs = remember {
+    val isAuto = vehicleType.equals("carro", ignoreCase = true) || vehicleType.equals("auto", ignoreCase = true)
+    val vehicleLabel = if (isAuto) "auto" else "moto"
+    val specs = remember(isAuto) {
         listOf(
-            DocSpec("cedula", "Cédula de identidad", "Foto clara del frente de tu cédula", Icons.Rounded.Badge),
-            DocSpec("licencia", "Licencia de conducir", "Licencia vigente tipo A o B", Icons.Rounded.DirectionsCar),
-            DocSpec("matricula", "Matrícula de la moto", "Documento vigente de tu motocicleta", Icons.Rounded.TwoWheeler)
+            DocSpec("cedula", "1. Sube aquí tu Cédula", "Foto clara del frente de tu cédula de identidad", Icons.Rounded.Badge),
+            DocSpec(
+                "licencia",
+                if (isAuto) "2. Sube aquí tu Licencia de Auto" else "2. Sube aquí tu Licencia de Moto",
+                if (isAuto) "Licencia vigente tipo B o profesional" else "Licencia vigente tipo A o B",
+                Icons.Rounded.DirectionsCar
+            ),
+            DocSpec(
+                "matricula",
+                if (isAuto) "3. Sube aquí la Matrícula del Auto" else "3. Sube aquí la Matrícula de la Moto",
+                "Documento vigente de tu $vehicleLabel (debe verse clara la placa)",
+                if (isAuto) Icons.Rounded.DirectionsCar else Icons.Rounded.TwoWheeler
+            )
         )
     }
 
@@ -480,16 +498,23 @@ fun DriverVerificationScreen(
                 }
             }
 
-            // Hilo de mensajes del administrador (solo lectura para el repartidor)
-            if (mensajes.isNotEmpty()) {
+            // Hilo de mensajes con el administrador (lectura y respuesta)
+            Text(
+                text = "Mensajes con el Administrador",
+                fontFamily = PoppinsFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Color(0xFF1C211E),
+                modifier = Modifier.semantics { heading() }
+            )
+            if (mensajes.isEmpty()) {
                 Text(
-                    text = "Mensajes de verificación",
+                    text = "Aquí aparecerán los mensajes del administrador. También puedes escribirle si tienes alguna duda.",
                     fontFamily = PoppinsFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = Color(0xFF1C211E),
-                    modifier = Modifier.semantics { heading() }
+                    fontSize = 12.sp,
+                    color = Color(0xFF5A5A5A)
                 )
+            } else {
                 mensajes.forEach { msg ->
                     val isAdmin = msg.autor == "admin"
                     Surface(
@@ -518,6 +543,46 @@ fun DriverVerificationScreen(
                                 color = Color(0xFF1C211E)
                             )
                         }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = replyText,
+                    onValueChange = { replyText = it },
+                    placeholder = { Text("Responder al administrador...", fontSize = 12.5.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = {
+                        val txt = replyText.trim()
+                        if (txt.isBlank()) return@Button
+                        sendingReply = true
+                        errorMessage = null
+                        onSendMessageToAdmin(txt) { err ->
+                            sendingReply = false
+                            if (err != null) errorMessage = err
+                            else {
+                                replyText = ""
+                                statusMessage = "Mensaje enviado al administrador."
+                            }
+                        }
+                    },
+                    enabled = !sendingReply && replyText.isNotBlank(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = JagooDriverGreen),
+                    modifier = Modifier.height(52.dp)
+                ) {
+                    if (sendingReply) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Rounded.Send, contentDescription = "Enviar", tint = JagooYellow, modifier = Modifier.size(18.dp))
                     }
                 }
             }

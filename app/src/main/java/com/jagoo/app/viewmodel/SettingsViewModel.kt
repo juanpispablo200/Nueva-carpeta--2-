@@ -19,11 +19,11 @@ data class SettingRow(
 )
 
 data class BankInfo(
-    val bankName:      String = "Banco Pichincha",
+    val bankName:      String = "Deuna - Banco Pichincha",
     val accountType:   String = "Ahorros",
-    val accountNumber: String = "2100123456",
-    val holder:        String = "Jagoo Delivery S.A.",
-    val ruc:           String = "1792345678001"
+    val accountNumber: String = "7700213091",
+    val holder:        String = "Juan Pablo Granda Rojas",
+    val ruc:           String = "1150052023"
 )
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -49,11 +49,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
                 val map = rows.associate { it.key to it.value }
                 _bankInfo.value = BankInfo(
-                    bankName      = map["bank_name"]           ?: "Banco Pichincha",
+                    bankName      = map["bank_name"]           ?: "Deuna - Banco Pichincha",
                     accountType   = map["bank_account_type"]   ?: "Ahorros",
-                    accountNumber = map["bank_account_number"] ?: "2100123456",
-                    holder        = map["bank_account_holder"] ?: "Jagoo Delivery S.A.",
-                    ruc           = map["bank_ruc"]            ?: "1792345678001"
+                    accountNumber = map["bank_account_number"] ?: "7700213091",
+                    holder        = map["bank_account_holder"] ?: "Juan Pablo Granda Rojas",
+                    ruc           = map["bank_ruc"]            ?: "1150052023"
                 )
             } catch (_: Exception) {
                 // Mantiene los valores por defecto si Supabase no responde
