@@ -11,9 +11,10 @@ import MenuEditor from '../../components/restaurant/MenuEditor'
 import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
 import RestaurantProfileEditor, { evaluateScheduleOpen } from '../../components/restaurant/RestaurantProfileEditor'
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
+import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
 import AppLayout from '../../components/layout/AppLayout'
 
-type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio'
+type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio' | 'chat'
 
 const KANBAN_COLS: {
   key: string
@@ -100,6 +101,7 @@ const TAB_PATH: Record<Tab, string> = {
   menu: '/restaurant/menu',
   promos: '/restaurant/promociones',
   negocio: '/restaurant/negocio',
+  chat: '/restaurant',
 }
 
 export default function RestaurantHomePage() {
@@ -353,6 +355,15 @@ export default function RestaurantHomePage() {
                 <span>{scheduleStatus.label}</span>
               </button>
             </div>
+            {isFarmacia && (
+              <button
+                type="button"
+                onClick={() => setTab('chat')}
+                className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-xs shadow-sm hover:brightness-95 transition shrink-0"
+              >
+                💬 Abrir Chat Farmacia
+              </button>
+            )}
           </div>
 
           {/* 4 tarjetas KPI */}
@@ -395,6 +406,15 @@ export default function RestaurantHomePage() {
                 <p className="text-xs font-semibold text-[#6B7A70] mt-0.5">Estimado</p>
               )}
             </div>
+            {isFarmacia && (
+              <button
+                type="button"
+                onClick={() => setTab('chat')}
+                className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-xs shadow-sm hover:brightness-95 transition shrink-0"
+              >
+                💬 Abrir Chat Farmacia
+              </button>
+            )}
           </div>
 
           {/* Gráfica semanal de ventas (+ Stock bajo exclusivo Farmacia) */}
@@ -619,6 +639,8 @@ export default function RestaurantHomePage() {
             </div>
           )}
         </div>
+      ) : tab === 'chat' && restaurant ? (
+        <PharmacyChatView restaurantId={restaurant.id} deliveryFee={Number(restaurant.delivery_fee || 1.5)} />
       ) : tab === 'promos' ? (
         <div className="max-w-3xl">
           {restaurant ? (

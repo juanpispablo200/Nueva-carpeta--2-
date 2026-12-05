@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
   Bike, Pencil, Power, PowerOff, Search, UserPlus, X,
-  Wifi, WifiOff, Car, Truck
+  Wifi, WifiOff, Car, ShieldCheck
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Profile } from '../../lib/types'
-import { EmptyState, Input, Skeleton, StatusBadge } from '../../components/ui'
+import { EmptyState, Input, Skeleton } from '../../components/ui'
 import CreateCourierModal from '../../components/admin/CreateCourierModal'
+import DriverVerificationDrawer, { VERIF_BADGE, type DriverVerifProfile } from '../../components/admin/DriverVerificationDrawer'
 import { useToast } from '../../components/common/ToastContext'
 
-type FilterMode = 'todos' | 'activos' | 'en_linea' | 'inactivos'
+type FilterMode = 'todos' | 'pendiente' | 'en_revision' | 'correccion' | 'activo' | 'rechazado' | 'suspendido'
 
 const VEHICLE_LABEL: Record<string, string> = {
   moto: 'Moto',
@@ -40,19 +41,32 @@ export default function RepartidoresPage() {
   const [editVehicle, setEditVehicle] = useState<'moto' | 'bici' | 'carro'>('moto')
   const [editPlate,   setEditPlate]   = useState('')
   const [savingEdit,  setSavingEdit]  = useState(false)
+  const [verifying,   setVerifying]   = useState<DriverVerifProfile | null>(null)
+  const [docCounts,   setDocCounts]   = useState<Record<string, number>>({})
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const toast = useToast()
 
   async function loadRepartidores() {
     setLoading(true)
     setLoadError(null)
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('role', 'repartidor')
-        .order('full_name')
+      const [{ data, error }, { data: docsData }, { data: unreadData }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('role', 'repartidor').order('full_name'),
+        supabase.from('documentos_repartidor').select('repartidor_id, estado'),
+        supabase.from('mensajes_verificacion').select('repartidor_id').eq('autor', 'repartidor').eq('leido', false),
+      ])
       if (error) throw error
       setRepartidores((data as Profile[]) ?? [])
+      const approvedMap: Record<string, number> = {}
+      for (const d of (docsData as { repartidor_id: string; estado: string }[] | null) ?? []) {
+        if (d.estado === 'aprobado') approvedMap[d.repartidor_id] = (approvedMap[d.repartidor_id] || 0) + 1
+      }
+      setDocCounts(approvedMap)
+      const unreadMap: Record<string, number> = {}
+      for (const m of (unreadData as { repartidor_id: string }[] | null) ?? []) {
+        unreadMap[m.repartidor_id] = (unreadMap[m.repartidor_id] || 0) + 1
+      }
+      setUnreadCounts(unreadMap)
     } catch {
       setLoadError('No se pudo cargar la lista. Verifica tu conexión.')
     } finally {
@@ -107,17 +121,20 @@ export default function RepartidoresPage() {
     setEditing(null)
   }
 
+  const getVerifStatus = (r: Profile) => ((r as unknown as DriverVerifProfile).estado_verificacion || (r.is_active ? 'activo' : 'pendiente'))
+
   const counts = {
-    todos:    repartidores.length,
-    activos:  repartidores.filter(r => r.is_active).length,
-    en_linea: repartidores.filter(r => r.is_active && r.is_available).length,
-    inactivos:repartidores.filter(r => !r.is_active).length,
+    todos:       repartidores.length,
+    pendiente:   repartidores.filter(r => getVerifStatus(r) === 'pendiente').length,
+    en_revision: repartidores.filter(r => getVerifStatus(r) === 'en_revision').length,
+    correccion:  repartidores.filter(r => getVerifStatus(r) === 'correccion').length,
+    activo:      repartidores.filter(r => getVerifStatus(r) === 'activo').length,
+    rechazado:   repartidores.filter(r => getVerifStatus(r) === 'rechazado').length,
+    suspendido:  repartidores.filter(r => getVerifStatus(r) === 'suspendido').length,
   }
 
   const filtered = repartidores.filter(r => {
-    if (filter === 'activos'  && !r.is_active) return false
-    if (filter === 'en_linea' && (!r.is_active || !r.is_available)) return false
-    if (filter === 'inactivos' && r.is_active) return false
+    if (filter !== 'todos' && getVerifStatus(r) !== filter) return false
     const q = search.trim().toLowerCase()
     if (!q) return true
     return (
@@ -128,10 +145,13 @@ export default function RepartidoresPage() {
   })
 
   const FILTERS: [FilterMode, string, string][] = [
-    ['todos',     `Todos`,    String(counts.todos)],
-    ['activos',   `Activos`,  String(counts.activos)],
-    ['en_linea',  `En línea`, String(counts.en_linea)],
-    ['inactivos', `Inactivos`,String(counts.inactivos)],
+    ['todos',       'Todos',       String(counts.todos)],
+    ['pendiente',   'Pendientes',  String(counts.pendiente)],
+    ['en_revision', 'En revisión', String(counts.en_revision)],
+    ['correccion',  'Corrección',  String(counts.correccion)],
+    ['activo',      'Activos',     String(counts.activo)],
+    ['rechazado',   'Rechazados',  String(counts.rechazado)],
+    ['suspendido',  'Suspendidos', String(counts.suspendido)],
   ]
 
   return (
@@ -274,13 +294,39 @@ export default function RepartidoresPage() {
                           {r.is_available ? 'En línea' : 'Desconectado'}
                         </span>
                       </td>
-                      {/* Cuenta activa */}
+                      {/* Estado verificación + progreso docs + avisos sin leer */}
                       <td className="px-5 py-3.5">
-                        <StatusBadge status={r.is_active ? 'open' : 'closed'} />
+                        {(() => {
+                          const st = getVerifStatus(r)
+                          const b = VERIF_BADGE[st] || VERIF_BADGE.pendiente
+                          const approved = docCounts[r.id] || 0
+                          const unread = unreadCounts[r.id] || 0
+                          return (
+                            <div className="space-y-1">
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${b.cls}`}>
+                                {b.label}
+                              </span>
+                              <div className="text-[11px] text-[var(--color-ink-muted)]">
+                                {approved} de 3 aprobados
+                                {unread > 0 && (
+                                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-orange-600 text-white font-bold text-[10px]">
+                                    {unread} aviso{unread > 1 ? 's' : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })()}
                       </td>
                       {/* Acciones */}
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
+                          <button
+                            onClick={() => setVerifying(r as unknown as DriverVerifProfile)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B5D2E] text-white hover:brightness-110 transition"
+                          >
+                            <ShieldCheck size={13} /> Verificar
+                          </button>
                           <button
                             onClick={() => openEdit(r)}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--color-bg)] text-[var(--color-ink)] hover:bg-[var(--color-border)] transition-colors border border-[var(--color-border)]"
@@ -335,10 +381,25 @@ export default function RepartidoresPage() {
                       {r.plate && (
                         <span className="font-mono text-xs font-semibold text-slate-600">{r.plate}</span>
                       )}
-                      <StatusBadge status={r.is_active ? 'open' : 'closed'} />
+                      {(() => {
+                        const st = getVerifStatus(r)
+                        const b = VERIF_BADGE[st] || VERIF_BADGE.pendiente
+                        return (
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${b.cls}`}>
+                            {b.label} · {docCounts[r.id] || 0}/3
+                          </span>
+                        )
+                      })()}
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => setVerifying(r as unknown as DriverVerifProfile)}
+                      className="p-2 rounded-lg bg-[#0B5D2E] text-white"
+                      aria-label="Verificar documentos"
+                    >
+                      <ShieldCheck size={14} />
+                    </button>
                     <button onClick={() => openEdit(r)} className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)]">
                       <Pencil size={14} className="text-[var(--color-ink-muted)]" />
                     </button>
@@ -356,6 +417,15 @@ export default function RepartidoresPage() {
           </>
         )}
       </div>
+
+      {/* ── Drawer verificación + mensajería ───────────────────────────────── */}
+      {verifying && (
+        <DriverVerificationDrawer
+          driver={verifying}
+          onClose={() => setVerifying(null)}
+          onUpdated={loadRepartidores}
+        />
+      )}
 
       {/* ── Modal crear ─────────────────────────────────────────────────────── */}
       {showModal && (

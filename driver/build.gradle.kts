@@ -142,6 +142,7 @@ dependencies {
     implementation(libs.supabase.auth)
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.realtime)
+    implementation(libs.supabase.storage)
 
     // Firebase — notificaciones push FCM
     implementation(platform(libs.firebase.bom))

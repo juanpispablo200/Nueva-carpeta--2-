@@ -112,7 +112,27 @@ fun DriverRepartidorScreen(
     var pedidoDetalleId by remember { mutableStateOf<String?>(null) }
     var isAccepting     by remember { mutableStateOf(false) }
     var errorDialog     by remember { mutableStateOf<String?>(null) }
-    val baseZoneLabel   by repartidorViewModel.baseZoneLabel.collectAsState()
+    val baseZoneLabel       by repartidorViewModel.baseZoneLabel.collectAsState()
+    val estadoVerificacion  by repartidorViewModel.estadoVerificacion.collectAsState()
+    val motivoVerificacion  by repartidorViewModel.motivoVerificacion.collectAsState()
+    val documentos          by repartidorViewModel.documentos.collectAsState()
+    val mensajesVerif       by repartidorViewModel.mensajesVerificacion.collectAsState()
+
+    // Si el repartidor no está 'activo', mostrar pantalla de verificación (bloquea conexión y ofertas)
+    if (estadoVerificacion != "activo") {
+        DriverVerificationScreen(
+            driverName = driverName,
+            estadoVerificacion = estadoVerificacion,
+            motivoVerificacion = motivoVerificacion,
+            documentos = documentos,
+            mensajes = mensajesVerif,
+            onUploadDocument = { tipo, bytes, cb -> repartidorViewModel.subirDocumento(tipo, bytes, cb) },
+            onSendResubmitNotice = { docTipo, cb -> repartidorViewModel.enviarAvisoResubida(docTipo, cb) },
+            onRefresh = { repartidorViewModel.cargarVerificacion() },
+            onLogout = onLogout
+        )
+        return
+    }
 
     val pedidoDetalle = remember(pedidoDetalleId, misPedidos, disponibles) {
         pedidoDetalleId?.let { id ->

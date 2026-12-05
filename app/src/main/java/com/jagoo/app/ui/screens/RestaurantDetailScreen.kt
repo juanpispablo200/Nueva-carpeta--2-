@@ -115,6 +115,17 @@ fun RestaurantDetailScreen(
     var selectedSection by remember { mutableStateOf("Todos") }
     var selectedDishForDetail by remember { mutableStateOf<Dish?>(null) }
     var dishQuery by remember { mutableStateOf("") }
+    var showPharmacyChat by remember { mutableStateOf(false) }
+
+    if (showPharmacyChat && restaurant != null) {
+        PharmacyChatScreen(
+            restaurantId = restaurant.id,
+            restaurantName = restaurant.name,
+            productViewModel = productViewModel,
+            onBackClick = { showPharmacyChat = false }
+        )
+        return
+    }
 
     if (restaurant == null) {
         val isLoading by productViewModel.isLoading.collectAsState()
@@ -373,6 +384,26 @@ fun RestaurantDetailScreen(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (restaurant.businessType.equals("farmacia", ignoreCase = true)) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = { showPharmacyChat = true },
+                        shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "Pedir por chat con esta farmacia",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp,
+                            color = JagooYellow
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 

@@ -18,6 +18,7 @@ import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,13 +44,46 @@ private data class OrderContactRow(
 )
 
 @Serializable
+data class DriverDocumentDto(
+    val id: String = "",
+    @SerialName("repartidor_id") val repartidorId: String = "",
+    val tipo: String = "",
+    @SerialName("ruta_storage") val rutaStorage: String = "",
+    val estado: String = "subido",
+    @SerialName("mensaje_admin") val mensajeAdmin: String? = null,
+    @SerialName("actualizado_en") val actualizadoEn: String = ""
+)
+
+@Serializable
+data class VerificationMessageDto(
+    val id: String = "",
+    @SerialName("repartidor_id") val repartidorId: String = "",
+    @SerialName("documento_tipo") val documentoTipo: String? = null,
+    val autor: String = "admin",
+    val tipo: String = "texto_admin",
+    val contenido: String = "",
+    val leido: Boolean = false,
+    @SerialName("creado_en") val creadoEn: String = ""
+)
+
+@Serializable
+private data class DriverDocumentUpsert(
+    @SerialName("repartidor_id") val repartidorId: String,
+    val tipo: String,
+    @SerialName("ruta_storage") val rutaStorage: String,
+    val estado: String = "subido"
+)
+
+@Serializable
 private data class DriverProfileSyncRow(
-    @SerialName("full_name")       val fullName: String?      = null,
-    @SerialName("is_available")    val isAvailable: Boolean   = false,
-    val plate: String?                                         = null,
-    @SerialName("base_zone_label") val baseZoneLabel: String? = null,
-    @SerialName("base_zone_lat")   val baseZoneLat: Double?   = null,
-    @SerialName("base_zone_lng")   val baseZoneLng: Double?   = null
+    @SerialName("full_name")            val fullName: String?      = null,
+    @SerialName("is_available")         val isAvailable: Boolean   = false,
+    val plate: String?                                              = null,
+    @SerialName("base_zone_label")      val baseZoneLabel: String? = null,
+    @SerialName("base_zone_lat")        val baseZoneLat: Double?   = null,
+    @SerialName("base_zone_lng")        val baseZoneLng: Double?   = null,
+    @SerialName("estado_verificacion")  val estadoVerificacion: String = "activo",
+    @SerialName("motivo_verificacion")  val motivoVerificacion: String? = null
 )
 
 @Serializable
@@ -79,6 +113,18 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
 
     private val _baseZoneLatLng = MutableStateFlow<Pair<Double, Double>?>(null)
     val baseZoneLatLng: StateFlow<Pair<Double, Double>?> = _baseZoneLatLng.asStateFlow()
+
+    private val _estadoVerificacion = MutableStateFlow("activo")
+    val estadoVerificacion: StateFlow<String> = _estadoVerificacion.asStateFlow()
+
+    private val _motivoVerificacion = MutableStateFlow<String?>(null)
+    val motivoVerificacion: StateFlow<String?> = _motivoVerificacion.asStateFlow()
+
+    private val _documentos = MutableStateFlow<List<DriverDocumentDto>>(emptyList())
+    val documentos: StateFlow<List<DriverDocumentDto>> = _documentos.asStateFlow()
+
+    private val _mensajesVerificacion = MutableStateFlow<List<VerificationMessageDto>>(emptyList())
+    val mensajesVerificacion: StateFlow<List<VerificationMessageDto>> = _mensajesVerificacion.asStateFlow()
 
     private val _pedidosDisponibles = MutableStateFlow<List<DriverOrderDto>>(emptyList())
     val pedidosDisponibles: StateFlow<List<DriverOrderDto>> = _pedidosDisponibles.asStateFlow()
@@ -136,7 +182,91 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 if (row.baseZoneLat != null && row.baseZoneLng != null) {
                     _baseZoneLatLng.value = row.baseZoneLat to row.baseZoneLng
                 }
+                _estadoVerificacion.value = row.estadoVerificacion.ifBlank { "activo" }
+                _motivoVerificacion.value = row.motivoVerificacion
+                cargarVerificacion()
             } catch (_: Exception) {}
+        }
+    }
+
+    fun cargarVerificacion() {
+        viewModelScope.launch {
+            val userId = auth.currentUserOrNull()?.id ?: return@launch
+            try {
+                val prof = supabase.from("profiles")
+                    .select { filter { eq("id", userId) } }
+                    .decodeSingle<DriverProfileSyncRow>()
+                _estadoVerificacion.value = prof.estadoVerificacion.ifBlank { "activo" }
+                _motivoVerificacion.value = prof.motivoVerificacion
+                if (prof.estadoVerificacion != "activo") _isAvailable.value = false
+            } catch (_: Exception) {}
+            try {
+                _documentos.value = supabase.from("documentos_repartidor")
+                    .select { filter { eq("repartidor_id", userId) } }
+                    .decodeList<DriverDocumentDto>()
+            } catch (_: Exception) {}
+            try {
+                _mensajesVerificacion.value = supabase.from("mensajes_verificacion")
+                    .select { filter { eq("repartidor_id", userId) } }
+                    .decodeList<VerificationMessageDto>()
+                    .sortedBy { it.creadoEn }
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun subirDocumento(tipo: String, jpegBytes: ByteArray, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            val userId = auth.currentUserOrNull()?.id
+            if (userId == null) {
+                onResult("Sesión expirada. Vuelve a iniciar sesión.")
+                return@launch
+            }
+            val storagePath = "$userId/$tipo.jpg"
+            var lastErr: Exception? = null
+            for (attempt in 1..2) {
+                try {
+                    kotlinx.coroutines.withTimeout(30_000L) {
+                        supabase.storage["driver-documents"].upload(storagePath, jpegBytes) {
+                            contentType = io.ktor.http.ContentType.Image.JPEG
+                            upsert = true
+                        }
+                        supabase.from("documentos_repartidor").upsert(
+                            DriverDocumentUpsert(
+                                repartidorId = userId,
+                                tipo = tipo,
+                                rutaStorage = storagePath,
+                                estado = "subido"
+                            )
+                        ) { onConflict = "repartidor_id,tipo" }
+                    }
+                    cargarVerificacion()
+                    onResult(null)
+                    return@launch
+                } catch (e: Exception) {
+                    lastErr = e
+                    if (attempt < 2) kotlinx.coroutines.delay(1_500L)
+                }
+            }
+            onResult("No se pudo subir el documento. Revisa tu conexión e intenta de nuevo.")
+        }
+    }
+
+    fun enviarAvisoResubida(documentoTipo: String? = null, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                kotlinx.coroutines.withTimeout(15_000L) {
+                    supabase.postgrest.rpc(
+                        "driver_enviar_aviso_resubida",
+                        buildJsonObject {
+                            if (documentoTipo != null) put("p_documento_tipo", documentoTipo)
+                        }
+                    )
+                }
+                cargarVerificacion()
+                onResult(null)
+            } catch (_: Exception) {
+                onResult("No se pudo enviar el aviso. Intenta nuevamente.")
+            }
         }
     }
 
@@ -192,6 +322,10 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     }
 
     fun toggleDisponible() {
+        if (_estadoVerificacion.value != "activo") {
+            _error.value = "Tu cuenta debe estar aprobada y activa antes de conectarte."
+            return
+        }
         viewModelScope.launch {
             val userId = auth.currentUserOrNull()?.id ?: return@launch
             val nuevo  = !_isAvailable.value
