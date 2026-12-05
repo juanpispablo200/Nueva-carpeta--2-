@@ -356,15 +356,6 @@ export default function RestaurantHomePage() {
                 <span>{scheduleStatus.label}</span>
               </button>
             </div>
-            {isFarmacia && (
-              <button
-                type="button"
-                onClick={() => setTab('chat')}
-                className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-xs shadow-sm hover:brightness-95 transition shrink-0"
-              >
-                💬 Abrir Chat Farmacia
-              </button>
-            )}
           </div>
 
           {/* 4 tarjetas KPI */}
@@ -407,15 +398,6 @@ export default function RestaurantHomePage() {
                 <p className="text-xs font-semibold text-[#6B7A70] mt-0.5">Estimado</p>
               )}
             </div>
-            {isFarmacia && (
-              <button
-                type="button"
-                onClick={() => setTab('chat')}
-                className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-xs shadow-sm hover:brightness-95 transition shrink-0"
-              >
-                💬 Abrir Chat Farmacia
-              </button>
-            )}
           </div>
 
           {/* Gráfica semanal de ventas (+ Stock bajo exclusivo Farmacia) */}
