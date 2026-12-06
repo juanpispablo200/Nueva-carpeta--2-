@@ -329,24 +329,23 @@ private fun DriverBottomNavBar(
     onSelectTab: (Int) -> Unit
 ) {
     val items = listOf(
-        Triple(0, "Inicio", Icons.Rounded.Home),
+        Triple(0, "Mapa", Icons.Rounded.Map),
         Triple(1, "Ganancias", Icons.Rounded.Payments),
         Triple(2, "Perfil", Icons.Rounded.Person)
     )
     Surface(
         color = Color.White,
-        shadowElevation = 10.dp
+        shadowElevation = 14.dp,
+        modifier = Modifier.navigationBarsPadding()
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            HorizontalDivider(color = Color(0xFFEAECEB))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = Color(0xFFE3EAE5), thickness = 1.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
-                    .padding(top = 4.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.Bottom
+                    .height(64.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { (idx, label, icon) ->
                     val selected = selectedTab == idx
@@ -354,45 +353,35 @@ private fun DriverBottomNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onSelectTab(idx) },
-                        contentAlignment = Alignment.BottomCenter
+                        contentAlignment = Alignment.Center
                     ) {
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .width(30.dp)
-                                    .height(3.dp)
-                                    .clip(CircleShape)
-                                    .background(JagooYellow)
-                            )
-                        }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Bottom,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) Color(0xFFEAF3ED) else Color.Transparent)
-                                    .padding(horizontal = 14.dp, vertical = 2.dp)
+                                    .background(if (selected) Color(0xFF0B4624) else Color.Transparent)
+                                    .padding(horizontal = 18.dp, vertical = 4.dp)
                             ) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = label,
-                                    tint = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580),
+                                    tint = if (selected) JagooYellow else Color(0xFF6B7771),
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
-                            Spacer(Modifier.height(1.dp))
+                            Spacer(Modifier.height(3.dp))
                             Text(
                                 text = label,
                                 fontFamily = PoppinsFontFamily,
-                                fontSize = 10.5.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color(0xFF0B4624) else Color(0xFF7B8580)
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (selected) Color(0xFF0B4624) else Color(0xFF6B7771)
                             )
                         }
                     }
@@ -566,11 +555,12 @@ private fun DriverMapHomeContent(
             }
         }
 
-        // 2. Píldoras flotantes superiores: [● Conectado (switch)]  [💵 $X,XX hoy]
+        // 2. HUD flotante superior profesional: [● En línea (switch)]   [💬] [💵 $X.XX hoy]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -578,8 +568,10 @@ private fun DriverMapHomeContent(
             Surface(
                 shape = CircleShape,
                 color = Color.White,
-                shadowElevation = 6.dp,
+                border = BorderStroke(1.2.dp, if (isAvailable) Color(0xFF0B5D2E) else Color(0xFFD6DDD8)),
+                shadowElevation = 8.dp,
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .toggleable(
                         value = isAvailable,
                         role = Role.Switch,
@@ -594,22 +586,22 @@ private fun DriverMapHomeContent(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(if (isAvailable) Color(0xFF1DB954) else Color(0xFF9EA6A1))
+                            .background(if (isAvailable) Color(0xFF16A34A) else Color(0xFF9EA6A1))
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (isAvailable) "Conectado" else "Desconectado",
+                        text = if (isAvailable) "En línea" else "Desconectado",
                         fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
-                        color = JagooTextPrimary
+                        color = if (isAvailable) Color(0xFF0B4624) else JagooTextPrimary
                     )
                     Spacer(Modifier.width(8.dp))
                     Switch(
                         checked = isAvailable,
                         onCheckedChange = null,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
+                            checkedThumbColor = JagooYellow,
                             checkedTrackColor = Color(0xFF0B4624),
                             uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = Color(0xFFC5CBC8)
@@ -626,28 +618,26 @@ private fun DriverMapHomeContent(
                     onClick = onOpenAdminMessages,
                     shape = CircleShape,
                     color = Color.White,
-                    shadowElevation = 6.dp
+                    border = BorderStroke(1.dp, Color(0xFFD6DDD8)),
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.Chat,
-                                contentDescription = "Mensajes del administrador",
-                                tint = Color(0xFF0B4624),
-                                modifier = Modifier.size(18.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Chat,
+                            contentDescription = "Mensajes del administrador",
+                            tint = Color(0xFF0B4624),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        if (adminMessagesCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 9.dp, end = 9.dp)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE53935))
                             )
-                            if (adminMessagesCount > 0) {
-                                Spacer(Modifier.width(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFE53935))
-                                )
-                            }
                         }
                     }
                 }
@@ -655,33 +645,36 @@ private fun DriverMapHomeContent(
                 Surface(
                     onClick = onOpenGanancias,
                     shape = CircleShape,
-                    color = Color.White,
-                    shadowElevation = 6.dp
+                    color = Color(0xFF0B4624),
+                    border = BorderStroke(1.2.dp, JagooYellow.copy(alpha = 0.6f)),
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Payments,
                             contentDescription = "Ganancias hoy",
-                            tint = Color(0xFF0B4624),
+                            tint = JagooYellow,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "$${String.format(Locale.US, "%.2f", hoyGanado).replace('.', ',')}",
+                            text = "$${String.format(Locale.US, "%.2f", hoyGanado)}",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary
+                            color = Color.White
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "hoy",
                             fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
-                            color = JagooTextSecondary
+                            color = JagooYellow
                         )
                     }
                 }
@@ -773,13 +766,64 @@ private fun DriverMapHomeContent(
                             }
                         }
 
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(10.dp))
 
-                        // 1. Recoger en + 2. Entregar a + botón circular de llamada
+                        // Barra visual de progreso de etapa (1. Recoger → 2. En camino → 3. Entregar)
+                        val activeStep = when (activeOrder.status.lowercase()) {
+                            "picked_up" -> 1
+                            "on_the_way" -> 2
+                            else -> 0
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf("1. Recoger", "2. En camino", "3. Entregar").forEachIndexed { i, stepLabel ->
+                                val isCurrent = i == activeStep
+                                val isDone = i < activeStep
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = when {
+                                        isCurrent -> Color(0xFF0B4624)
+                                        isDone -> Color(0xFFE6F4EA)
+                                        else -> Color(0xFFF2F5F3)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = stepLabel,
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = if (isCurrent || isDone) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 11.sp,
+                                        color = when {
+                                            isCurrent -> JagooYellow
+                                            isDone -> Color(0xFF0B4624)
+                                            else -> Color(0xFF7B8580)
+                                        },
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        // Tarjeta limpia de ruta: 1. Recoger en → 2. Entregar a + botones de contacto
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFF6FAF7),
+                            border = BorderStroke(1.dp, Color(0xFFDCE8E0)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenOrder(activeOrder) }
+                        ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onOpenOrder(activeOrder) },
+                                .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -890,6 +934,7 @@ private fun DriverMapHomeContent(
                                 }
                             }
                         }
+                        }
 
                         if (!activeOrder.deliveryReference.isNullOrBlank()) {
                             Spacer(Modifier.height(6.dp))
@@ -906,7 +951,7 @@ private fun DriverMapHomeContent(
 
                         // Navegación exacta con Google Maps: botón al negocio y botón al cliente
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedButton(
@@ -918,19 +963,20 @@ private fun DriverMapHomeContent(
                                         fallbackQuery = "${activeOrder.restaurantName}, Loja, Ecuador"
                                     )
                                 },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFEBF5EE)),
                                 border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = 50.dp)
                             ) {
-                                Icon(Icons.Rounded.Store, null, tint = Color(0xFF0B4624), modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.Store, null, tint = Color(0xFF0B4624), modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     "Ir al negocio",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
+                                    fontSize = 12.5.sp,
                                     color = Color(0xFF0B4624),
                                     maxLines = 1
                                 )
@@ -945,19 +991,19 @@ private fun DriverMapHomeContent(
                                         fallbackQuery = "$direccionCliente, Loja, Ecuador"
                                     )
                                 },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
                                 modifier = Modifier
-                                    .weight(1.25f)
-                                    .heightIn(min = 48.dp)
+                                    .weight(1.2f)
+                                    .heightIn(min = 50.dp)
                             ) {
-                                Icon(Icons.Rounded.Navigation, null, tint = JagooYellow, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.Navigation, null, tint = JagooYellow, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     "Ir al usuario",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 13.sp,
                                     color = Color.White,
                                     maxLines = 1
                                 )
@@ -997,56 +1043,80 @@ private fun DriverMapHomeContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 10.dp)
+                                .padding(vertical = 8.dp)
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isAvailable) Color(0xFFEBF5EE) else Color(0xFFF1F3F2))
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (isAvailable) Color(0xFFF2F8F4) else Color(0xFFF5F6F5))
+                                    .padding(14.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.TwoWheeler,
-                                    contentDescription = null,
-                                    tint = if (isAvailable) Color(0xFF0B4624) else Color(0xFF7B8580),
-                                    modifier = Modifier.size(30.dp)
-                                )
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(15.dp))
+                                        .background(if (isAvailable) Color(0xFF0B4624) else Color(0xFFE3E7E5))
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.TwoWheeler,
+                                        contentDescription = null,
+                                        tint = if (isAvailable) JagooYellow else Color(0xFF6B7771),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (isAvailable) Color(0xFFDCFCE7) else Color(0xFFE5E7EB)
+                                    ) {
+                                        Text(
+                                            text = if (isAvailable) "● ACTIVO EN TU ZONA" else "○ FUERA DE SERVICIO",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = if (isAvailable) Color(0xFF0B4624) else Color(0xFF555F5A),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = if (isAvailable) "Buscando pedidos cerca de ti" else "Conéctate para recibir pedidos",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.5.sp,
+                                        color = JagooTextPrimary
+                                    )
+                                    Text(
+                                        text = if (isAvailable) "Te avisaremos con sonido apenas llegue una oferta."
+                                        else "Activa tu estado para empezar a generar ganancias hoy.",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontSize = 12.sp,
+                                        color = JagooTextSecondary
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                text = if (isAvailable) "Buscando pedidos cerca de ti..." else "Estás desconectado",
-                                fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = JagooTextPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = if (isAvailable) "Te avisaremos apenas llegue una nueva oferta en tu zona."
-                                else "Conéctate para empezar a recibir entregas y generar ganancias.",
-                                fontFamily = PoppinsFontFamily,
-                                fontSize = 12.sp,
-                                color = JagooTextSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(14.dp))
                             if (!isAvailable) {
                                 Button(
                                     onClick = onToggleAvailable,
                                     shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .height(54.dp)
                                 ) {
+                                    Icon(Icons.Rounded.PowerSettingsNew, null, tint = Color(0xFF0B4624), modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(8.dp))
                                     Text(
                                         "Conectarme ahora",
                                         fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = Color.White
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.5.sp,
+                                        color = Color(0xFF0B4624)
                                     )
                                 }
                             } else {
@@ -1054,10 +1124,11 @@ private fun DriverMapHomeContent(
                                     onClick = onRefresh,
                                     enabled = !loading,
                                     shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, Color(0xFF0B4624)),
+                                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                                    border = BorderStroke(1.2.dp, Color(0xFF0B4624)),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .height(50.dp)
                                 ) {
                                     if (loading) {
                                         CircularProgressIndicator(
@@ -1069,9 +1140,10 @@ private fun DriverMapHomeContent(
                                         Icon(Icons.Rounded.Refresh, null, tint = Color(0xFF0B4624), modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text(
-                                            "Actualizar ofertas",
+                                            "Buscar ofertas ahora",
                                             fontFamily = PoppinsFontFamily,
                                             fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
                                             color = Color(0xFF0B4624)
                                         )
                                     }
