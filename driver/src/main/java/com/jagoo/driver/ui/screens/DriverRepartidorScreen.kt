@@ -739,18 +739,35 @@ private fun DriverMapHomeContent(
                                 fontSize = 20.sp,
                                 color = JagooTextPrimary
                             )
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isCash) Color(0xFFFFF5B8) else Color(0xFFE6F4EA)
-                            ) {
-                                Text(
-                                    text = if (isCash) "Efectivo" else "Transferencia",
-                                    fontFamily = PoppinsFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF0B4624),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                activeOrder.driverAmount?.let { feeAmt ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color(0xFF0B4624)
+                                    ) {
+                                        Text(
+                                            text = "Envío $${String.format(Locale.US, "%.2f", feeAmt)}",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            color = JagooYellow,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isCash) Color(0xFFFFF5B8) else Color(0xFFE6F4EA)
+                                ) {
+                                    Text(
+                                        text = if (isCash) "Efectivo" else "Transferencia",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF0B4624),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -2843,7 +2860,7 @@ private fun InfoRow(icon: ImageVector, label: String, value: String, modifier: M
 }
 
 private fun gananciaTexto(p: DriverOrderDto): String =
-    p.driverAmount?.let { "Ganas $" + String.format(Locale.US, "%.2f", it).replace('.', ',') } ?: "Ganancia por definir"
+    p.driverAmount?.let { "Envío $${String.format(Locale.US, "%.2f", it)}" } ?: "Envío por definir"
 
 private fun statusLabel(status: String) = when (status) {
     "pending"    -> "Pendiente"

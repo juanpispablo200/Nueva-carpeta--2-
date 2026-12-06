@@ -239,7 +239,45 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
      * calcula el servidor al crear el pedido.
      */
     val deliveryFee: Double
-        get() = _selectedZone.value?.fee ?: _defaultFee.value
+        get() = _distanceDeliveryFee.value ?: _selectedZone.value?.fee ?: _defaultFee.value
+
+    // ── Tarifa dinámica por distancia (mismo valor para Cliente y Rider) ──────
+    private val _distanceKm = MutableStateFlow<Double?>(null)
+    val distanceKm: StateFlow<Double?> = _distanceKm.asStateFlow()
+
+    private val _distanceDeliveryFee = MutableStateFlow<Double?>(null)
+    val distanceDeliveryFee: StateFlow<Double?> = _distanceDeliveryFee.asStateFlow()
+
+    fun recalculateDistanceFee(lat: Double?, lng: Double?) {
+        val restId = currentRestaurantId
+        if (restId == null || lat == null || lng == null) {
+            _distanceKm.value = null
+            _distanceDeliveryFee.value = null
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val res = withTimeout(10_000L) {
+                    SupabaseClient.client.postgrest.rpc(
+                        "calculate_distance_delivery_fee",
+                        buildJsonObject {
+                            put("p_restaurant_id", restId)
+                            put("p_delivery_lat", lat)
+                            put("p_delivery_lng", lng)
+                        }
+                    ).decodeAs<kotlinx.serialization.json.JsonObject>()
+                }
+                val km = res["distance_km"]?.toString()?.toDoubleOrNull()
+                val fee = res["delivery_fee"]?.toString()?.toDoubleOrNull()
+                _distanceKm.value = km
+                if (fee != null && fee > 0.0) {
+                    _distanceDeliveryFee.value = fee
+                }
+            } catch (_: Exception) {
+                // Mantiene el costo por zona/defecto si falla la red
+            }
+        }
+    }
 
     // ── Zonas de envío y pedido mínimo (configurados por el admin) ────────────
     private val _zones = MutableStateFlow<List<DeliveryZoneDto>>(emptyList())

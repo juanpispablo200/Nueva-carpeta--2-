@@ -6,8 +6,10 @@ interface Setting { key: string; value: string }
 
 const SETTING_META: Record<string, { label: string; description: string; type: 'text' | 'number' | 'toggle' }> = {
   platform_name:          { label: 'Nombre de la plataforma',       description: 'Aparece en notificaciones y correos.',                   type: 'text'   },
-  default_delivery_fee:   { label: 'Costo de envío por defecto ($)', description: 'Usado si el restaurante no define uno.',                 type: 'number' },
-  driver_fee_per_delivery:{ label: 'Comisión del repartidor ($)',    description: 'Ganancia fija por entrega completada.',                  type: 'number' },
+  delivery_base_fee:      { label: 'Tarifa base de envío ($)',      description: 'Costo mínimo de envío por distancia (100% para el repartidor).', type: 'number' },
+  delivery_per_km_fee:    { label: 'Precio por kilómetro ($/km)',   description: 'Monto adicional por cada kilómetro entre el negocio y el cliente.', type: 'number' },
+  default_delivery_fee:   { label: 'Costo de envío por defecto ($)', description: 'Respaldo si un negocio o cliente no tiene coordenadas GPS.', type: 'number' },
+  driver_fee_per_delivery:{ label: 'Comisión del repartidor ($)',    description: 'Ganancia fija de referencia si no aplica tarifa por distancia.', type: 'number' },
   transfer_timeout_minutes:{ label: 'Minutos para subir comprobante', description: 'Pasado este plazo, el pedido por transferencia sin comprobante se cancela solo.', type: 'number' },
   global_schedule:        { label: 'Horario global de operación',    description: 'Formato HH:MM-HH:MM, ej: 08:00-22:00.',                 type: 'text'   },
   maintenance_mode:       { label: 'Modo mantenimiento',             description: 'Muestra aviso de mantenimiento a los clientes.',         type: 'toggle' },

@@ -159,8 +159,10 @@ fun CheckoutScreen(
         }
     }
     val cartItems by cartViewModel.cartItems.collectAsState()
+    val distanceKm by cartViewModel.distanceKm.collectAsState()
+    val distanceDeliveryFee by cartViewModel.distanceDeliveryFee.collectAsState()
     val subtotal  = cartViewModel.getSubtotal()
-    val fee       = cartViewModel.deliveryFee
+    val fee       = distanceDeliveryFee ?: cartViewModel.deliveryFee
 
     val couponCode     by cartViewModel.couponCode.collectAsState()
     val couponApplied  by cartViewModel.couponApplied.collectAsState()
@@ -175,8 +177,9 @@ fun CheckoutScreen(
     val addresses      by productViewModel.addresses.collectAsState()
     val primaryAddress = addresses.find { it.isPrimary }
 
-    // Cargar dirección primaria al entrar
-    LaunchedEffect(primaryAddress) {
+    // Cargar dirección primaria y calcular envío dinámico por distancia
+    LaunchedEffect(primaryAddress, cartViewModel.currentRestaurantId) {
+        cartViewModel.recalculateDistanceFee(primaryAddress?.lat, primaryAddress?.lng)
         if (primaryAddress != null) {
             cartViewModel.setDeliveryAddress(primaryAddress.fullAddress)
         } else {
@@ -962,12 +965,29 @@ fun CheckoutScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Envío", fontSize = 13.sp, color = JagooTextMuted)
+                        Column {
+                            Text(
+                                text = if (distanceKm != null) {
+                                    "Envío (${String.format(Locale.US, "%.1f", distanceKm)} km)"
+                                } else {
+                                    "Envío"
+                                },
+                                fontSize = 13.sp,
+                                color = JagooTextMuted
+                            )
+                            Text(
+                                text = "Mismo valor que recibe tu Rider",
+                                fontSize = 10.5.sp,
+                                color = JagooGreen
+                            )
+                        }
                         Text(
                             "$${String.format(Locale.US, "%.2f", fee)}",
                             fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
                         )
