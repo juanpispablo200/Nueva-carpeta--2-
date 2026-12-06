@@ -2525,16 +2525,16 @@ private fun DriverDetalleScreen(
                                     },
                                     shape = CircleShape,
                                     border = BorderStroke(1.dp, JagooGreen),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(38.dp)
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Navigation, null, tint = JagooGreen, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Rounded.Navigation, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Ir", fontFamily = PoppinsFontFamily, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = JagooGreen)
+                                    Text("Ir", fontFamily = PoppinsFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = JagooGreen)
                                 }
                                 PhoneRules.dialable(pedido.restaurantPhone)?.let { phone ->
-                                    IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(40.dp).clip(CircleShape).background(JagooGreenLight)) {
-                                        Icon(Icons.Rounded.Phone, "Llamar negocio", tint = JagooGreen, modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(48.dp).clip(CircleShape).background(JagooGreenLight)) {
+                                        Icon(Icons.Rounded.Phone, "Llamar negocio", tint = JagooGreen, modifier = Modifier.size(20.dp))
                                     }
                                 }
                             }
@@ -2931,8 +2931,8 @@ private fun DriverAdminMessagesDialog(
                         fontSize = 15.sp,
                         color = JagooGreen
                     )
-                    IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar", tint = JagooGreen, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar", tint = JagooGreen, modifier = Modifier.size(20.dp))
                     }
                 }
 

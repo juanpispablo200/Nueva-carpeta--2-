@@ -17,14 +17,33 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const ALLOWED_ROLES = ['customer', 'restaurant', 'admin', 'repartidor']
 
-// El panel web (otro origen) llama a esta función desde el navegador: sin CORS la bloquea.
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+// CORS restringido a los orígenes autorizados del portal web Jagoo
+const ALLOWED_ORIGINS = new Set([
+  'https://jagoo-app.vercel.app',
+  'https://jagoo-juanpispablo200s-projects.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+])
+
+function buildCors(req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') ?? ''
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : 'https://jagoo-app.vercel.app'
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  }
 }
 
 Deno.serve(async (req: Request) => {
+  const CORS = buildCors(req)
+  const json = (data: unknown, status: number) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { ...CORS, 'Content-Type': 'application/json' },
+    })
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') {
     return json({ error: 'Método no permitido' }, 405)
@@ -141,10 +160,3 @@ Deno.serve(async (req: Request) => {
     role,
   }, 200)
 })
-
-function json(data: unknown, status: number) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  })
-}

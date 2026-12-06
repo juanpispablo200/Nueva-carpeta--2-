@@ -14,7 +14,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Jagoo Driver"
+        android:label="Jagoo Rider"
         android:supportsRtl="true"
         android:theme="@style/Theme.JagooDriver"
         android:networkSecurityConfig="@xml/network_security_config">
@@ -37,7 +37,6 @@
             android:name=".DriverMainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:screenOrientation="portrait"
             android:theme="@style/Theme.JagooDriver">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

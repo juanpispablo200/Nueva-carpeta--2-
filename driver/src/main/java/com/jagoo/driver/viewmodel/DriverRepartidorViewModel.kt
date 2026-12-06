@@ -166,7 +166,8 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     private fun refrescoPeriodico() {
         viewModelScope.launch {
             while (true) {
-                kotlinx.coroutines.delay(8_000L)
+                val intervalMs = if (_isAvailable.value || _misPedidos.value.isNotEmpty()) 12_000L else 30_000L
+                kotlinx.coroutines.delay(intervalMs)
                 if (_isAvailable.value || _misPedidos.value.isNotEmpty()) cargarPedidos()
                 cargarVerificacion()
             }
