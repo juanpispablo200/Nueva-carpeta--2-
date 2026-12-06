@@ -37,14 +37,14 @@ gradle.taskGraph.whenReady {
         val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
         val missing = required.filter { keystoreProps.getProperty(it).isNullOrBlank() }
         if (!keystoreDriverFile.exists() || missing.isNotEmpty()) {
-            logger.warn(
-                "AVISO [driver]: falta keystore.driver.properties en la raíz del proyecto " +
+            error(
+                "BLOQUEADO [driver]: falta keystore.driver.properties en la raíz del proyecto " +
                 "o le faltan claves: ${if (keystoreDriverFile.exists()) missing else required}. " +
-                "La compilación continuará sin firma de producción (copia keystore.driver.properties.example)."
+                "Copia keystore.driver.properties.example antes de compilar un release para Google Play."
             )
         } else if (!file(keystoreProps.getProperty("storeFile")).exists()) {
-            logger.warn(
-                "AVISO [driver]: el archivo .jks indicado en storeFile no existe. " +
+            error(
+                "BLOQUEADO [driver]: el archivo .jks indicado en storeFile no existe. " +
                 "Genéralo con keytool (ver keystore.driver.properties.example)."
             )
         }

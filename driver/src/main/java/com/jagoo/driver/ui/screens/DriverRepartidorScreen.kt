@@ -52,6 +52,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -632,7 +634,7 @@ private fun DriverMapHomeContent(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                Icons.Rounded.Chat,
+                                Icons.AutoMirrored.Rounded.Chat,
                                 contentDescription = "Mensajes del administrador",
                                 tint = Color(0xFF0B4624),
                                 modifier = Modifier.size(18.dp)
@@ -2564,7 +2566,7 @@ private fun DriverDetalleScreen(
                                 PhoneRules.dialable(pedido.customerPhone)?.let { phone ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         IconButton(onClick = { abrirWhatsApp(phone) }, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF25D366).copy(alpha = 0.16f))) {
-                                            Icon(Icons.Rounded.Chat, "WhatsApp cliente", tint = Color(0xFF128C7E), modifier = Modifier.size(18.dp))
+                                            Icon(Icons.AutoMirrored.Rounded.Chat, "WhatsApp cliente", tint = Color(0xFF128C7E), modifier = Modifier.size(18.dp))
                                         }
                                         IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(44.dp).clip(CircleShape).background(JagooGreenLight)) {
                                             Icon(Icons.Rounded.Phone, "Llamar cliente", tint = JagooGreen, modifier = Modifier.size(18.dp))
@@ -3040,7 +3042,7 @@ private fun DriverAdminMessagesDialog(
                         if (sending) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Rounded.Send, contentDescription = "Enviar", tint = JagooYellow, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Enviar", tint = JagooYellow, modifier = Modifier.size(18.dp))
                         }
                     }
                 }

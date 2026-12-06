@@ -26,7 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
@@ -62,7 +62,7 @@ data class BottomNavItem(
 val bottomNavItems = listOf(
     BottomNavItem(Screen.Home.route, "Inicio", Icons.Filled.Home),
     BottomNavItem(Screen.Search.route, "Buscar", Icons.Outlined.Search),
-    BottomNavItem(Screen.Orders.route, "Pedidos", Icons.Outlined.ReceiptLong),
+    BottomNavItem(Screen.Orders.route, "Pedidos", Icons.AutoMirrored.Outlined.ReceiptLong),
     BottomNavItem(Screen.Cart.route, "Carrito", Icons.Outlined.ShoppingCart),
     BottomNavItem(Screen.Profile.route, "Perfil", Icons.Outlined.Person)
 )
