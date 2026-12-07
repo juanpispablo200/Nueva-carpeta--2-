@@ -209,6 +209,10 @@ fun DriverRepartidorScreen(
                     }
                 )
             },
+            onRechazar = {
+                dismissedIds = dismissedIds + pedido.id
+                pedidoDetalleId = null
+            },
             onCambiarEstado = { nuevoStatus ->
                 repartidorViewModel.cambiarEstado(pedido.id, nuevoStatus)
                 if (nuevoStatus == "delivered") {
@@ -1368,17 +1372,20 @@ private fun DriverOfferBottomSheetBody(
                 onClick = onReject,
                 enabled = !isAccepting,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFD5DBD7)),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFF5F5)),
+                border = BorderStroke(1.2.dp, Color(0xFFD32F2F)),
                 modifier = Modifier
-                    .weight(0.38f)
-                    .height(50.dp)
+                    .weight(0.40f)
+                    .height(52.dp)
             ) {
+                Icon(Icons.Rounded.Close, null, tint = Color(0xFFC62828), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(
                     "Rechazar",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = JagooTextPrimary
+                    fontSize = 13.5.sp,
+                    color = Color(0xFFC62828)
                 )
             }
             Button(
@@ -2501,6 +2508,7 @@ private fun DriverDetalleScreen(
     isMyOrder: Boolean,
     isAccepting: Boolean = false,
     onAceptar: () -> Unit,
+    onRechazar: () -> Unit = {},
     onCambiarEstado: (String) -> Unit,
     onConfirmarEdad: () -> Unit = {},
     onBack: () -> Unit
@@ -2702,22 +2710,39 @@ private fun DriverDetalleScreen(
             }
 
             item {
-                if (!isMyOrder && pedido.status == "ready") {
-                    Button(
-                        onClick = onAceptar,
-                        enabled = !isAccepting,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(54.dp)
+                if (!isMyOrder) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding()
                     ) {
-                        if (isAccepting) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Aceptando pedido...", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
-                        } else {
-                            Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Aceptar pedido", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        OutlinedButton(
+                            onClick = onRechazar,
+                            enabled = !isAccepting,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFF5F5)),
+                            border = BorderStroke(1.2.dp, Color(0xFFD32F2F)),
+                            modifier = Modifier.weight(0.42f).height(54.dp)
+                        ) {
+                            Icon(Icons.Rounded.Close, null, tint = Color(0xFFC62828), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Rechazar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFC62828))
+                        }
+                        Button(
+                            onClick = onAceptar,
+                            enabled = !isAccepting,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                            modifier = Modifier.weight(0.58f).height(54.dp)
+                        ) {
+                            if (isAccepting) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Aceptando...", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                            } else {
+                                Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Aceptar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                            }
                         }
                     }
                 } else if (isMyOrder) {

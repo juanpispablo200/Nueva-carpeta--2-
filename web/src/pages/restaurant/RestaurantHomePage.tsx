@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, Package, ShoppingBag, ShieldCheck,
-  Check, X, Clock, CreditCard, Banknote, RefreshCw, MessageSquare
+  Check, X, Clock, CreditCard, Banknote, RefreshCw, MessageSquare, Star
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
 import type { Restaurant, Order, Dish } from '../../lib/types'
@@ -13,9 +13,10 @@ import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfi
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
 import BusinessAdminChatWidget from '../../components/restaurant/BusinessAdminChatWidget'
+import BusinessHistoryReviews from '../../components/restaurant/BusinessHistoryReviews'
 import AppLayout from '../../components/layout/AppLayout'
 
-type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio' | 'chat'
+type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio' | 'chat' | 'historial'
 
 const KANBAN_COLS: {
   key: string
@@ -103,6 +104,7 @@ const TAB_PATH: Record<Tab, string> = {
   promos: '/restaurant/promociones',
   negocio: '/restaurant/negocio',
   chat: '/restaurant',
+  historial: '/restaurant',
 }
 
 export default function RestaurantHomePage() {
@@ -344,6 +346,7 @@ export default function RestaurantHomePage() {
           ...(isFarmacia ? [['chat', 'Chat clientes', MessageSquare] as const] : []),
           ['menu', isLicoreria || isFarmacia || isTienda ? 'Productos' : 'Menú', isLicoreria ? Wine : isFarmacia ? Pill : isTienda ? Package : BookOpen],
           ['promos', 'Promociones', Tag],
+          ['historial', 'Historial y Reseñas', Star],
           ['negocio', 'Mi negocio', Store],
         ] as const).map(([key, label, IconComp]) => {
           const active = tab === key
@@ -719,6 +722,14 @@ export default function RestaurantHomePage() {
             <p className="text-sm text-[#6B7A70]">Tu cuenta aún no está vinculada a un restaurante.</p>
           )}
         </div>
+      ) : tab === 'historial' ? (
+        <div className="max-w-4xl">
+          {restaurant ? (
+            <BusinessHistoryReviews restaurantId={restaurant.id} />
+          ) : (
+            <p className="text-sm text-[#6B7A70]">Tu cuenta aún no está vinculada a un restaurante.</p>
+          )}
+        </div>
       ) : tab === 'negocio' ? (
         <div className="max-w-3xl">
           {restaurant ? (
@@ -764,11 +775,12 @@ export default function RestaurantHomePage() {
         </button>
       )}
 
-      {/* Chat flotante independiente con Administrador Jagoo (abajo-izquierda, sin conflicto con Chat clientes de farmacia) */}
+      {/* Chat flotante independiente con Administrador Jagoo (abajo-derecha; encima de Chat clientes en farmacia) */}
       {restaurant && (
         <BusinessAdminChatWidget
           restaurantId={restaurant.id}
           restaurantName={restaurant.name}
+          offsetAbovePharmacyFab={isFarmacia && tab !== 'chat'}
         />
       )}
 

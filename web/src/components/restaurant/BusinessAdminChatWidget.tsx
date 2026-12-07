@@ -14,9 +14,11 @@ interface AdminBizMsg {
 export default function BusinessAdminChatWidget({
   restaurantId,
   restaurantName,
+  offsetAbovePharmacyFab = false,
 }: {
   restaurantId: string
   restaurantName: string
+  offsetAbovePharmacyFab?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<AdminBizMsg[]>([])
@@ -89,15 +91,17 @@ export default function BusinessAdminChatWidget({
     }
   }
 
+  const posClass = offsetAbovePharmacyFab ? 'bottom-20 right-5' : 'bottom-5 right-5'
+
   return (
     <>
-      {/* Botón flotante abajo a la izquierda (nunca choca con el chat de clientes de farmacia a la derecha) */}
+      {/* Botón flotante abajo a la derecha (sin tapar la barra lateral; en farmacias queda encima de Chat clientes) */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat con Administrador Jagoo"
-          className="fixed bottom-5 left-5 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#0B4624] shadow-xl border border-[#0B4624]/20 hover:brightness-95 transition font-bold text-sm"
+          className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#0B4624] shadow-xl border border-[#0B4624]/20 hover:brightness-95 transition font-bold text-sm`}
         >
           <Headphones size={18} />
           <span>Soporte Admin</span>
@@ -111,7 +115,7 @@ export default function BusinessAdminChatWidget({
 
       {/* Ventana flotante de chat con Administrador */}
       {open && (
-        <div className="fixed bottom-5 left-5 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col">
+        <div className="fixed bottom-5 right-5 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col">
           <div className="bg-[#0B4624] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-[#FFD60A] text-[#0B4624] flex items-center justify-center shrink-0">

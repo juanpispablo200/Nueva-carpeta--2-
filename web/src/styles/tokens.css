@@ -4,6 +4,7 @@
    ============================================================ */
 
 :root {
+  color-scheme: light;
   /* ── Color: marca ───────────────────────────────────────── */
   --color-brand-50:  #edfaf3;
   --color-brand-100: #d3f3e3;
@@ -83,17 +84,7 @@
   --transition:  .15s ease;
 }
 
-/* ── Dark mode automático ────────────────────────────────── */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg:       #111412;
-    --color-surface:  #1a1f1d;
-    --color-border:   #2a302d;
-    --color-ink:      #f0f4f2;
-    --color-ink-muted:#8a9490;
-    --color-ink-sub:  #4a524f;
-  }
-}
+/* Tema claro fijo (blanco, verde y amarillo Jagoo) para máxima legibilidad en todos los dispositivos */
 
 /* ── Reduced motion ──────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
