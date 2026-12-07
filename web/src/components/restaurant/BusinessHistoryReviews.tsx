@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Clock, MessageSquare, ShoppingBag, Star, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, Download, MessageSquare, ShoppingBag, Star, XCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { STATUS_LABEL, type OrderStatus } from '../../lib/types'
 
@@ -66,6 +66,28 @@ export default function BusinessHistoryReviews({ restaurantId }: { restaurantId:
         <div className="skeleton h-48 rounded-2xl" />
       </div>
     )
+  }
+
+  function exportCsv() {
+    if (orders.length === 0) return
+    const header = ['Pedido', 'Estado', 'Metodo de Pago', 'Total (USD)', 'Fecha']
+    const lines = orders.map(o => [
+      `#${o.id.slice(0, 8)}`,
+      STATUS_LABEL[o.status as OrderStatus] ?? o.status,
+      o.payment_method === 'cash' ? 'Efectivo' : 'Transferencia',
+      Number(o.total).toFixed(2),
+      new Date(o.created_at).toLocaleString('es'),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    const csv = '\uFEFF' + [header.join(','), ...lines].join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `ventas_jagoo_${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -155,9 +177,21 @@ export default function BusinessHistoryReviews({ restaurantId }: { restaurantId:
 
       {/* Historial de pedidos */}
       <div className="bg-white border border-[#E3E8E4] rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E3E8E4] flex items-center gap-2">
-          <Clock size={17} className="text-[#0B5D2E]" />
-          <h3 className="font-display font-bold text-base text-[#12251A]">Historial de pedidos</h3>
+        <div className="px-5 py-4 border-b border-[#E3E8E4] flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Clock size={17} className="text-[#0B5D2E]" />
+            <h3 className="font-display font-bold text-base text-[#12251A]">Historial de pedidos</h3>
+          </div>
+          {orders.length > 0 && (
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B5D2E] text-white text-xs font-bold hover:brightness-110 transition"
+            >
+              <Download size={14} className="text-[#FFD600]" />
+              Exportar CSV (Excel)
+            </button>
+          )}
         </div>
         {orders.length === 0 ? (
           <p className="text-sm text-[#55635B] py-8 text-center">Aún no hay pedidos registrados en tu local.</p>

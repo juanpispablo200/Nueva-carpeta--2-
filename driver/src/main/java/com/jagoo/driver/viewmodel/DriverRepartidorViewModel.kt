@@ -151,11 +151,62 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     private val _pendingOpenOrderId = MutableStateFlow<String?>(null)
     val pendingOpenOrderId: StateFlow<String?> = _pendingOpenOrderId.asStateFlow()
 
+    private val offlinePrefs by lazy {
+        getApplication<Application>().getSharedPreferences("jagoo_driver_offline_queue", android.content.Context.MODE_PRIVATE)
+    }
+    private val _pendingSyncCount = MutableStateFlow(0)
+    val pendingSyncCount: StateFlow<Int> = _pendingSyncCount.asStateFlow()
+
     init {
+        actualizarContadorCola()
         cargarEstadoInicial()
         cargarPedidos()
         suscribirRealtime()
         refrescoPeriodico()
+        sincronizarColaPendiente()
+    }
+
+    private fun actualizarContadorCola() {
+        _pendingSyncCount.value = offlinePrefs.all.size
+    }
+
+    private fun encolarCambioOffline(orderId: String, nuevoStatus: String) {
+        offlinePrefs.edit().putString(orderId, nuevoStatus).apply()
+        actualizarContadorCola()
+    }
+
+    fun sincronizarColaPendiente() {
+        val pendientes = offlinePrefs.all.entries.mapNotNull { (k, v) ->
+            (v as? String)?.let { k to it }
+        }
+        if (pendientes.isEmpty()) {
+            _pendingSyncCount.value = 0
+            return
+        }
+        viewModelScope.launch {
+            val uid = auth.currentUserOrNull()?.id ?: return@launch
+            var anySynced = false
+            for ((orderId, status) in pendientes) {
+                try {
+                    kotlinx.coroutines.withTimeout(15_000L) {
+                        supabase.from("orders")
+                            .update({ set("status", status) }) {
+                                filter {
+                                    eq("id", orderId)
+                                    eq("courier_id", uid)
+                                }
+                            }
+                    }
+                    offlinePrefs.edit().remove(orderId).apply()
+                    if (status == "delivered") stopLocationTracking()
+                    anySynced = true
+                } catch (_: Exception) {
+                    // Permanece en cola hasta que vuelva la señal
+                }
+            }
+            actualizarContadorCola()
+            if (anySynced) cargarPedidos()
+        }
     }
 
     /**
@@ -166,8 +217,9 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
     private fun refrescoPeriodico() {
         viewModelScope.launch {
             while (true) {
-                val intervalMs = if (_isAvailable.value || _misPedidos.value.isNotEmpty()) 12_000L else 30_000L
+                val intervalMs = if (_isAvailable.value || _misPedidos.value.isNotEmpty() || _pendingSyncCount.value > 0) 12_000L else 30_000L
                 kotlinx.coroutines.delay(intervalMs)
+                if (_pendingSyncCount.value > 0) sincronizarColaPendiente()
                 if (_isAvailable.value || _misPedidos.value.isNotEmpty()) cargarPedidos()
                 cargarVerificacion()
             }
@@ -536,13 +588,24 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 }
             }
             val msg = lastError?.message.orEmpty()
+            val isNetworkErr = msg.contains("timeout", ignoreCase = true) ||
+                msg.contains("network", ignoreCase = true) ||
+                msg.contains("unable to resolve", ignoreCase = true) ||
+                msg.contains("connect", ignoreCase = true)
+            if (isNetworkErr) {
+                encolarCambioOffline(orderId, nuevoStatus)
+                _misPedidos.value = _misPedidos.value.map {
+                    if (it.id == orderId) it.copy(status = nuevoStatus) else it
+                }
+                if (nuevoStatus == "delivered") {
+                    _misPedidos.value = _misPedidos.value.filterNot { it.id == orderId }
+                    stopLocationTracking()
+                }
+                return@launch
+            }
             _error.value = when {
                 msg.contains("EDAD_NO_VERIFICADA", ignoreCase = true) ->
                     "Verifica la cédula del cliente antes de entregar."
-                msg.contains("timeout", ignoreCase = true) ||
-                msg.contains("network", ignoreCase = true) ||
-                msg.contains("unable to resolve", ignoreCase = true) ->
-                    "Señal débil: no se pudo actualizar el pedido tras varios intentos. Reintenta cuando tengas señal."
                 else -> "Transición de estado no permitida"
             }
         }

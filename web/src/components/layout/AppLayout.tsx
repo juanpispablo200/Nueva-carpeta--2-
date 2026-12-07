@@ -27,11 +27,32 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
   const [bellOpen, setBellOpen] = useState(false)
   const [alerts, setAlerts] = useState<AlertOrder[]>([])
   const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true))
+  const [justReconnected, setJustReconnected] = useState(false)
   const [browserNotif, setBrowserNotif] = useState(
     () => typeof Notification !== 'undefined' && Notification.permission === 'granted'
   )
   const bellRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const onOffline = () => {
+      setIsOnline(false)
+      setJustReconnected(false)
+    }
+    const onOnline = () => {
+      setIsOnline(true)
+      setJustReconnected(true)
+      loadAlerts()
+      window.setTimeout(() => setJustReconnected(false), 3500)
+    }
+    window.addEventListener('offline', onOffline)
+    window.addEventListener('online', onOnline)
+    return () => {
+      window.removeEventListener('offline', onOffline)
+      window.removeEventListener('online', onOnline)
+    }
+  }, [])
 
   async function loadAlerts() {
     setLoadingAlerts(true)
@@ -243,6 +264,18 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
             </button>
           </div>
         </header>
+
+        {/* Banner global de conectividad para redes inestables */}
+        {!isOnline && (
+          <div role="status" aria-live="assertive" className="bg-amber-500 text-[#082A1A] px-4 py-2 text-xs font-bold text-center">
+            Sin conexión a internet — reconectando automáticamente apenas vuelva la señal…
+          </div>
+        )}
+        {isOnline && justReconnected && (
+          <div role="status" aria-live="polite" className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center">
+            ✓ Conexión restablecida · Datos actualizados
+          </div>
+        )}
 
         {/* Content */}
         <main className="flex-1 overflow-auto p-4 md:p-6 lg:p-8">

@@ -145,16 +145,21 @@ class MainActivity : ComponentActivity() {
                     },
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
-                    NavGraph(
-                        navController     = navController,
-                        authViewModel     = authViewModel,
-                        productViewModel  = productViewModel,
-                        cartViewModel     = cartViewModel,
-                        settingsViewModel = settingsViewModel,
-                        ratingViewModel   = ratingViewModel,
-                        startDestination  = startDestination,
-                        modifier          = Modifier.padding(innerPadding)
-                    )
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+                        NavGraph(
+                            navController     = navController,
+                            authViewModel     = authViewModel,
+                            productViewModel  = productViewModel,
+                            cartViewModel     = cartViewModel,
+                            settingsViewModel = settingsViewModel,
+                            ratingViewModel   = ratingViewModel,
+                            startDestination  = startDestination,
+                            modifier          = Modifier.padding(innerPadding)
+                        )
+                        com.jagoo.app.ui.components.NetworkStatusBanner(
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                        )
+                    }
                     // Avisos de "un pedido por negocio" y de edad (+18) desde cualquier pantalla
                     CartDialogs(cartViewModel)
                 }

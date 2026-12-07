@@ -105,6 +105,7 @@ fun DriverRepartidorScreen(
     val loading            by repartidorViewModel.loading.collectAsState()
     val error              by repartidorViewModel.error.collectAsState()
     val pendingOpenOrderId by repartidorViewModel.pendingOpenOrderId.collectAsState()
+    val pendingSyncCount   by repartidorViewModel.pendingSyncCount.collectAsState()
 
     LaunchedEffect(Unit) {
         repartidorViewModel.cargarGanancias("today")
@@ -323,6 +324,15 @@ fun DriverRepartidorScreen(
                     )
                 }
             }
+
+            com.jagoo.driver.ui.components.DriverNetworkBanner(
+                pendingSyncCount = pendingSyncCount,
+                onReconnect = {
+                    repartidorViewModel.sincronizarColaPendiente()
+                    repartidorViewModel.cargarPedidos()
+                },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
