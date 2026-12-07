@@ -11,8 +11,9 @@ interface Props {
 type CheckState = 'loading' | 'allowed' | 'redirect'
 
 export default function RequireRole({ allowedRoles, children }: Props) {
+  const loginPath = allowedRoles.includes('admin') ? '/admin/login' : '/negocio/login'
   const [state,       setState]       = useState<CheckState>('loading')
-  const [redirectTo,  setRedirectTo]  = useState('/login')
+  const [redirectTo,  setRedirectTo]  = useState(loginPath)
   const location = useLocation()
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export default function RequireRole({ allowedRoles, children }: Props) {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
           sessionStorage.setItem('returnUrl', location.pathname)
-          setRedirectTo('/login')
+          setRedirectTo(loginPath)
           setState('redirect')
           return
         }
@@ -38,7 +39,7 @@ export default function RequireRole({ allowedRoles, children }: Props) {
         if (error || !profile) {
           await supabase.auth.signOut()
           sessionStorage.setItem('authError', 'Tu cuenta no tiene un perfil válido. Contacta al administrador.')
-          setRedirectTo('/login')
+          setRedirectTo(loginPath)
           setState('redirect')
           return
         }
@@ -49,7 +50,7 @@ export default function RequireRole({ allowedRoles, children }: Props) {
         if (!profile.is_active) {
           await supabase.auth.signOut()
           sessionStorage.setItem('authError', 'Tu cuenta ha sido desactivada. Contacta al administrador.')
-          setRedirectTo('/login')
+          setRedirectTo(loginPath)
           setState('redirect')
           return
         }
@@ -62,17 +63,17 @@ export default function RequireRole({ allowedRoles, children }: Props) {
 
         // Rol no permitido → redirigir al home correcto para ese rol.
         // Para repartidor y customer eso es /acceso-denegado (ver ROLE_HOME en nav.ts).
-        setRedirectTo(ROLE_HOME[userRole] ?? '/login')
+        setRedirectTo(ROLE_HOME[userRole] ?? loginPath)
         setState('redirect')
 
       } catch {
-        setRedirectTo('/login')
+        setRedirectTo(loginPath)
         setState('redirect')
       }
     }
 
     check()
-  }, [allowedRoles, location.pathname])
+  }, [allowedRoles, location.pathname, loginPath])
 
   if (state === 'loading') {
     return (

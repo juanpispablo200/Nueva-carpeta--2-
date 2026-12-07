@@ -1,12 +1,14 @@
 ﻿import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import {
   Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight, Package,
-  Activity, Users, CreditCard, Check
+  Activity, Users, CreditCard, Check, ShieldCheck, Store
 } from 'lucide-react'
 import { supabase, getMyProfile } from '../lib/supabase'
 import { ROLE_HOME } from '../lib/nav'
 import LoginCityScene from '../components/auth/LoginCityScene'
+
+export type LoginPortal = 'admin' | 'negocio'
 
 function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false)
@@ -21,9 +23,10 @@ function useReducedMotion(): boolean {
   return reduced
 }
 
-export default function LoginPage() {
+export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal }) {
   const navigate = useNavigate()
   const reducedMotion = useReducedMotion()
+  const isAdminPortal = portal === 'admin'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -75,9 +78,26 @@ export default function LoginPage() {
         throw new Error('Tu cuenta ha sido desactivada. Contacta al administrador.')
       }
 
+      if (isAdminPortal && profile.role !== 'admin') {
+        await supabase.auth.signOut()
+        throw new Error('Esta página es exclusiva para Administradores. Ingresa por el Portal de Locales.')
+      }
+      if (!isAdminPortal && profile.role !== 'restaurant') {
+        await supabase.auth.signOut()
+        throw new Error(
+          profile.role === 'admin'
+            ? 'Tu cuenta es de Administrador. Ingresa por el Portal Administrador (/admin/login).'
+            : 'Esta página es exclusiva para Locales y Comercios afiliados.'
+        )
+      }
+
       const returnUrl = sessionStorage.getItem('returnUrl')
       sessionStorage.removeItem('returnUrl')
-      navigate(returnUrl || ROLE_HOME[profile.role], { replace: true })
+      const safeReturn =
+        returnUrl && ((isAdminPortal && returnUrl.startsWith('/admin')) || (!isAdminPortal && returnUrl.startsWith('/restaurant')))
+          ? returnUrl
+          : null
+      navigate(safeReturn || ROLE_HOME[profile.role], { replace: true })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
       if (msg.toLowerCase().includes('invalid login')) setError('Correo o contraseña incorrectos')
@@ -138,26 +158,28 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="flex items-center gap-3.5 mb-12 jagoo-stagger" style={{ animationDelay: '0ms' }}>
             <div className="w-11 h-11 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-lg">
-              <Package size={21} color="#0B4222" strokeWidth={2.5} />
+              {isAdminPortal
+                ? <ShieldCheck size={22} color="#0B4222" strokeWidth={2.5} />
+                : <Store size={21} color="#0B4222" strokeWidth={2.5} />}
             </div>
             <div>
               <span className="font-display font-extrabold text-white text-xl leading-none block">Jagoo</span>
               <span className="text-[11px] text-[#FFD60A]/95 font-bold tracking-[0.12em] uppercase mt-1 block">
-                Panel de gestión
+                {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
               </span>
             </div>
           </div>
 
-          {/* Titular escalonado + brillo único en "con precisión" */}
+          {/* Titular escalonado + brillo único */}
           <h2 className="font-display text-[40px] font-extrabold text-white leading-[1.12] mb-5 max-w-[440px]">
             <span className="block jagoo-stagger" style={{ animationDelay: '90ms' }}>
-              Gestiona tu operación
+              {isAdminPortal ? 'Control central de' : 'Atiende tus pedidos'}
             </span>
             <span
               className="relative inline-block overflow-hidden text-[#FFD60A] jagoo-stagger"
               style={{ animationDelay: '200ms' }}
             >
-              con precisión
+              {isAdminPortal ? 'toda la operación' : 'al instante'}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 left-0 w-1/2 jagoo-shimmer-bar"
@@ -173,7 +195,9 @@ export default function LoginPage() {
             className="text-white/80 text-[15px] leading-relaxed max-w-[390px] mb-10 jagoo-stagger"
             style={{ animationDelay: '280ms' }}
           >
-            Monitorea pedidos en tiempo real, administra repartidores, restaurantes y pagos desde un solo lugar.
+            {isAdminPortal
+              ? 'Supervisa pedidos en tiempo real, valida pagos, aprueba repartidores y administra todos los locales.'
+              : 'Recibe pedidos en vivo, actualiza tu menú, chatea con clientes y controla el estado de tu local.'}
           </p>
 
           {/* 3 pilares clave */}
@@ -209,7 +233,9 @@ export default function LoginPage() {
           </div>
           <div>
             <span className="font-display font-extrabold text-white text-lg leading-none block">Jagoo</span>
-            <span className="text-[10px] text-[#FFD60A]/90 font-bold tracking-wider uppercase">Panel de gestión</span>
+            <span className="text-[10px] text-[#FFD60A]/90 font-bold tracking-wider uppercase">
+              {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
+            </span>
           </div>
         </div>
 
@@ -244,10 +270,22 @@ export default function LoginPage() {
             ) : mode === 'login' ? (
               <>
                 <div className="mb-7 jagoo-stagger" style={{ animationDelay: '0ms' }}>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold mb-2.5 ${
+                    isAdminPortal
+                      ? 'bg-[#0B4222] text-[#FFD60A]'
+                      : 'bg-emerald-50 text-[#0B4222] border border-emerald-200'
+                  }`}>
+                    {isAdminPortal ? <ShieldCheck size={12} /> : <Store size={12} />}
+                    {isAdminPortal ? 'Acceso Administrador' : 'Acceso Locales y Comercios'}
+                  </span>
                   <h1 className="font-display text-[26px] font-extrabold text-neutral-900 leading-tight mb-1">
-                    Bienvenido
+                    {isAdminPortal ? 'Panel Administrador' : 'Bienvenido a tu local'}
                   </h1>
-                  <p className="text-sm text-neutral-600">Ingresa tus credenciales para continuar.</p>
+                  <p className="text-sm text-neutral-600">
+                    {isAdminPortal
+                      ? 'Ingresa tus credenciales de administración.'
+                      : 'Ingresa el correo y contraseña de tu negocio.'}
+                  </p>
                 </div>
 
                 <form onSubmit={handleLogin} className="space-y-4">
@@ -358,11 +396,19 @@ export default function LoginPage() {
                 </form>
 
                 <div
-                  className="mt-5 pt-4 border-t border-neutral-100 flex items-center justify-center gap-1.5 text-[11px] text-neutral-500 jagoo-stagger"
+                  className="mt-5 pt-4 border-t border-neutral-100 flex flex-col items-center gap-2 text-[11px] text-neutral-500 jagoo-stagger"
                   style={{ animationDelay: '400ms' }}
                 >
-                  <Lock size={12} />
-                  <span>Acceso solo para personal autorizado</span>
+                  <div className="flex items-center gap-1.5">
+                    <Lock size={12} />
+                    <span>{isAdminPortal ? 'Uso exclusivo de administración Jagoo' : 'Acceso exclusivo para locales afiliados'}</span>
+                  </div>
+                  <Link
+                    to={isAdminPortal ? '/negocio/login' : '/admin/login'}
+                    className="text-xs font-semibold text-[#0B4222] hover:underline"
+                  >
+                    {isAdminPortal ? '¿Eres un local? Ir al Portal de Locales →' : 'Acceso Administrador →'}
+                  </Link>
                 </div>
               </>
             ) : (

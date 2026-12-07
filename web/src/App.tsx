@@ -77,7 +77,8 @@ export default function App() {
       if (event === 'SIGNED_OUT') {
         // Cerrar todos los canales Realtime
         supabase.removeAllChannels()
-        navigate('/login', { replace: true })
+        const wasAdmin = window.location.pathname.startsWith('/admin')
+        navigate(wasAdmin ? '/admin/login' : '/negocio/login', { replace: true })
       }
     })
 
@@ -90,8 +91,11 @@ export default function App() {
     <ToastProvider>
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<Navigate to="/negocio/login" replace />} />
+          <Route path="/login" element={<Navigate to="/negocio/login" replace />} />
+          <Route path="/negocio/login" element={<LoginPage portal="negocio" />} />
+          <Route path="/locales/login" element={<LoginPage portal="negocio" />} />
+          <Route path="/admin/login" element={<LoginPage portal="admin" />} />
 
           <Route
             path="/admin"
