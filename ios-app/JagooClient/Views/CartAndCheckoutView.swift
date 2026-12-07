@@ -172,6 +172,12 @@ struct CheckoutView: View {
     @State private var paymentMethod = "cash"
     @State private var addressInput = ""
     @State private var cedulaInput = ""
+    @State private var birthDateInput = Calendar.current.date(byAdding: .year, value: -20, to: Date()) ?? Date()
+    @State private var selectedIdPhotoItem: PhotosPickerItem?
+    @State private var idPhotoData: Data?
+    @State private var ageConsentAccepted = false
+    @State private var distanceDeliveryFee: Double?
+    @State private var distanceKm: Double?
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var transferProofData: Data?
     @State private var selectedPrescriptionItem: PhotosPickerItem?
@@ -182,8 +188,24 @@ struct CheckoutView: View {
     @State private var couponFeedback: String?
     @State private var isCheckingCoupon = false
 
+    private var activeDeliveryFee: Double {
+        distanceDeliveryFee ?? store.cartDeliveryFee
+    }
+
     private var effectiveTotal: Double {
-        max(0, store.cartTotal - couponDiscount)
+        max(0, store.cartSubtotal + activeDeliveryFee - couponDiscount)
+    }
+
+    private var isAdultFromPicker: Bool {
+        let years = Calendar.current.dateComponents([.year], from: birthDateInput, to: Date()).year ?? 0
+        return years >= 18
+    }
+
+    private var birthDateIso: String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f.string(from: birthDateInput)
     }
 
     var body: some View {
@@ -292,20 +314,66 @@ struct CheckoutView: View {
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
 
-                // Verificación +18 si lleva licores
+                // Verificación +18 si lleva licores (cédula, fecha de nacimiento, foto privada y consentimiento)
                 if store.cartHasAgeRestricted {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Verificación de mayoría de edad (+18)", systemImage: "person.badge.shield.checkmark.fill")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Verificación única de edad (+18)", systemImage: "person.badge.shield.checkmark.fill")
                             .font(.subheadline.bold())
-                            .foregroundColor(.red)
+                            .foregroundColor(JagooTheme.greenDark)
+
+                        Text("Solo se solicita una vez. Tu foto de cédula se guarda de forma privada y solo el administrador autorizado la revisa.")
+                            .font(.caption)
+                            .foregroundColor(JagooTheme.textSecondary)
+
                         TextField("Número de cédula ecuatoriana (10 dígitos)", text: $cedulaInput)
                             .keyboardType(.numberPad)
                             .textFieldStyle(.roundedBorder)
+
                         if !cedulaInput.isEmpty && !EcuadorCedulaValidator.isValid(cedulaInput) {
-                            Text("Ingresa una cédula ecuatoriana válida.")
+                            Text("Ingresa una cédula ecuatoriana válida (10 dígitos).")
                                 .font(.caption)
                                 .foregroundColor(.red)
                         }
+
+                        DatePicker(
+                            "Fecha de nacimiento",
+                            selection: $birthDateInput,
+                            in: ...Date(),
+                            displayedComponents: .date
+                        )
+                        .font(.subheadline)
+                        .tint(JagooTheme.greenDark)
+
+                        if !isAdultFromPicker {
+                            Text("Compra bloqueada: la venta de bebidas alcohólicas está prohibida para menores de 18 años.")
+                                .font(.caption.bold())
+                                .foregroundColor(.red)
+                        }
+
+                        PhotosPicker(selection: $selectedIdPhotoItem, matching: .images) {
+                            HStack {
+                                Image(systemName: idPhotoData == nil ? "camera.fill" : "checkmark.circle.fill")
+                                Text(idPhotoData == nil ? "Subir foto de tu cédula" : "Foto de cédula adjuntada ✓")
+                                    .font(.subheadline.bold())
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(JagooTheme.greenSoft)
+                            .foregroundColor(JagooTheme.greenDark)
+                            .clipShape(Capsule())
+                        }
+                        .onChange(of: selectedIdPhotoItem) { newItem in
+                            Task {
+                                idPhotoData = try? await newItem?.loadTransferable(type: Data.self)
+                            }
+                        }
+
+                        Toggle(isOn: $ageConsentAccepted) {
+                            Text("Autorizo a Jagoo a almacenar y verificar mi cédula de forma confidencial solo para confirmar mayoría de edad (+18) conforme a la Ley de Protección de Datos Personales.")
+                                .font(.caption2)
+                                .foregroundColor(JagooTheme.textPrimary)
+                        }
+                        .tint(JagooTheme.greenDark)
                     }
                     .padding(16)
                     .background(Color.white)
@@ -446,7 +514,13 @@ struct CheckoutView: View {
                             prescriptionData: prescriptionData,
                             couponCode: appliedCouponCode,
                             zoneId: store.selectedZoneId,
-                            ageConfirmed: store.cartHasAgeRestricted ? EcuadorCedulaValidator.isValid(cedulaInput) : false
+                            ageConfirmed: store.cartHasAgeRestricted ? (EcuadorCedulaValidator.isValid(cedulaInput) && isAdultFromPicker) : false,
+                            deliveryLat: locationManager.lastLocation?.coordinate.latitude,
+                            deliveryLng: locationManager.lastLocation?.coordinate.longitude,
+                            idPhotoData: store.cartHasAgeRestricted ? idPhotoData : nil,
+                            cedula: store.cartHasAgeRestricted ? cedulaInput : nil,
+                            birthDateIso: store.cartHasAgeRestricted ? birthDateIso : nil,
+                            ageConsentAccepted: ageConsentAccepted
                         )
                         if ok { dismiss() }
                     }
@@ -476,12 +550,27 @@ struct CheckoutView: View {
             if addressInput.isEmpty {
                 addressInput = locationManager.addressText
             }
+            if let restId = store.cartItems.first?.restaurantId,
+               let coord = locationManager.lastLocation?.coordinate {
+                Task {
+                    if let res = try? await SupabaseService.shared.calculateDistanceDeliveryFee(
+                        restaurantId: restId,
+                        lat: coord.latitude,
+                        lng: coord.longitude
+                    ) {
+                        distanceKm = res.distanceKm
+                        distanceDeliveryFee = res.deliveryFee
+                    }
+                }
+            }
         }
     }
 
     private var canSubmit: Bool {
-        if store.cartHasAgeRestricted && !EcuadorCedulaValidator.isValid(cedulaInput) {
-            return false
+        if store.cartHasAgeRestricted {
+            if !EcuadorCedulaValidator.isValid(cedulaInput) || !isAdultFromPicker || idPhotoData == nil || !ageConsentAccepted {
+                return false
+            }
         }
         if store.cartRequiresPrescription && prescriptionData == nil {
             return false

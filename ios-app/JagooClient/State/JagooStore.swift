@@ -344,7 +344,13 @@ final class JagooStore: ObservableObject {
         prescriptionData: Data? = nil,
         couponCode: String? = nil,
         zoneId: String? = nil,
-        ageConfirmed: Bool
+        ageConfirmed: Bool,
+        deliveryLat: Double? = nil,
+        deliveryLng: Double? = nil,
+        idPhotoData: Data? = nil,
+        cedula: String? = nil,
+        birthDateIso: String? = nil,
+        ageConsentAccepted: Bool = false
     ) async -> Bool {
         guard !cartItems.isEmpty else { return false }
         isPlacingOrder = true
@@ -352,6 +358,21 @@ final class JagooStore: ObservableObject {
         defer { isPlacingOrder = false }
 
         do {
+            // Si el pedido requiere verificación +18 y el usuario adjuntó foto de cédula, subirla al bucket privado primero
+            if let idPhoto = idPhotoData, let ced = cedula, let birth = birthDateIso, ageConsentAccepted {
+                let photoPath = try await SupabaseService.shared.uploadCustomerIdPhoto(imageData: idPhoto)
+                let isAdult = try await SupabaseService.shared.submitCustomerAgeVerification(
+                    cedula: ced,
+                    birthDateIso: birth,
+                    photoPath: photoPath,
+                    consentAccepted: true
+                )
+                if !isAdult {
+                    errorMessage = "La venta de bebidas alcohólicas está prohibida para menores de 18 años."
+                    return false
+                }
+            }
+
             var uploadedPrescriptionPath: String? = nil
             if let rxData = prescriptionData {
                 uploadedPrescriptionPath = try await SupabaseService.shared.uploadPrescription(imageData: rxData)
@@ -374,7 +395,9 @@ final class JagooStore: ObservableObject {
                     cashTendered: paymentMethod == "cash" ? (subtotal + fee) : nil,
                     couponCode: codeForThisOrder,
                     prescriptionPath: uploadedPrescriptionPath,
-                    ageConfirmed: ageConfirmed
+                    ageConfirmed: ageConfirmed,
+                    deliveryLat: deliveryLat,
+                    deliveryLng: deliveryLng
                 )
                 if codeForThisOrder != nil { appliedCoupon = true }
                 if paymentMethod == "transfer", let proof = transferProofData {

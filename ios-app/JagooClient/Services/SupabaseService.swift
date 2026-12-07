@@ -289,7 +289,10 @@ final class SupabaseService {
         cashTendered: Double?,
         couponCode: String? = nil,
         prescriptionPath: String? = nil,
-        ageConfirmed: Bool
+        ageConfirmed: Bool,
+        deliveryLat: Double? = nil,
+        deliveryLng: Double? = nil,
+        deliveryReference: String? = nil
     ) async throws -> CreateOrderResponse {
         let itemsPayload: [[String: Any]] = items.map { item in
             [
@@ -315,11 +318,68 @@ final class SupabaseService {
         if let prescriptionPath, !prescriptionPath.isEmpty {
             params["p_prescription_path"] = prescriptionPath
         }
+        if let deliveryLat { params["p_delivery_lat"] = deliveryLat }
+        if let deliveryLng { params["p_delivery_lng"] = deliveryLng }
+        if let deliveryReference, !deliveryReference.isEmpty {
+            params["p_delivery_reference"] = deliveryReference
+        }
 
         let body = try JSONSerialization.data(withJSONObject: params)
         let req = try makeRequest(path: "/rest/v1/rpc/create_order", method: "POST", body: body)
         let data = try await perform(req)
         return try JSONDecoder().decode(CreateOrderResponse.self, from: data)
+    }
+
+    func calculateDistanceDeliveryFee(
+        restaurantId: String,
+        lat: Double,
+        lng: Double
+    ) async throws -> (distanceKm: Double, deliveryFee: Double) {
+        let params: [String: Any] = [
+            "p_restaurant_id": restaurantId,
+            "p_delivery_lat": lat,
+            "p_delivery_lng": lng
+        ]
+        let body = try JSONSerialization.data(withJSONObject: params)
+        let req = try makeRequest(path: "/rest/v1/rpc/calculate_distance_delivery_fee", method: "POST", body: body)
+        let data = try await perform(req)
+        let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        let km = (json["distance_km"] as? Double) ?? 0
+        let fee = (json["delivery_fee"] as? Double) ?? 1.50
+        return (km, fee)
+    }
+
+    func uploadCustomerIdPhoto(imageData: Data) async throws -> String {
+        guard let uid = currentSession?.user.id else { throw SupabaseError.unauthorized }
+        let filePath = "\(uid)/cedula.jpg"
+        var uploadReq = try makeRequest(
+            path: "/storage/v1/object/customer-id-verifications/\(filePath)",
+            method: "POST",
+            body: imageData,
+            contentType: "image/jpeg"
+        )
+        uploadReq.setValue("true", forHTTPHeaderField: "x-upsert")
+        _ = try await perform(uploadReq)
+        return filePath
+    }
+
+    func submitCustomerAgeVerification(
+        cedula: String,
+        birthDateIso: String,
+        photoPath: String,
+        consentAccepted: Bool
+    ) async throws -> Bool {
+        let params: [String: Any] = [
+            "p_cedula": cedula,
+            "p_birth_date": birthDateIso,
+            "p_photo_path": photoPath,
+            "p_consent_accepted": consentAccepted
+        ]
+        let body = try JSONSerialization.data(withJSONObject: params)
+        let req = try makeRequest(path: "/rest/v1/rpc/submit_customer_age_verification", method: "POST", body: body)
+        let data = try await perform(req)
+        let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        return (json["is_adult"] as? Bool) ?? false
     }
 
     func uploadPrescription(imageData: Data) async throws -> String {
@@ -438,6 +498,7 @@ final class SupabaseService {
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     @Published var addressText: String = "Ubicación actual (GPS)"
+    @Published var lastLocation: CLLocation? = nil
 
     override init() {
         super.init()
@@ -452,6 +513,9 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.first else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.lastLocation = location
+        }
         CLGeocoder().reverseGeocodeLocation(location) { [weak self] placemarks, _ in
             guard let place = placemarks?.first else { return }
             let parts = [place.thoroughfare, place.subLocality, place.locality]

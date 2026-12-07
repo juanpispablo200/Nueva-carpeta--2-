@@ -1,20 +1,74 @@
 import SwiftUI
+import Network
+
+final class JagooNetworkMonitor: ObservableObject {
+    @Published var isConnected: Bool = true
+    @Published var justReconnected: Bool = false
+
+    private let monitor = NWPathMonitor()
+    private let queue = DispatchQueue(label: "com.jagoo.ios.network")
+    private var wasOffline = false
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let online = (path.status == .satisfied)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if !online {
+                    self.wasOffline = true
+                    self.justReconnected = false
+                } else if self.wasOffline {
+                    self.wasOffline = false
+                    self.justReconnected = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        self.justReconnected = false
+                    }
+                }
+                self.isConnected = online
+            }
+        }
+        monitor.start(queue: queue)
+    }
+
+    deinit {
+        monitor.cancel()
+    }
+}
 
 struct MainTabView: View {
     @EnvironmentObject var store: JagooStore
+    @StateObject private var network = JagooNetworkMonitor()
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Group {
-                switch store.selectedTab {
-                case 0: HomeView()
-                case 1: SearchView()
-                case 2: OrdersView()
-                case 3: CartView()
-                default: ProfileView()
+            VStack(spacing: 0) {
+                if !network.isConnected {
+                    Text("Sin conexión a internet — reconectando automáticamente…")
+                        .font(.caption.bold())
+                        .foregroundColor(JagooTheme.greenDark)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Color(red: 1.0, green: 0.84, blue: 0.0))
+                } else if network.justReconnected {
+                    Text("✓ Conexión restablecida")
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(JagooTheme.greenDark)
                 }
+
+                Group {
+                    switch store.selectedTab {
+                    case 0: HomeView()
+                    case 1: SearchView()
+                    case 2: OrdersView()
+                    case 3: CartView()
+                    default: ProfileView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, 76)
 
             floatingBottomBar
