@@ -2563,7 +2563,7 @@ private fun DriverDetalleScreen(
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(40.dp)
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Rounded.Navigation, null, tint = Color.White, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))

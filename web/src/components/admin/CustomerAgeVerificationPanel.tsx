@@ -208,7 +208,7 @@ export default function CustomerAgeVerificationPanel() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Revisión de edad (+18)" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-[var(--color-border)]">
             <div className="px-5 py-4 bg-[#0E5B33] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">

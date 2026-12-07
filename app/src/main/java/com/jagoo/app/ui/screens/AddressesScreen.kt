@@ -473,7 +473,7 @@ private fun AddAddressModal(
                     },
                     enabled = !locating,
                     shape = PillShape,
-                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     if (locating) {
                         CircularProgressIndicator(color = JagooGreen, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)

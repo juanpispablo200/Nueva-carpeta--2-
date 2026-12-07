@@ -495,7 +495,7 @@ fun ProfileScreen(
                         androidx.compose.material3.OutlinedButton(
                             onClick = { photoPickerLauncher.launch("image/*") },
                             shape = PillShape,
-                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -530,7 +530,7 @@ fun ProfileScreen(
                                 onClick = { editing = false; saveMsg = null },
                                 shape = PillShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEEEEE)),
-                                modifier = Modifier.weight(1f).height(46.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Text("Cancelar", color = JagooTextPrimary, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold)
                             }
@@ -553,7 +553,7 @@ fun ProfileScreen(
                                 enabled = !saving && editName.isNotBlank(),
                                 shape = PillShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                                modifier = Modifier.weight(1f).height(46.dp)
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 if (saving) {
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)

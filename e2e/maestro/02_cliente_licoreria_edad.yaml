@@ -1,0 +1,19 @@
+appId: com.jagoo.app
+name: "E2E-02: Licorería — verificación de edad (+18) por cédula, fecha de nacimiento y foto"
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Inicio"
+    timeout: 15000
+- tapOn: "Licorerías|Licorería"
+- extendedWaitUntil:
+    visible: "Bodega Nocturna|Licorería"
+    timeout: 10000
+- tapOn: "Bodega Nocturna"
+- tapOn: "Agregar|Añadir"
+- tapOn: "Carrito"
+- tapOn: "Continuar|Ir a pagar"
+# Debe mostrar verificación +18 (aprobada, pendiente, bloqueada si menor o formulario único)
+- assertVisible: "Verificación.*edad.*18|Edad verificada|Compra bloqueada"
+- assertVisible: "Confirmar pedido|Completa verificación de edad"

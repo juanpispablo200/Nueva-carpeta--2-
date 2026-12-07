@@ -1,0 +1,43 @@
+appId: com.jagoo.driver
+name: "E2E-04: Jagoo Rider — verificación, aceptar/rechazar envío y entrega licorería sin cámara"
+---
+- launchApp:
+    clearState: false
+- runFlow:
+    when:
+      visible: "Iniciar sesión"
+    commands:
+      - tapOn: "Correo"
+      - inputText: "${TEST_DRIVER_EMAIL}"
+      - tapOn: "Contraseña"
+      - inputText: "${TEST_DRIVER_PASS}"
+      - hideKeyboard
+      - tapOn: "Iniciar sesión"
+# Si el repartidor no está aprobado, debe ver bloqueo y botón "Ya lo subí, revise"
+- runFlow:
+    when:
+      visible: "Verificación de cuenta|Sube tus documentos"
+    commands:
+      - assertNotVisible: "Buscar ofertas ahora"
+      - assertVisible: "Ya lo subí, revise"
+# Si está aprobado, prueba mapa, rechazo y casilla +18 sin cámara
+- runFlow:
+    when:
+      visible: "Mapa"
+    commands:
+      - assertVisible: "Ganancias"
+      - assertVisible: "Perfil"
+      - runFlow:
+          when:
+            visible: "Aceptar"
+          commands:
+            - assertVisible: "Rechazar"
+            - tapOn: "Aceptar"
+            - assertVisible: "Entrega en curso|Recoger en"
+            - assertVisible: "Rechazar envío"
+            - runFlow:
+                when:
+                  visible: "Entrega de licorería"
+                commands:
+                  - assertVisible: "Verifiqué que quien recibe es mayor de edad"
+                  - assertNotVisible: "Escanear cédula"

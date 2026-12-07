@@ -75,8 +75,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.data.EcuadorCedulaValidator
-import com.jagoo.core.data.IdAgeResult
-import com.jagoo.core.data.IdAgeVerifier
+import com.jagoo.app.data.IdAgeResult
+import com.jagoo.app.data.IdAgeVerifier
 import com.jagoo.app.ui.components.LegalLinks
 import kotlinx.coroutines.launch
 import com.jagoo.app.ui.theme.JagooBackground

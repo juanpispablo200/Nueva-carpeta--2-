@@ -107,13 +107,20 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
   return (
     <div className="h-screen flex overflow-hidden bg-[var(--color-bg)]">
       {/* Sidebar desktop */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#0E5B33] focus:text-white focus:text-xs focus:font-bold"
+      >
+        Saltar al contenido principal
+      </a>
+
       <div className="hidden md:block">
         <Sidebar role={role} businessType={businessType} />
       </div>
 
       {/* Sidebar mobile – overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div role="dialog" aria-modal="true" aria-label="Menú de navegación" className="fixed inset-0 z-40 md:hidden">
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
@@ -283,7 +290,7 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
         )}
 
         {/* Content */}
-        <main className="flex-1 overflow-auto p-4 md:p-6 lg:p-8">
+        <main id="main-content" className="flex-1 overflow-auto p-4 md:p-6 lg:p-8">
           {children}
         </main>
       </div>

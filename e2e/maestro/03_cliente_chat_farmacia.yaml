@@ -1,0 +1,27 @@
+appId: com.jagoo.app
+name: "E2E-03: Chat cliente-farmacia (lista -> propuesta -> De acuerdo)"
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Inicio"
+    timeout: 15000
+- tapOn: "Farmacias|Farmacia"
+- tapOn:
+    index: 0
+    text: "Farmacia.*"
+- extendedWaitUntil:
+    visible: "Escribir a la farmacia|Pedir por chat|Chat"
+    timeout: 10000
+- tapOn: "Escribir a la farmacia|Pedir por chat|Chat"
+- tapOn: "Escribe.*mensaje|Lista de medicamentos"
+- inputText: "Paracetamol 500mg caja x20 y vitamina C"
+- tapOn: "Enviar"
+- assertVisible: "Paracetamol 500mg"
+# Tras recibir propuesta de la farmacia:
+- runFlow:
+    when:
+      visible: "De acuerdo"
+    commands:
+      - tapOn: "De acuerdo"
+      - assertVisible: "Pedido creado|En camino|Pendiente"

@@ -30,8 +30,8 @@ import com.jagoo.app.data.EcuadorCedulaValidator
 import com.jagoo.app.data.ImageCompressor
 import com.jagoo.app.data.remote.SupabaseClient
 import com.jagoo.app.ui.theme.*
-import com.jagoo.core.data.IdAgeResult
-import com.jagoo.core.data.IdAgeVerifier
+import com.jagoo.app.data.IdAgeResult
+import com.jagoo.app.data.IdAgeVerifier
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest

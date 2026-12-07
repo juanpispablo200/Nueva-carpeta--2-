@@ -1,4 +1,4 @@
-package com.jagoo.core.data
+package com.jagoo.app.data
 
 import android.content.Context
 import android.graphics.Bitmap

@@ -1,0 +1,39 @@
+appId: com.jagoo.app
+name: "E2E-01: Login cliente, catálogo, carrito y confirmar pedido en efectivo"
+---
+- launchApp:
+    clearState: false
+- assertVisible:
+    text: "Iniciar sesión|Inicio"
+    optional: true
+- runFlow:
+    when:
+      visible: "Iniciar sesión"
+    commands:
+      - tapOn: "Correo electrónico"
+      - inputText: "${TEST_CUSTOMER_EMAIL}"
+      - tapOn: "Contraseña"
+      - inputText: "${TEST_CUSTOMER_PASS}"
+      - hideKeyboard
+      - tapOn: "Iniciar sesión"
+- extendedWaitUntil:
+    visible: "Inicio"
+    timeout: 15000
+- tapOn: "Restaurantes"
+- tapOn:
+    index: 0
+    text: ".*"
+- extendedWaitUntil:
+    visible: "Agregar|Añadir"
+    timeout: 10000
+- tapOn: "Agregar|Añadir"
+- tapOn: "Carrito"
+- assertVisible: "Subtotal"
+- tapOn: "Continuar|Ir a pagar"
+- assertVisible: "Efectivo"
+- assertVisible: "Transferencia"
+- tapOn: "Efectivo"
+- tapOn: "Confirmar pedido"
+- extendedWaitUntil:
+    visible: "Pedido|Seguimiento|Pendiente"
+    timeout: 15000

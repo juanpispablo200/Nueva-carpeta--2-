@@ -1,7 +1,5 @@
-package com.jagoo.driver.data
+package com.jagoo.app.data
 
-import com.jagoo.core.data.IdAgeResult
-import com.jagoo.core.data.IdAgeVerifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
