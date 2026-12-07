@@ -136,6 +136,14 @@ export default function App() {
             }
           />
           <Route
+            path="/restaurant/historial"
+            element={
+              <RequireRole allowedRoles={['restaurant']}>
+                <RestaurantHomePage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/restaurant/negocio"
             element={
               <RequireRole allowedRoles={['restaurant']}>

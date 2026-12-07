@@ -94,6 +94,7 @@ function relativeMinutes(iso?: string): string {
 function tabFromPath(pathname: string): Tab {
   if (pathname.endsWith('/menu')) return 'menu'
   if (pathname.endsWith('/promociones')) return 'promos'
+  if (pathname.endsWith('/historial')) return 'historial'
   if (pathname.endsWith('/negocio')) return 'negocio'
   return 'pedidos'
 }
@@ -104,7 +105,7 @@ const TAB_PATH: Record<Tab, string> = {
   promos: '/restaurant/promociones',
   negocio: '/restaurant/negocio',
   chat: '/restaurant',
-  historial: '/restaurant',
+  historial: '/restaurant/historial',
 }
 
 export default function RestaurantHomePage() {
