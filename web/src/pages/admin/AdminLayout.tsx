@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { getMyProfile, type Profile } from '../../lib/supabase'
 import AppLayout from '../../components/layout/AppLayout'
+import AdminBusinessChatWidget from '../../components/admin/AdminBusinessChatWidget'
 
 export default function AdminLayout() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -25,6 +26,7 @@ export default function AdminLayout() {
   return (
     <AppLayout role="admin" userName={profile?.full_name ?? 'Admin'}>
       <Outlet />
+      <AdminBusinessChatWidget />
     </AppLayout>
   )
 }

@@ -12,6 +12,7 @@ import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
 import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfileEditor'
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
+import BusinessAdminChatWidget from '../../components/restaurant/BusinessAdminChatWidget'
 import AppLayout from '../../components/layout/AppLayout'
 
 type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio' | 'chat'
@@ -761,6 +762,14 @@ export default function RestaurantHomePage() {
             </span>
           )}
         </button>
+      )}
+
+      {/* Chat flotante independiente con Administrador Jagoo (abajo-izquierda, sin conflicto con Chat clientes de farmacia) */}
+      {restaurant && (
+        <BusinessAdminChatWidget
+          restaurantId={restaurant.id}
+          restaurantName={restaurant.name}
+        />
       )}
 
       {/* Toast flotante */}
