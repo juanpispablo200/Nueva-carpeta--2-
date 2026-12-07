@@ -509,25 +509,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                // Pre-chequeo de pedidos en curso (el servidor vuelve a validar)
-                val active = withTimeout(10_000L) {
-                    supabase.from("orders")
-                        .select {
-                            filter {
-                                eq("customer_id", userId)
-                                neq("status", "delivered")
-                                neq("status", "cancelled")
-                            }
-                        }
-                        .decodeList<OrderStatusRow>()
-                }
-                if (active.isNotEmpty()) {
-                    _deleteState.value = DeleteAccountState.Error(
-                        "Tienes pedidos en curso. Podrás eliminar tu cuenta cuando terminen."
-                    )
-                    return@launch
-                }
-
                 val response = withTimeout(30_000L) {
                     supabase.functions.invoke(
                         function = "delete-account",

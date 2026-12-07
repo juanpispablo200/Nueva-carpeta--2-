@@ -97,7 +97,6 @@ fun ProfileScreen(
 ) {
     val deleteState by authViewModel.deleteState.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var deleteConfirmText by remember { mutableStateOf("") }
 
     LaunchedEffect(deleteState) {
         if (deleteState is DeleteAccountState.Done) {
@@ -113,40 +112,18 @@ fun ProfileScreen(
             onDismissRequest = {
                 if (!loading) {
                     showDeleteDialog = false
-                    deleteConfirmText = ""
                     authViewModel.resetDeleteState()
                 }
             },
             title = {
-                Text("Eliminar mi cuenta", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                Text("Eliminar cuenta", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
             },
             text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Esta acción es permanente y no se puede deshacer.",
-                        fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp
-                    )
-                    Text(
-                        "Se borrará: tu perfil, direcciones, favoritos, comprobantes de pago subidos y tu historial de notificaciones.",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp
-                    )
-                    Text(
-                        "Se conservará sin tus datos personales: los pedidos pasados (por obligación contable), sin nombre, dirección ni notas.",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp
-                    )
-                    Text(
-                        "Escribe ELIMINAR para confirmar:",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp
-                    )
-                    OutlinedTextField(
-                        value = deleteConfirmText,
-                        onValueChange = { deleteConfirmText = it },
-                        singleLine = true,
-                        enabled = !loading,
-                        modifier = Modifier.fillMaxWidth()
+                        "¿Seguro que deseas eliminar tu cuenta? Esta acción es permanente.",
+                        fontFamily = PoppinsFontFamily,
+                        fontSize = 14.sp
                     )
                     (deleteState as? DeleteAccountState.Error)?.let {
                         Text(it.message, color = JagooRed, fontFamily = PoppinsFontFamily, fontSize = 13.sp)
@@ -156,13 +133,13 @@ fun ProfileScreen(
             confirmButton = {
                 TextButton(
                     onClick = { authViewModel.deleteAccount() },
-                    enabled = !loading && deleteConfirmText.trim().equals("ELIMINAR", ignoreCase = true),
+                    enabled = !loading,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     if (loading) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = JagooRed)
                     } else {
-                        Text("Eliminar definitivamente", color = JagooRed, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                        Text("Eliminar", color = JagooRed, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -170,7 +147,6 @@ fun ProfileScreen(
                 TextButton(
                     onClick = {
                         showDeleteDialog = false
-                        deleteConfirmText = ""
                         authViewModel.resetDeleteState()
                     },
                     enabled = !loading,
@@ -693,7 +669,7 @@ fun ProfileScreen(
             com.jagoo.app.ui.components.LegalLinks()
 
             TextButton(
-                onClick  = { deleteConfirmText = ""; authViewModel.resetDeleteState(); showDeleteDialog = true },
+                onClick  = { authViewModel.resetDeleteState(); showDeleteDialog = true },
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(
