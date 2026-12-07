@@ -611,14 +611,39 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /** El repartidor confirma que verificó la cédula (pedidos con productos +18). */
-    fun confirmarEdad(orderId: String) {
+    /** El repartidor confirma que verificó visualmente que quien recibe es mayor de edad (+18). */
+    fun confirmarEdad(orderId: String, onFinished: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             try {
                 supabase.postgrest.rpc("confirm_age_verification", buildJsonObject { put("p_order_id", orderId) })
                 refreshOrders()
+                onFinished(true)
             } catch (e: Exception) {
-                _error.value = "No se pudo registrar la verificación. Revisa tu conexión e intenta de nuevo."
+                _error.value = "No se pudo registrar la verificación: ${e.message ?: "revisa tu conexión"}"
+                onFinished(false)
+            }
+        }
+    }
+
+    /** El repartidor rechaza/suelta un envío asignado para devolverlo a la cola disponible. */
+    fun soltarPedido(orderId: String, motivo: String? = null, onFinished: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                supabase.postgrest.rpc(
+                    "release_order",
+                    buildJsonObject {
+                        put("p_order_id", orderId)
+                        if (!motivo.isNullOrBlank()) put("p_reason", motivo)
+                    }
+                )
+                _misPedidos.value = _misPedidos.value.filterNot { it.id == orderId }
+                if (_misPedidos.value.isEmpty()) stopLocationTracking()
+                cargarPedidos()
+                onFinished(null)
+            } catch (e: Exception) {
+                val msg = e.message ?: "No se pudo rechazar el envío"
+                _error.value = msg
+                onFinished(msg)
             }
         }
     }

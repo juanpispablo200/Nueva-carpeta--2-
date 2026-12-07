@@ -1,4 +1,4 @@
-﻿package com.jagoo.driver.ui.screens
+package com.jagoo.driver.ui.screens
 
 import android.Manifest
 import android.content.Context
@@ -218,8 +218,18 @@ fun DriverRepartidorScreen(
                     pedidoDetalleId = null
                 }
             },
-            onConfirmarEdad = {
-                repartidorViewModel.confirmarEdad(pedido.id)
+            onConfirmarEdad = { onDone ->
+                repartidorViewModel.confirmarEdad(pedido.id, onDone)
+            },
+            onSoltarPedido = {
+                repartidorViewModel.soltarPedido(pedido.id) { err ->
+                    if (err != null) {
+                        errorDialog = err
+                    } else {
+                        dismissedIds = dismissedIds + pedido.id
+                        pedidoDetalleId = null
+                    }
+                }
             },
             onBack = { pedidoDetalleId = null }
         )
@@ -275,6 +285,15 @@ fun DriverRepartidorScreen(
                         onOpenOrder = { order -> pedidoDetalleId = order.id },
                         onAdvanceActiveOrder = { order, nextStatus ->
                             repartidorViewModel.cambiarEstado(order.id, nextStatus)
+                        },
+                        onReleaseActiveOrder = { order ->
+                            repartidorViewModel.soltarPedido(order.id) { err ->
+                                if (err != null) {
+                                    errorDialog = err
+                                } else {
+                                    dismissedIds = dismissedIds + order.id
+                                }
+                            }
                         },
                         onAcceptOffer = { oferta ->
                             if (isAccepting) return@DriverMapHomeContent
@@ -419,13 +438,17 @@ private fun DriverMapHomeContent(
     onRefresh: () -> Unit,
     onOpenOrder: (DriverOrderDto) -> Unit,
     onAdvanceActiveOrder: (DriverOrderDto, String) -> Unit,
+    onReleaseActiveOrder: (DriverOrderDto) -> Unit,
     onAcceptOffer: (DriverOrderDto) -> Unit,
     onRejectOffer: (DriverOrderDto) -> Unit
 ) {
-    val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || misPedidos.isNotEmpty())
-    val activeOrder = misPedidos.firstOrNull()
+    val activeOrder = misPedidos.firstOrNull {
+        it.status.lowercase() !in setOf("delivered", "cancelled")
+    }
+    val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || activeOrder != null)
     val context = LocalContext.current
     var recenterTrigger by remember { mutableIntStateOf(0) }
+    var confirmReleaseOrder by remember { mutableStateOf<DriverOrderDto?>(null) }
 
     val activeDestTitle = activeOrder?.let { order ->
         if (order.status.lowercase() in setOf("picked_up", "on_the_way")) {
@@ -1035,6 +1058,22 @@ private fun DriverMapHomeContent(
                                 }
                             }
                         )
+
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { confirmReleaseOrder = activeOrder },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        ) {
+                            Icon(Icons.Rounded.Close, null, tint = JagooRed, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Rechazar envío",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = JagooRed
+                            )
+                        }
                     }
 
                     isAvailable && visibleOffers.isNotEmpty() -> {
@@ -1166,6 +1205,45 @@ private fun DriverMapHomeContent(
                 }
             }
         }
+    }
+
+    confirmReleaseOrder?.let { orderToRelease ->
+        AlertDialog(
+            onDismissRequest = { confirmReleaseOrder = null },
+            title = {
+                Text(
+                    "¿Rechazar este envío?",
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    color = JagooTextPrimary
+                )
+            },
+            text = {
+                Text(
+                    "El pedido de ${orderToRelease.restaurantName} volverá a estar disponible para otro repartidor.",
+                    fontFamily = PoppinsFontFamily,
+                    fontSize = 13.5.sp,
+                    color = JagooTextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val target = orderToRelease
+                        confirmReleaseOrder = null
+                        onReleaseActiveOrder(target)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = JagooRed)
+                ) {
+                    Text("Sí, rechazar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReleaseOrder = null }) {
+                    Text("Seguir con el envío", fontFamily = PoppinsFontFamily, color = JagooGreen)
+                }
+            }
+        )
     }
 }
 
@@ -2321,7 +2399,8 @@ private fun DriverDetalleScreen(
     onAceptar: () -> Unit,
     onRechazar: () -> Unit = {},
     onCambiarEstado: (String) -> Unit,
-    onConfirmarEdad: () -> Unit = {},
+    onConfirmarEdad: ((Boolean) -> Unit) -> Unit = {},
+    onSoltarPedido: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2557,7 +2636,8 @@ private fun DriverDetalleScreen(
                         }
                     }
                 } else if (isMyOrder) {
-                    if (pedido.ageCheckRequired) {
+                    val isFinalized = pedido.status.lowercase() in setOf("delivered", "cancelled")
+                    if (pedido.ageCheckRequired && !isFinalized) {
                         val verified = pedido.ageVerifiedAt != null
                         var confirmingAge by remember(pedido.id) { mutableStateOf(false) }
 
@@ -2605,7 +2685,7 @@ private fun DriverDetalleScreen(
                                         .background(Color.White)
                                         .clickable(enabled = !verified && !confirmingAge) {
                                             confirmingAge = true
-                                            onConfirmarEdad()
+                                            onConfirmarEdad { ok -> if (!ok) confirmingAge = false }
                                         }
                                         .padding(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
@@ -2614,7 +2694,7 @@ private fun DriverDetalleScreen(
                                         onCheckedChange = { checked ->
                                             if (checked && !verified && !confirmingAge) {
                                                 confirmingAge = true
-                                                onConfirmarEdad()
+                                                onConfirmarEdad { ok -> if (!ok) confirmingAge = false }
                                             }
                                         },
                                         enabled = !verified && !confirmingAge,
@@ -2635,7 +2715,7 @@ private fun DriverDetalleScreen(
                         Spacer(Modifier.height(10.dp))
                     }
 
-                    if (pedido.paymentMethod == "cash") {
+                    if (pedido.paymentMethod == "cash" && !isFinalized) {
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = JagooGreenLight),
@@ -2662,17 +2742,28 @@ private fun DriverDetalleScreen(
                     }
 
                     val (nextStatus, nextLabel) = nextAction(pedido.status)
-                    if (nextStatus != null) {
+                    if (nextStatus != null && !isFinalized) {
                         Button(
                             onClick = { onCambiarEstado(nextStatus) },
                             enabled = !(nextStatus == "delivered" && pedido.ageCheckRequired && pedido.ageVerifiedAt == null),
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(54.dp)
+                            modifier = Modifier.fillMaxWidth().height(54.dp)
                         ) {
                             Icon(Icons.Rounded.TwoWheeler, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(nextLabel, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onSoltarPedido,
+                            shape = CircleShape,
+                            border = BorderStroke(1.5.dp, JagooRed.copy(alpha = 0.5f)),
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(48.dp)
+                        ) {
+                            Icon(Icons.Rounded.Close, null, tint = JagooRed, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Rechazar envío", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooRed)
                         }
                     }
                 }
