@@ -252,6 +252,18 @@ export default function MenuEditor({ restaurantId }: Props) {
         </div>
       )}
 
+      {(() => {
+        const lowStockCount = dishes.filter(d => typeof d.stock === 'number' && d.stock <= 5).length
+        if (lowStockCount === 0) return null
+        return (
+          <div className="mb-4 px-4 py-3 rounded-[var(--radius-md)] bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center justify-between gap-3">
+            <span>
+              <strong>Alerta de inventario:</strong> {lowStockCount} producto{lowStockCount !== 1 ? 's' : ''} con stock bajo (≤ 5) o agotado. El inventario se descuenta automáticamente en cada pedido.
+            </span>
+          </div>
+        )
+      })()}
+
       {/* Panel de carga masiva CSV */}
       {csvOpen && (
         <div className="card p-5 mb-6 animate-in">
@@ -608,11 +620,17 @@ export default function MenuEditor({ restaurantId }: Props) {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-bold text-[var(--color-brand-700)]">
-                      ${dish.price.toFixed(2)}
-                      {isRetail && typeof dish.stock === 'number' && (
-                        <span className={`ml-2 font-semibold ${dish.stock <= 6 ? 'text-[#B42318]' : 'text-[#55635B]'}`}>
-                          · {dish.stock} unid.
+                    <p className="text-xs font-bold text-[var(--color-brand-700)] flex items-center flex-wrap gap-2">
+                      <span>${dish.price.toFixed(2)}</span>
+                      {typeof dish.stock === 'number' && (
+                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${
+                          dish.stock === 0
+                            ? 'bg-red-100 text-red-700'
+                            : dish.stock <= 5
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-50 text-emerald-800'
+                        }`}>
+                          {dish.stock === 0 ? 'Agotado (0)' : dish.stock <= 5 ? `Stock bajo: ${dish.stock}` : `Stock: ${dish.stock}`}
                         </span>
                       )}
                     </p>

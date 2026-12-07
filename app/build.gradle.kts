@@ -40,14 +40,14 @@ gradle.taskGraph.whenReady {
         val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
         val missing = required.filter { keystoreProps.getProperty(it).isNullOrBlank() }
         if (!keystoreFile.exists() || missing.isNotEmpty()) {
-            logger.warn(
-                "AVISO [app]: falta keystore.properties en la raíz del proyecto " +
+            error(
+                "BLOQUEADO [app]: falta keystore.properties en la raíz del proyecto " +
                 "o le faltan claves: ${if (keystoreFile.exists()) missing else required}. " +
                 "La compilación continuará sin firma de producción (copia keystore.properties.example)."
             )
         } else if (!file(keystoreProps.getProperty("storeFile")).exists()) {
-            logger.warn(
-                "AVISO [app]: el archivo .jks indicado en storeFile no existe. " +
+            error(
+                "BLOQUEADO [app]: el archivo .jks indicado en storeFile no existe. " +
                 "Genéralo con keytool (ver keystore.properties.example)."
             )
         }
