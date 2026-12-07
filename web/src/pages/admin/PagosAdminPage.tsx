@@ -248,10 +248,12 @@ export default function PagosAdminPage() {
               {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} de {total}
             </span>
             <div className="flex gap-1">
-              <button disabled={page === 0} onClick={() => setPage(p => p - 1)}
+              <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)}
+                aria-label="Página anterior" title="Página anterior"
                 className="btn-ghost p-1.5 disabled:opacity-40"><ChevronLeft size={15} /></button>
               <span className="px-3 py-1 text-xs text-[var(--color-ink-sub)]">Pág. {page + 1} / {pages}</span>
-              <button disabled={page >= pages - 1} onClick={() => setPage(p => p + 1)}
+              <button type="button" disabled={page >= pages - 1} onClick={() => setPage(p => p + 1)}
+                aria-label="Página siguiente" title="Página siguiente"
                 className="btn-ghost p-1.5 disabled:opacity-40"><ChevronRight size={15} /></button>
             </div>
           </div>

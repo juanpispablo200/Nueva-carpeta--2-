@@ -400,12 +400,15 @@ export default function RepartidoresPage() {
                     >
                       <ShieldCheck size={14} />
                     </button>
-                    <button onClick={() => openEdit(r)} className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)]">
+                    <button type="button" onClick={() => openEdit(r)} aria-label="Editar repartidor" title="Editar repartidor" className="p-2 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border)]">
                       <Pencil size={14} className="text-[var(--color-ink-muted)]" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => toggleActive(r.id, r.is_active)}
                       disabled={toggling === r.id}
+                      aria-label={r.is_active ? 'Desactivar repartidor' : 'Activar repartidor'}
+                      title={r.is_active ? 'Desactivar repartidor' : 'Activar repartidor'}
                       className={`p-2 rounded-lg border ${r.is_active ? 'bg-red-50 border-red-100 text-red-600' : 'bg-emerald-50 border-emerald-100 text-emerald-600'}`}
                     >
                       {r.is_active ? <PowerOff size={14} /> : <Power size={14} />}

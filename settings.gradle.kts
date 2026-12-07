@@ -14,5 +14,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Jagoo"
+include(":core")
 include(":app")
 include(":driver")

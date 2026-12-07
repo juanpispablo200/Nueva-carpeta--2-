@@ -131,6 +131,7 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
         <header className="h-[var(--header-h)] bg-[var(--color-surface)] border-b border-[var(--color-border)] flex items-center justify-between px-4 md:px-6 shrink-0 shadow-[0_1px_3px_rgb(0,0,0,0.04)]">
           {/* Left: hamburger (mobile) */}
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir menú"
             className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg text-[var(--color-ink-muted)] hover:bg-[var(--color-bg)] transition-colors"
@@ -151,6 +152,8 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
                   if (next) loadAlerts()
                 }}
                 aria-label="Notificaciones"
+                aria-expanded={bellOpen}
+                aria-haspopup="true"
                 title="Notificaciones en vivo"
                 className={`relative w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
                   bellOpen
@@ -180,6 +183,7 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
                     <button
                       type="button"
                       onClick={loadAlerts}
+                      aria-label="Actualizar alertas"
                       title="Actualizar alertas"
                       className="p-1.5 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-ink-muted)]"
                     >
@@ -255,6 +259,7 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
             </div>
 
             <button
+              type="button"
               onClick={handleLogout}
               aria-label="Cerrar sesión"
               className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--color-ink-muted)] hover:bg-red-50 hover:text-red-600 transition-colors"

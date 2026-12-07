@@ -1,5 +1,8 @@
-package com.jagoo.driver.data
+package com.jagoo.core.data
 
+/**
+ * Constantes centrales de Roles de Usuario compartidas entre :app y :driver.
+ */
 object UserRole {
     const val CUSTOMER   = "customer"
     const val REPARTIDOR = "repartidor"

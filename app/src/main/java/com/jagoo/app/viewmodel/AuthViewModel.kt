@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jagoo.app.data.EcuadorCedulaValidator
-import com.jagoo.app.data.UserRole
+import com.jagoo.core.data.UserRole
 import com.jagoo.app.data.remote.SupabaseClient
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth

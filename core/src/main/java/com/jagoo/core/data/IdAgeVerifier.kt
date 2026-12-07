@@ -1,4 +1,4 @@
-package com.jagoo.driver.data
+package com.jagoo.core.data
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,7 +20,8 @@ sealed class IdAgeResult {
 }
 
 /**
- * Verificador de edad (+18) offline en el dispositivo con Google ML Kit Text Recognition.
+ * Verificador de edad (+18) offline compartido entre :app y :driver usando Google ML Kit Text Recognition.
+ * Analiza la foto de una cédula y extrae la fecha de nacimiento sin consumir API externa.
  */
 object IdAgeVerifier {
 
@@ -72,13 +73,13 @@ object IdAgeVerifier {
                 .addOnFailureListener {
                     if (cont.isActive) {
                         cont.resume(
-                            IdAgeResult.Unreadable("No se pudo leer la cédula. Intenta con mejor iluminación.")
+                            IdAgeResult.Unreadable("No se pudo leer el texto de la cédula. Intenta con mejor iluminación.")
                         )
                     }
                 }
         }
 
-    internal fun evaluateText(rawText: String): IdAgeResult {
+    fun evaluateText(rawText: String): IdAgeResult {
         if (rawText.isBlank()) {
             return IdAgeResult.Unreadable("No se detectó texto en la imagen. Enfoca bien el frente de la cédula.")
         }

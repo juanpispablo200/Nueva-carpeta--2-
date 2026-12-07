@@ -274,7 +274,7 @@ export default function MenuEditor({ restaurantId }: Props) {
                 Sube un archivo .csv exportado desde Excel con columnas: nombre, seccion, precio, descripcion, imagen_url, disponible.
               </p>
             </div>
-            <button type="button" onClick={() => setCsvOpen(false)} className="btn-ghost p-1">
+            <button type="button" onClick={() => setCsvOpen(false)} aria-label="Cerrar importación CSV" title="Cerrar" className="btn-ghost p-1">
               <X size={16} />
             </button>
           </div>
@@ -371,7 +371,7 @@ export default function MenuEditor({ restaurantId }: Props) {
             <p className="font-display font-bold text-[var(--color-ink)]">
               {editing === 'new' ? (isRetail ? 'Nuevo producto' : 'Nuevo plato') : `Editar: ${(editing as Dish).name}`}
             </p>
-            <button type="button" onClick={() => setEditing(null)} className="btn-ghost p-1">
+            <button type="button" onClick={() => setEditing(null)} aria-label="Cerrar formulario" title="Cerrar" className="btn-ghost p-1">
               <X size={16} />
             </button>
           </div>

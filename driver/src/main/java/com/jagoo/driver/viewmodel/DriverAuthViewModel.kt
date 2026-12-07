@@ -3,7 +3,7 @@ package com.jagoo.driver.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.jagoo.driver.data.UserRole
+import com.jagoo.core.data.UserRole
 import com.jagoo.driver.data.remote.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
