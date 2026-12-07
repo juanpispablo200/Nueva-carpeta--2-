@@ -147,7 +147,17 @@ fun RegisterScreen(
         if (bitmap != null) {
             cedulaScanLoading = true
             cedulaScanNotice = null
-            scanScope.launch { handleCedulaScan(IdAgeVerifier.verifyFromBitmap(bitmap)) }
+            scanScope.launch {
+                val jpegBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val out = java.io.ByteArrayOutputStream()
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                        out.toByteArray()
+                    }.getOrNull()
+                }
+                authViewModel.onCedulaPhotoChange(jpegBytes)
+                handleCedulaScan(IdAgeVerifier.verifyFromBitmap(bitmap))
+            }
         }
     }
 
@@ -157,7 +167,15 @@ fun RegisterScreen(
         if (uri != null) {
             cedulaScanLoading = true
             cedulaScanNotice = null
-            scanScope.launch { handleCedulaScan(IdAgeVerifier.verifyFromUri(context, uri)) }
+            scanScope.launch {
+                val jpegBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        com.jagoo.app.data.ImageCompressor.compressToJpeg(context, uri)
+                    }.getOrNull()
+                }
+                authViewModel.onCedulaPhotoChange(jpegBytes)
+                handleCedulaScan(IdAgeVerifier.verifyFromUri(context, uri))
+            }
         }
     }
 
@@ -371,7 +389,7 @@ fun RegisterScreen(
                     }
                     Text(
                         text = cedulaScanNotice
-                            ?: "Toma una foto o sube una imagen de tu cédula para completar tu verificación en el registro.",
+                            ?: "Toma una foto o sube una imagen de tu cédula. Se guarda de forma privada y solo el administrador autorizado puede revisarla para verificar tu edad (+18) conforme a la Ley de Protección de Datos Personales.",
                         fontFamily = PoppinsFontFamily,
                         fontSize = 11.5.sp,
                         color = if (cedulaPhotoCaptured) JagooGreen else JagooTextMuted

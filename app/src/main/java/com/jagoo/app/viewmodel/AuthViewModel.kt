@@ -16,6 +16,8 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
@@ -90,6 +92,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _birthDate = MutableStateFlow("")
     val birthDate: StateFlow<String> = _birthDate.asStateFlow()
+
+    private val _cedulaPhotoBytes = MutableStateFlow<ByteArray?>(null)
+    val cedulaPhotoBytes: StateFlow<ByteArray?> = _cedulaPhotoBytes.asStateFlow()
+
+    fun onCedulaPhotoChange(bytes: ByteArray?) { _cedulaPhotoBytes.value = bytes }
 
     private val _termsAccepted = MutableStateFlow(false)
     val termsAccepted: StateFlow<Boolean> = _termsAccepted.asStateFlow()
@@ -350,6 +357,30 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             set("phone_verified", _phoneOtpVerified.value)
                         }) { filter { eq("id", uid) } }
                     } catch (_: Exception) {}
+
+                    // Subir foto de cédula al bucket privado customer-id-verifications si fue capturada
+                    val photoBytes = _cedulaPhotoBytes.value
+                    if (photoBytes != null && photoBytes.isNotEmpty()) {
+                        try {
+                            val storagePath = "$uid/cedula.jpg"
+                            supabase.storage.from("customer-id-verifications").upload(
+                                path = storagePath,
+                                data = photoBytes
+                            ) { upsert = true }
+                            supabase.postgrest.rpc(
+                                function = "submit_customer_age_verification",
+                                parameters = kotlinx.serialization.json.buildJsonObject {
+                                    put("p_cedula", kotlinx.serialization.json.JsonPrimitive(cleanCedula))
+                                    put("p_birth_date", kotlinx.serialization.json.JsonPrimitive(birthIso))
+                                    put("p_photo_path", kotlinx.serialization.json.JsonPrimitive(storagePath))
+                                    put("p_consent_accepted", kotlinx.serialization.json.JsonPrimitive(true))
+                                }
+                            )
+                            _cedulaPhotoBytes.value = null
+                        } catch (_: Exception) {
+                            // Si falla por red, podrá reintentarla en su primera compra de licorería
+                        }
+                    }
                 }
 
                 resolveRole()

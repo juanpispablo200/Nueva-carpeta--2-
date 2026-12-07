@@ -36,8 +36,6 @@ import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.io.File
-import com.jagoo.core.data.IdAgeResult
-import com.jagoo.core.data.IdAgeVerifier
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -2561,46 +2559,22 @@ private fun DriverDetalleScreen(
                 } else if (isMyOrder) {
                     if (pedido.ageCheckRequired) {
                         val verified = pedido.ageVerifiedAt != null
-                        var idScanLoading by remember(pedido.id) { mutableStateOf(false) }
-                        var idScanError by remember(pedido.id) { mutableStateOf<String?>(null) }
-                        val idScope = rememberCoroutineScope()
-
-                        fun handleDriverIdScan(res: IdAgeResult) {
-                            idScanLoading = false
-                            when (res) {
-                                is IdAgeResult.Adult -> {
-                                    idScanError = null
-                                    onConfirmarEdad()
-                                }
-                                is IdAgeResult.Minor -> {
-                                    idScanError = "Menor de edad (${res.age} años). No entregar el pedido."
-                                }
-                                is IdAgeResult.Unreadable -> {
-                                    idScanError = res.reason
-                                }
-                            }
-                        }
-
-                        val idCameraLauncher = rememberLauncherForActivityResult(
-                            contract = ActivityResultContracts.TakePicturePreview()
-                        ) { bitmap ->
-                            if (bitmap != null) {
-                                idScanLoading = true
-                                idScanError = null
-                                idScope.launch { handleDriverIdScan(IdAgeVerifier.verifyFromBitmap(bitmap)) }
-                            }
-                        }
+                        var confirmingAge by remember(pedido.id) { mutableStateOf(false) }
 
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = if (verified) JagooGreenLight else Color(0xFFFFF8E1)),
-                            border = BorderStroke(1.dp, if (verified) JagooGreen.copy(alpha = 0.3f) else JagooYellow),
+                            border = BorderStroke(1.dp, if (verified) JagooGreen.copy(alpha = 0.35f) else JagooYellow),
                             modifier = Modifier.fillMaxWidth().semantics {
                                 liveRegion = LiveRegionMode.Polite
-                                contentDescription = if (verified) "Edad verificada" else "Alerta: verificar la cédula del cliente al entregar"
+                                contentDescription = if (verified) {
+                                    "Confirmado: quien recibe es mayor de edad"
+                                } else {
+                                    "Pedido de licorería: confirma que quien recibe es mayor de edad"
+                                }
                             }
                         ) {
-                            Column(Modifier.padding(14.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = if (verified) Icons.Rounded.VerifiedUser else Icons.Rounded.Badge,
@@ -2610,39 +2584,51 @@ private fun DriverDetalleScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        if (verified) "Cédula verificada (+18)" else "Escanear cédula al entregar (+18)",
-                                        fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary
+                                        if (verified) "Entrega +18 confirmada ✓" else "Entrega de licorería (+18)",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = JagooTextPrimary
                                     )
                                 }
-                                if (!verified) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        "Toma una foto de la cédula del cliente para validar automáticamente que es mayor de 18 años.",
-                                        fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextSecondary
+                                Text(
+                                    "No pidas ni fotografíes la cédula. Solo confirma visualmente que quien recibe es mayor de edad.",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 12.sp,
+                                    color = JagooTextSecondary
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White)
+                                        .clickable(enabled = !verified && !confirmingAge) {
+                                            confirmingAge = true
+                                            onConfirmarEdad()
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Checkbox(
+                                        checked = verified || confirmingAge,
+                                        onCheckedChange = { checked ->
+                                            if (checked && !verified && !confirmingAge) {
+                                                confirmingAge = true
+                                                onConfirmarEdad()
+                                            }
+                                        },
+                                        enabled = !verified && !confirmingAge,
+                                        colors = CheckboxDefaults.colors(checkedColor = JagooGreen),
+                                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                     )
-                                    Spacer(Modifier.height(10.dp))
-                                    if (idScanLoading) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = JagooGreen, strokeWidth = 2.dp)
-                                            Spacer(Modifier.width(8.dp))
-                                            Text("Validando cédula…", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooGreen)
-                                        }
-                                    } else {
-                                        Button(
-                                            onClick = { idCameraLauncher.launch(null) },
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        ) {
-                                            Icon(Icons.Rounded.CameraAlt, null, tint = JagooYellow, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(8.dp))
-                                            Text("Escanear cédula (+18)", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                    if (idScanError != null) {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(idScanError!!, fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooRed)
-                                    }
+                                    Text(
+                                        text = "Verifiqué que quien recibe es mayor de edad",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        color = JagooTextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }

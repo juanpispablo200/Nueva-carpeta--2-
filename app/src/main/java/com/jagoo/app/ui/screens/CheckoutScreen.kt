@@ -220,6 +220,10 @@ fun CheckoutScreen(
     val prescriptionUri by cartViewModel.prescriptionUri.collectAsState()
 
     val needsPrescription = cartViewModel.cartRequiresPrescription
+    val restaurantsList by productViewModel.restaurants.collectAsState()
+    val currentBizType = restaurantsList.find { it.id == cartViewModel.currentRestaurantId }?.businessType
+    val needsAgeVerification = cartItems.any { it.dish.isAgeRestricted } || currentBizType == "licoreria"
+    var ageEligible by remember(needsAgeVerification) { mutableStateOf(!needsAgeVerification) }
     val belowMinimum      = subtotal < minOrder
     val zoneMissing       = zones.isNotEmpty() && selectedZone == null
     val loading           = orderState is OrderPlacement.Loading
@@ -255,7 +259,8 @@ fun CheckoutScreen(
         !belowMinimum && !zoneMissing &&
         !transferProofMissing &&
         (paymentMethod == "transfer" || !cashError) &&
-        (!needsPrescription || prescriptionUri != null)
+        (!needsPrescription || prescriptionUri != null) &&
+        (!needsAgeVerification || ageEligible)
 
     val itemCount = cartItems.sumOf { it.quantity }
 
@@ -756,6 +761,12 @@ fun CheckoutScreen(
                 }
             }
 
+            if (needsAgeVerification) {
+                com.jagoo.app.ui.components.LiquorAgeVerificationCard(
+                    onEligibilityChanged = { eligible -> ageEligible = eligible }
+                )
+            }
+
             if (needsPrescription) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -1117,6 +1128,7 @@ fun CheckoutScreen(
                             zoneMissing -> "Elige tu zona de entrega"
                             belowMinimum -> "Pedido mínimo $${String.format(Locale.US, "%.2f", minOrder)}"
                             needsPrescription && prescriptionUri == null -> "Adjunta la receta médica"
+                            needsAgeVerification && !ageEligible -> "Completa verificación de edad (+18)"
                             transferProofMissing -> "Adjunta el comprobante para confirmar"
                             else -> "Confirmar pedido · $${String.format(Locale.US, "%.2f", total)}"
                         },
