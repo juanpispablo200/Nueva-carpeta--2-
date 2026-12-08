@@ -472,9 +472,9 @@ final class SupabaseService {
         _ = try await perform(req)
     }
 
-    func uploadPaymentProof(orderId: String, imageData: Data, amount: Double) async throws {
+    func uploadPaymentProofImage(imageData: Data) async throws -> String {
         guard let uid = currentSession?.user.id else { throw SupabaseError.unauthorized }
-        let filePath = "\(uid)/\(orderId)_\(Int(Date().timeIntervalSince1970)).jpg"
+        let filePath = "\(uid)/transfer_\(Int(Date().timeIntervalSince1970))_\(UUID().uuidString.prefix(6)).jpg"
         let uploadReq = try makeRequest(
             path: "/storage/v1/object/payment-proofs/\(filePath)",
             method: "POST",
@@ -482,7 +482,10 @@ final class SupabaseService {
             contentType: "image/jpeg"
         )
         _ = try await perform(uploadReq)
+        return filePath
+    }
 
+    func attachPaymentProof(orderId: String, filePath: String, amount: Double) async throws {
         let rpcPayload: [String: Any] = [
             "p_order_id": orderId,
             "p_image_url": filePath,
@@ -492,6 +495,21 @@ final class SupabaseService {
         let rpcBody = try JSONSerialization.data(withJSONObject: rpcPayload)
         let rpcReq = try makeRequest(path: "/rest/v1/rpc/upload_payment_proof", method: "POST", body: rpcBody)
         _ = try await perform(rpcReq)
+    }
+
+    func linkTransferGroup(orderIds: [String], groupId: String) async throws {
+        let payload: [String: Any] = [
+            "p_order_ids": orderIds,
+            "p_transfer_group_id": groupId
+        ]
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = try makeRequest(path: "/rest/v1/rpc/link_transfer_group", method: "POST", body: body)
+        _ = try await perform(req)
+    }
+
+    func uploadPaymentProof(orderId: String, imageData: Data, amount: Double) async throws {
+        let filePath = try await uploadPaymentProofImage(imageData: imageData)
+        try await attachPaymentProof(orderId: orderId, filePath: filePath, amount: amount)
     }
 }
 

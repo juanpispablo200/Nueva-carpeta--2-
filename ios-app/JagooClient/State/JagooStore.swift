@@ -380,6 +380,11 @@ final class JagooStore: ObservableObject {
             let effectiveZoneId = zoneId ?? selectedZoneId ?? zones.first?.id
             let grouped = Dictionary(grouping: cartItems, by: { $0.restaurantId })
             var appliedCoupon = false
+            var uploadedProofPath: String? = nil
+            if paymentMethod == "transfer", let proof = transferProofData {
+                uploadedProofPath = try await SupabaseService.shared.uploadPaymentProofImage(imageData: proof)
+            }
+            var createdOrderIds: [String] = []
             for (storeId, items) in grouped {
                 let subtotal = items.reduce(0) { $0 + $1.totalPrice }
                 let fee = zones.first(where: { $0.id == effectiveZoneId })?.fee
@@ -399,14 +404,21 @@ final class JagooStore: ObservableObject {
                     deliveryLat: deliveryLat,
                     deliveryLng: deliveryLng
                 )
+                createdOrderIds.append(res.orderId)
                 if codeForThisOrder != nil { appliedCoupon = true }
-                if paymentMethod == "transfer", let proof = transferProofData {
-                    try await SupabaseService.shared.uploadPaymentProof(
+                if paymentMethod == "transfer", let sharedPath = uploadedProofPath {
+                    try await SupabaseService.shared.attachPaymentProof(
                         orderId: res.orderId,
-                        imageData: proof,
+                        filePath: sharedPath,
                         amount: res.total
                     )
                 }
+            }
+            if paymentMethod == "transfer", createdOrderIds.count > 1 {
+                try? await SupabaseService.shared.linkTransferGroup(
+                    orderIds: createdOrderIds,
+                    groupId: UUID().uuidString.lowercased()
+                )
             }
             cartItems = []
             await refreshOrders()

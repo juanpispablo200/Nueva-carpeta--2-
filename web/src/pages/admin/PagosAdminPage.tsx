@@ -6,19 +6,61 @@ import { useToast } from '../../components/common/ToastContext'
 import { EmptyState, Skeleton, SectionHeader } from '../../components/ui'
 
 interface PaymentProof {
-  id:               string
-  order_id:         string
-  customer_id:      string
-  image_url:        string
-  reference_number: string | null
-  amount:           number
-  status:           'pending' | 'verified' | 'rejected'
-  rejection_reason: string | null
-  upload_date:      string
-  verified_at:      string | null
+  id:                string
+  order_id:          string
+  customer_id:       string
+  image_url:         string
+  reference_number:  string | null
+  amount:            number
+  status:            'pending' | 'verified' | 'rejected'
+  rejection_reason:  string | null
+  upload_date:       string
+  verified_at:       string | null
+  transfer_group_id?: string | null
+  orders?:           { restaurant_name?: string | null } | null
   // join
-  customer_name?:   string
-  restaurant_name?: string
+  customer_name?:    string
+  restaurant_name?:  string
+}
+
+interface ProofGroup {
+  key: string
+  primary: PaymentProof
+  items: PaymentProof[]
+  totalAmount: number
+  restaurants: string[]
+}
+
+function groupPaymentProofs(list: PaymentProof[]): ProofGroup[] {
+  const groups: ProofGroup[] = []
+  for (const p of list) {
+    const pTime = new Date(p.upload_date).getTime()
+    const match = groups.find(g => {
+      if (p.transfer_group_id && g.primary.transfer_group_id) {
+        return p.transfer_group_id === g.primary.transfer_group_id
+      }
+      if (g.primary.customer_id === p.customer_id && g.primary.status === p.status) {
+        const gTime = new Date(g.primary.upload_date).getTime()
+        return Math.abs(gTime - pTime) <= 15_000
+      }
+      return false
+    })
+    const restName = p.orders?.restaurant_name || p.restaurant_name || `Pedido ${p.order_id.slice(0, 6)}`
+    if (match) {
+      match.items.push(p)
+      match.totalAmount = Math.round((match.totalAmount + Number(p.amount || 0)) * 100) / 100
+      if (!match.restaurants.includes(restName)) match.restaurants.push(restName)
+    } else {
+      groups.push({
+        key: p.transfer_group_id ?? p.id,
+        primary: p,
+        items: [p],
+        totalAmount: Math.round(Number(p.amount || 0) * 100) / 100,
+        restaurants: [restName],
+      })
+    }
+  }
+  return groups
 }
 
 const PAGE_SIZE = 20
@@ -41,7 +83,7 @@ export default function PagosAdminPage() {
   const [page,          setPage]          = useState(0)
   const [filterStatus,  setFilterStatus]  = useState<string>('pending')
   const [previewUrl,    setPreviewUrl]    = useState<string | null>(null)
-  const [rejectId,      setRejectId]      = useState<string | null>(null)
+  const [rejectGroup,   setRejectGroup]   = useState<ProofGroup | null>(null)
   const [rejectReason,  setRejectReason]  = useState('')
   const [acting,        setActing]        = useState(false)
   const toast = useToast()
@@ -50,7 +92,7 @@ export default function PagosAdminPage() {
     setLoading(true)
     let q = supabase
       .from('payment_proofs')
-      .select('*', { count: 'exact' })
+      .select('*, orders(restaurant_name)', { count: 'exact' })
       .order('upload_date', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1)
 
@@ -67,16 +109,31 @@ export default function PagosAdminPage() {
   // Recargar cuando cambia filtro
   useEffect(() => { setPage(0) }, [filterStatus])
 
-  async function approve(proofId: string) {
+  async function approveGroup(group: ProofGroup) {
     setActing(true)
     try {
-      const { error } = await supabase.rpc('verify_payment_proof', {
-        p_proof_id: proofId,
-        p_approve: true,
-        p_rejection_reason: null,
-      })
-      if (error) throw error
-      toast.success('Pago verificado. El pedido avanzó a Aceptado.')
+      if (group.primary.transfer_group_id) {
+        const { error } = await supabase.rpc('verify_payment_proof', {
+          p_proof_id: group.primary.id,
+          p_approve: true,
+          p_rejection_reason: null,
+        })
+        if (error) throw error
+      } else {
+        for (const item of group.items) {
+          const { error } = await supabase.rpc('verify_payment_proof', {
+            p_proof_id: item.id,
+            p_approve: true,
+            p_rejection_reason: null,
+          })
+          if (error) throw error
+        }
+      }
+      toast.success(
+        group.items.length > 1
+          ? `Pago consolidado verificado. ${group.items.length} locales recibieron su pedido para alistar.`
+          : 'Pago verificado. El pedido avanzó a Aceptado.'
+      )
       load()
     } catch (e: any) {
       toast.error(e.message ?? 'Error al verificar')
@@ -86,17 +143,33 @@ export default function PagosAdminPage() {
   }
 
   async function reject() {
-    if (!rejectId) return
+    if (!rejectGroup) return
     setActing(true)
     try {
-      const { error } = await supabase.rpc('verify_payment_proof', {
-        p_proof_id: rejectId,
-        p_approve: false,
-        p_rejection_reason: rejectReason.trim() || 'No especificado',
-      })
-      if (error) throw error
-      toast.success('Comprobante rechazado.')
-      setRejectId(null)
+      const reason = rejectReason.trim() || 'No especificado'
+      if (rejectGroup.primary.transfer_group_id) {
+        const { error } = await supabase.rpc('verify_payment_proof', {
+          p_proof_id: rejectGroup.primary.id,
+          p_approve: false,
+          p_rejection_reason: reason,
+        })
+        if (error) throw error
+      } else {
+        for (const item of rejectGroup.items) {
+          const { error } = await supabase.rpc('verify_payment_proof', {
+            p_proof_id: item.id,
+            p_approve: false,
+            p_rejection_reason: reason,
+          })
+          if (error) throw error
+        }
+      }
+      toast.success(
+        rejectGroup.items.length > 1
+          ? `Transferencia consolidada rechazada (${rejectGroup.items.length} pedidos).`
+          : 'Comprobante rechazado.'
+      )
+      setRejectGroup(null)
       setRejectReason('')
       load()
     } catch (e: any) {
@@ -105,6 +178,8 @@ export default function PagosAdminPage() {
       setActing(false)
     }
   }
+
+  const grouped = groupPaymentProofs(proofs)
 
   const pages = Math.ceil(total / PAGE_SIZE)
 
@@ -161,18 +236,35 @@ export default function PagosAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {proofs.map(p => (
-                  <tr key={p.id} className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-bg)] transition-colors">
-                    {/* Pedido */}
+                {grouped.map(g => {
+                  const p = g.primary
+                  const isMulti = g.items.length > 1
+                  return (
+                  <tr key={g.key} className="border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-bg)] transition-colors">
+                    {/* Pedido / Locales */}
                     <td className="px-4 py-3">
-                      <span className="font-mono text-xs text-[var(--color-ink-sub)]">
-                        {p.order_id.slice(0, 8)}…
-                      </span>
+                      {isMulti ? (
+                        <div>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0E5B33] text-[#FFD43B] mb-1">
+                            Transferencia única · {g.items.length} locales
+                          </span>
+                          <p className="text-xs font-semibold text-[var(--color-ink)]">
+                            {g.restaurants.join(', ')}
+                          </p>
+                        </div>
+                      ) : (
+                        <div>
+                          <p className="text-xs font-semibold text-[var(--color-ink)]">{g.restaurants[0]}</p>
+                          <span className="font-mono text-[11px] text-[var(--color-ink-sub)]">
+                            #{p.order_id.slice(0, 8)}
+                          </span>
+                        </div>
+                      )}
                     </td>
 
                     {/* Monto */}
                     <td className="px-4 py-3 font-semibold text-[var(--color-ink)]">
-                      ${p.amount.toFixed(2)}
+                      ${g.totalAmount.toFixed(2)}
                     </td>
 
                     {/* Referencia */}
@@ -206,6 +298,7 @@ export default function PagosAdminPage() {
                     {/* Ver comprobante */}
                     <td className="px-4 py-3">
                       <button
+                        type="button"
                         onClick={async () => setPreviewUrl(await signedUrl('payment-proofs', p.image_url))}
                         className="flex items-center gap-1 text-xs font-medium text-[var(--color-brand-700)] hover:underline"
                       >
@@ -218,14 +311,16 @@ export default function PagosAdminPage() {
                       {p.status === 'pending' && (
                         <div className="flex gap-2">
                           <button
-                            onClick={() => approve(p.id)}
+                            type="button"
+                            onClick={() => approveGroup(g)}
                             disabled={acting}
                             className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
                           >
-                            <CheckCircle size={11} /> Aprobar
+                            <CheckCircle size={11} /> {isMulti ? `Aprobar los ${g.items.length}` : 'Aprobar'}
                           </button>
                           <button
-                            onClick={() => { setRejectId(p.id); setRejectReason('') }}
+                            type="button"
+                            onClick={() => { setRejectGroup(g); setRejectReason('') }}
                             disabled={acting}
                             className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 transition-colors"
                           >
@@ -235,7 +330,8 @@ export default function PagosAdminPage() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -283,8 +379,8 @@ export default function PagosAdminPage() {
       )}
 
       {/* Modal: motivo de rechazo */}
-      {rejectId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      {rejectGroup && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="card p-6 w-full max-w-md mx-4 animate-in">
             <div className="flex items-center gap-2 mb-4">
               <AlertCircle size={18} className="text-red-500" />
@@ -302,7 +398,8 @@ export default function PagosAdminPage() {
             />
             <div className="flex gap-3 justify-end">
               <button
-                onClick={() => { setRejectId(null); setRejectReason('') }}
+                type="button"
+                onClick={() => { setRejectGroup(null); setRejectReason('') }}
                 className="btn-ghost"
               >
                 Cancelar
