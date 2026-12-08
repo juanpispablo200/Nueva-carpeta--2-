@@ -442,9 +442,11 @@ private fun DriverMapHomeContent(
     onAcceptOffer: (DriverOrderDto) -> Unit,
     onRejectOffer: (DriverOrderDto) -> Unit
 ) {
-    val activeOrder = misPedidos.firstOrNull {
+    val activeOrders = misPedidos.filter {
         it.status.lowercase() !in setOf("delivered", "cancelled")
     }
+    var selectedActiveId by remember { mutableStateOf<String?>(null) }
+    val activeOrder = activeOrders.find { it.id == selectedActiveId } ?: activeOrders.firstOrNull()
     val hasRouteTarget = isAvailable && (visibleOffers.isNotEmpty() || activeOrder != null)
     val context = LocalContext.current
     var recenterTrigger by remember { mutableIntStateOf(0) }
@@ -743,6 +745,42 @@ private fun DriverMapHomeContent(
 
                 when {
                     activeOrder != null -> {
+                        // Selector de múltiples locales/paradas cuando el motorizado recoge una compra multi-tienda
+                        if (activeOrders.size > 1) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                activeOrders.take(4).forEachIndexed { idx, stop ->
+                                    val selected = stop.id == activeOrder.id
+                                    Surface(
+                                        onClick = { selectedActiveId = stop.id },
+                                        shape = CircleShape,
+                                        color = if (selected) Color(0xFF0B4624) else Color(0xFFF2F5F3),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (selected) Color(0xFF0B4624) else Color(0xFFD6DFD9)
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = "${idx + 1}. ${stop.restaurantName}",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            color = if (selected) JagooYellow else JagooTextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         val isCash = activeOrder.paymentMethod.equals("cash", ignoreCase = true)
                         val clienteNombre = activeOrder.customerName?.takeIf { it.isNotBlank() } ?: "Cliente"
                         val direccionCliente = activeOrder.deliveryAddress?.takeIf { it.isNotBlank() }

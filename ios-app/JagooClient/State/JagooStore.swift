@@ -414,7 +414,7 @@ final class JagooStore: ObservableObject {
                     )
                 }
             }
-            if paymentMethod == "transfer", createdOrderIds.count > 1 {
+            if createdOrderIds.count > 1 {
                 try? await SupabaseService.shared.linkTransferGroup(
                     orderIds: createdOrderIds,
                     groupId: UUID().uuidString.lowercased()

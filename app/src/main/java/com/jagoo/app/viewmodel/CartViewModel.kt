@@ -723,6 +723,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
                 // 2. Pedido(s) en el servidor (si el carrito tiene varios negocios, crea uno por negocio)
                 val groupedByStore = items.groupBy { it.restaurantId }
+                val createdOrderIds = mutableListOf<String>()
                 var lastOrder: ActiveOrder? = null
                 var storeIdx = 0
                 for ((storeId, storeItems) in groupedByStore) {
@@ -786,12 +787,28 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                         prescriptionStatus   = if (res.prescriptionRequired) "pending" else "none"
                     )
                     localRepo.saveOrder(created)
+                    createdOrderIds.add(res.orderId)
                     lastOrder = created
                     // Quitar del carrito los ítems de este negocio apenas se confirme en servidor
                     // para que un fallo en un negocio posterior nunca duplique pedidos ya creados.
                     _cartItems.update { current -> current.filterNot { it.restaurantId == storeId } }
                     persistCart(_cartItems.value)
                     storeIdx++
+                }
+
+                // Agrupar los pedidos multi-tienda bajo el mismo transfer_group_id (1 aprobación admin + 1 mismo motorizado)
+                if (createdOrderIds.size > 1) {
+                    runCatching {
+                        val groupUuid = UUID.randomUUID().toString()
+                        withTimeout(15_000L) {
+                            supabase.postgrest.rpc("link_transfer_group", buildJsonObject {
+                                put("p_order_ids", kotlinx.serialization.json.JsonArray(
+                                    createdOrderIds.map { kotlinx.serialization.json.JsonPrimitive(it) }
+                                ))
+                                put("p_transfer_group_id", groupUuid)
+                            })
+                        }
+                    }
                 }
 
                 val newOrder = lastOrder ?: throw IllegalStateException("No se pudo crear el pedido")
