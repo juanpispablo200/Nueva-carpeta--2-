@@ -42,6 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -482,8 +485,10 @@ fun OrderTrackingScreen(
                     )
                 }
 
-                // ── Resumen del pedido ────────────────────────────────────────
+                // ── Resumen del pedido (ahora clickeable para ver el detalle completo) ──
+                var showOrderDetail by remember(order.id) { mutableStateOf(false) }
                 Card(
+                    onClick = { showOrderDetail = true },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -531,6 +536,86 @@ fun OrderTrackingScreen(
                             )
                         }
                     }
+                }
+
+                if (showOrderDetail) {
+                    AlertDialog(
+                        onDismissRequest = { showOrderDetail = false },
+                        title = {
+                            Text(
+                                text = "Detalle del pedido",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                color = JagooGreen
+                            )
+                        },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "${order.restaurantName} · ${com.jagoo.app.data.orderNumber(order.id)}",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = JagooTextPrimary
+                                )
+                                Text(
+                                    text = "Pago: ${if (order.paymentMethod == "transfer") "Transferencia bancaria" else "Efectivo"}",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 12.sp,
+                                    color = JagooTextMuted
+                                )
+                                if (order.items.isNotEmpty()) {
+                                    HorizontalDivider()
+                                    order.items.forEach { item ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "${item.quantity}× ${item.dish.name}",
+                                                fontFamily = PoppinsFontFamily,
+                                                fontSize = 13.sp,
+                                                color = JagooTextPrimary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = "$${String.format(Locale.US, "%.2f", item.totalPrice)}",
+                                                fontFamily = PoppinsFontFamily,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 13.sp,
+                                                color = JagooTextPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                                HorizontalDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Total",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = JagooGreen
+                                    )
+                                    Text(
+                                        text = "$${String.format(Locale.US, "%.2f", order.total)}",
+                                        fontFamily = PoppinsFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = JagooGreen
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showOrderDetail = false }) {
+                                Text("Cerrar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen)
+                            }
+                        }
+                    )
                 }
 
                 // ── Botón visible para calificar cuando el pedido ya fue entregado ──
