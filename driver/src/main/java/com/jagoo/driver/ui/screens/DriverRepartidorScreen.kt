@@ -1117,10 +1117,16 @@ private fun DriverMapHomeContent(
                     isAvailable && visibleOffers.isNotEmpty() -> {
                         val oferta = visibleOffers.first()
                         val offerNumber = (totalAvailableCount - visibleOffers.size + 1).coerceAtLeast(1)
+                        val otherRestaurants = visibleOffers
+                            .drop(1)
+                            .map { it.restaurantName }
+                            .filter { it.isNotBlank() && it != oferta.restaurantName }
+                            .distinct()
                         DriverOfferBottomSheetBody(
                             oferta = oferta,
                             offerIndex = offerNumber,
                             totalOffers = totalAvailableCount.coerceAtLeast(1),
+                            otherRestaurants = otherRestaurants,
                             isAccepting = isAccepting,
                             onAccept = { onAcceptOffer(oferta) },
                             onReject = { onRejectOffer(oferta) }
@@ -1290,6 +1296,7 @@ private fun DriverOfferBottomSheetBody(
     oferta: DriverOrderDto,
     offerIndex: Int,
     totalOffers: Int,
+    otherRestaurants: List<String> = emptyList(),
     isAccepting: Boolean,
     onAccept: () -> Unit,
     onReject: () -> Unit
@@ -1461,12 +1468,16 @@ private fun DriverOfferBottomSheetBody(
             Column(modifier = Modifier.weight(1f)) {
                 Text("RECOGER", fontFamily = PoppinsFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
                 Text(
-                    oferta.restaurantName,
+                    if (otherRestaurants.isNotEmpty()) {
+                        "${oferta.restaurantName} + ${otherRestaurants.joinToString(", ")}"
+                    } else {
+                        oferta.restaurantName
+                    },
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooTextPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1498,8 +1509,9 @@ private fun DriverOfferBottomSheetBody(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFF5F5)),
                 border = BorderStroke(1.2.dp, Color(0xFFD32F2F)),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier
-                    .weight(0.40f)
+                    .weight(0.42f)
                     .height(52.dp)
             ) {
                 Icon(Icons.Rounded.Close, null, tint = Color(0xFFC62828), modifier = Modifier.size(16.dp))
@@ -1508,7 +1520,9 @@ private fun DriverOfferBottomSheetBody(
                     "Rechazar",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    softWrap = false,
                     color = Color(0xFFC62828)
                 )
             }
@@ -1517,9 +1531,10 @@ private fun DriverOfferBottomSheetBody(
                 enabled = !isAccepting,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4624)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier
-                    .weight(0.62f)
-                    .height(50.dp)
+                    .weight(0.58f)
+                    .height(52.dp)
             ) {
                 if (isAccepting) {
                     CircularProgressIndicator(

@@ -164,14 +164,27 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
                 loadedFromServer = true
                 _isOfflineCache.value = false
             } catch (e: Exception) {
-                _isOfflineCache.value = true
                 if (!loadedFromServer) {
                     _restaurants.value = localRepo.getRestaurants()
                 }
-                _loadError.value =
-                    if (!isOnline.value) "Sin conexión · Mostrando catálogo guardado"
-                    else if (loadedFromServer) "Conexión lenta · Mostrando la última lista cargada"
-                    else "Sin conexión · Mostrando catálogo local"
+                if (!isOnline.value) {
+                    _isOfflineCache.value = true
+                    _loadError.value = "Sin conexión · Mostrando catálogo guardado"
+                } else {
+                    // Con Wi-Fi/datos activos no mostramos "Sin conexión": reintentamos silenciosamente en 2s
+                    _isOfflineCache.value = false
+                    _loadError.value = null
+                    kotlinx.coroutines.delay(2_000L)
+                    try {
+                        val retryResult = kotlinx.coroutines.withTimeout(15_000L) { supabaseRepo.getRestaurantsOrThrow() }
+                        _restaurants.value = retryResult
+                        loadedFromServer = true
+                        _isOfflineCache.value = false
+                        _loadError.value = null
+                    } catch (_: Exception) {
+                        // Mantiene catálogo cargado sin molestar al usuario con banners falsos de "Sin conexión"
+                    }
+                }
             } finally {
                 _isLoading.value = false
             }

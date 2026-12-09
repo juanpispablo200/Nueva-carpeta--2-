@@ -446,8 +446,8 @@ fun LiquorAgeVerificationCard(
                                 }
                             )
                             loadAgeProfile()
-                        } catch (e: Exception) {
-                            errorMsg = "No se pudo guardar la verificación: ${e.message ?: "revisa tu conexión"}"
+                        } catch (_: Exception) {
+                            errorMsg = "No se pudo guardar la foto de tu cédula. Revisa tu conexión e intenta de nuevo."
                         } finally {
                             submitting = false
                         }

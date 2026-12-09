@@ -271,7 +271,13 @@ fun NavGraph(
                 orderId         = orderId,
                 restaurantName  = restaurantName,
                 courierName     = courierName,
-                onDone          = { navController.navigate(Screen.Home.route) { popUpTo(0) } }
+                onDone          = {
+                    cartViewModel.markOrderRated(orderId)
+                    cartViewModel.clearActiveOrder()
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
 

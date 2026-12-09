@@ -95,6 +95,18 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeOrder = MutableStateFlow<ActiveOrder?>(null)
     val activeOrder: StateFlow<ActiveOrder?> = _activeOrder.asStateFlow()
 
+    private val ratedOrderIds = mutableSetOf<String>()
+
+    fun markOrderRated(orderId: String) {
+        if (orderId.isNotBlank()) ratedOrderIds.add(orderId)
+    }
+
+    fun isOrderRated(orderId: String): Boolean = orderId in ratedOrderIds
+
+    fun clearActiveOrder() {
+        _activeOrder.value = null
+    }
+
     // ── Historial de pedidos ──────────────────────────────────────────────────
     private val _orderHistory = MutableStateFlow<List<ActiveOrder>>(emptyList())
     val orderHistory: StateFlow<List<ActiveOrder>> = _orderHistory.asStateFlow()

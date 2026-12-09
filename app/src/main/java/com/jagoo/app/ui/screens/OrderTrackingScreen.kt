@@ -157,7 +157,7 @@ fun OrderTrackingScreen(
                 cancelReason       = cancelReason ?: current.cancelReason
             )
 
-            if (newStep == OrderStatusStep.DELIVERED && !deliveredNotified) {
+            if (newStep == OrderStatusStep.DELIVERED && !deliveredNotified && !cartViewModel.isOrderRated(orderId)) {
                 deliveredNotified = true
                 cartViewModel.refreshOrderHistory()
                 onOrderDelivered(orderId, current.restaurantName, courierInfo?.name)
