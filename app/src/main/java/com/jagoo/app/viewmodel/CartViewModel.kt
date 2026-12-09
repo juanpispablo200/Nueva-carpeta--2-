@@ -230,6 +230,8 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (latestActive != null) {
                         _activeOrder.value = latestActive
+                    } else if (_activeOrder.value?.rawStatus in setOf("delivered", "cancelled", "rejected")) {
+                        _activeOrder.value = null
                     }
                 }
             } catch (_: Exception) {

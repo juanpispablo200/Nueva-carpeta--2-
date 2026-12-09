@@ -265,7 +265,9 @@ fun NavGraph(
                 ?.let { java.net.URLDecoder.decode(it, "UTF-8") }
                 ?.takeIf { it.isNotBlank() }
 
-            ratingViewModel.reset()
+            androidx.compose.runtime.LaunchedEffect(orderId) {
+                ratingViewModel.reset()
+            }
             RatingScreen(
                 ratingViewModel = ratingViewModel,
                 orderId         = orderId,
