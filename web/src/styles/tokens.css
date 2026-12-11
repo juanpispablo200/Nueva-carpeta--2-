@@ -13,7 +13,7 @@
   --color-brand-700: #00AF57;   /* primario oficial Jagoo */
   --color-brand-800: #008A44;
   --color-brand-900: #006B35;
-  --color-accent:    #FFD600;   /* amarillo — solo acento */
+  --color-accent:    #E5A800;   /* amarillo dorado fuerte — solo acento */
 
   /* ── Color: superficies ─────────────────────────────────── */
   --color-bg:        #F3F5F4;
@@ -23,8 +23,8 @@
   --color-border-focus: #00AF57;
   --color-sidebar-bg: #006B35;
   --color-sidebar-hover: rgba(255, 255, 255, 0.12);
-  --color-sidebar-active: #FFD600;
-  --color-sidebar-active-ink: #006B35;
+  --color-sidebar-active: #E5A800;
+  --color-sidebar-active-ink: #0D2318;
 
   /* ── Color: texto ───────────────────────────────────────── */
   --color-ink:       #111816;

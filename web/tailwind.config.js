@@ -22,7 +22,7 @@ export default {
           800: '#008A44',
           900: '#006B35',
         },
-        accent: '#FFD600',
+        accent: '#E5A800',
         surface: {
           DEFAULT: '#ffffff',
           muted:   '#F6F7F2',

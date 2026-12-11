@@ -107,7 +107,7 @@ export default function BusinessAdminChatWidget({
           onClick={() => setOpen(o => !o)}
           aria-label="Abrir chat con Administrador Jagoo"
           aria-expanded={open}
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FFD600] text-[#006B35] shadow-sm hover:brightness-95 transition font-bold text-sm"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#E5A800] hover:bg-[#CC9600] text-[#111815] shadow-sm transition font-bold text-sm"
         >
           <Headphones size={17} className="shrink-0" />
           <span className="flex-1 text-left truncate">Soporte Admin</span>
@@ -123,7 +123,7 @@ export default function BusinessAdminChatWidget({
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Abrir chat con Administrador Jagoo"
-            className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#00AF57] shadow-xl border border-[#00AF57]/20 hover:brightness-95 transition font-bold text-sm`}
+            className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#E5A800] text-[#111815] shadow-xl border border-[#111815]/15 hover:bg-[#CC9600] transition font-bold text-sm`}
           >
             <Headphones size={18} />
             <span>Soporte Admin</span>
@@ -146,7 +146,7 @@ export default function BusinessAdminChatWidget({
         >
           <div className="bg-[#00AF57] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-[#FFD60A] text-[#00AF57] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#E5A800] text-[#111815] flex items-center justify-center shrink-0">
                 <Headphones size={16} />
               </div>
               <div className="min-w-0">

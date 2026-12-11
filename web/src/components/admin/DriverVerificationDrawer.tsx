@@ -367,7 +367,7 @@ export default function DriverVerificationDrawer({
                   type="button"
                   disabled={busy || approvedCount < 3}
                   onClick={activarRepartidor}
-                  className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#00AF57] font-extrabold text-sm disabled:opacity-40 flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-xl bg-[#E5A800] hover:bg-[#CC9600] text-[#111815] font-extrabold text-sm disabled:opacity-40 flex items-center gap-1.5 transition-colors"
                 >
                   <ShieldCheck size={16} /> Activar repartidor ({approvedCount}/3 aprobados)
                 </button>

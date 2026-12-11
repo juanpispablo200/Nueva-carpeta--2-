@@ -75,14 +75,14 @@ export default function Sidebar({ role, businessType, restaurantId, restaurantNa
 
   return (
     <aside className="w-[var(--sidebar-w)] h-full bg-[var(--color-sidebar-bg)] text-white flex flex-col border-r border-white/10">
-      {/* Logo oficial Jagoo */}
+      {/* Logo oficial Jagoo en negro */}
       <div className="min-h-[var(--header-h)] px-5 py-3 flex flex-col justify-center border-b border-white/15">
         <img
-          src="/jagoo-logo-white.png"
+          src="/jagoo-logo-black.png"
           alt="Jagoo"
           className="h-7 w-auto object-contain object-left"
         />
-        <span className="text-[10px] uppercase tracking-wider text-[#FFD600] font-semibold mt-1">
+        <span className="text-[10px] uppercase tracking-wider text-[#F2B200] font-bold mt-1">
           {role === 'admin' ? 'Admin' : role === 'restaurant' ? 'Comercio' : 'Operación'}
         </span>
       </div>
@@ -97,10 +97,10 @@ export default function Sidebar({ role, businessType, restaurantId, restaurantNa
             onClick={onNavigate}
             className={({ isActive }) => `
               relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all
-              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD600]
+              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A800]
               ${isActive
-                ? 'bg-[#FFD600]/15 text-[#FFD600] font-bold'
-                : 'text-emerald-100/75 hover:bg-[var(--color-sidebar-hover)] hover:text-white font-medium'
+                ? 'bg-[#E5A800]/20 text-[#F2B200] font-bold'
+                : 'text-emerald-100/80 hover:bg-[var(--color-sidebar-hover)] hover:text-white font-medium'
               }
             `}
           >
@@ -109,10 +109,10 @@ export default function Sidebar({ role, businessType, restaurantId, restaurantNa
                 {isActive && (
                   <span
                     aria-hidden
-                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#FFD600]"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#E5A800]"
                   />
                 )}
-                <Icon size={17} className={isActive ? 'text-[#FFD600]' : ''} />
+                <Icon size={17} className={isActive ? 'text-[#F2B200]' : ''} />
                 <span className="text-sm flex-1">{label}</span>
 
                 {/* Badge de pagos pendientes */}
