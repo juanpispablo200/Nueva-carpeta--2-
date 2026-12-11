@@ -6,18 +6,17 @@ import {
 } from 'lucide-react'
 import { supabase, getMyProfile } from '../lib/supabase'
 import { ROLE_HOME } from '../lib/nav'
-import { SUPPORT_EMAIL } from '../lib/contact'
 
 export type LoginPortal = 'admin' | 'negocio'
 
-function StorefrontIllustration({ isAdmin }: { isAdmin: boolean }) {
-  const accent = isAdmin ? '#1E355E' : '#008A44'
-  const softFill = isAdmin ? '#E8EEF8' : '#E6F5EE'
+function StorefrontIllustration() {
+  const accent = '#00AF57'
+  const softFill = '#E6F9EE'
 
   return (
     <svg
       viewBox="0 0 180 118"
-      className="w-36 h-24 mx-auto"
+      className="w-44 h-28 mx-auto"
       fill="none"
       aria-hidden="true"
     >
@@ -166,14 +165,10 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
     }
   }
 
-  const accentBadge = isAdminPortal ? 'bg-[#1E355E]' : 'bg-[#008A44]'
-  const accentText = isAdminPortal ? 'text-[#1E355E]' : 'text-[#008A44]'
-  const accentBtn = isAdminPortal
-    ? 'bg-[#1E355E] hover:bg-[#172A4B]'
-    : 'bg-[#008A44] hover:bg-[#00AF57]'
-  const accentInput = isAdminPortal
-    ? 'focus:border-[#1E355E] focus:ring-2 focus:ring-[#1E355E]/15'
-    : 'focus:border-[#00AF57] focus:ring-2 focus:ring-[#00AF57]/15'
+  const accentBadge = 'bg-[#00AF57]'
+  const accentText = 'text-[#008A44]'
+  const accentBtn = 'bg-[#00AF57] hover:bg-[#00994C]'
+  const accentInput = 'focus:border-[#00AF57] focus:ring-2 focus:ring-[#00AF57]/15'
 
   const highlights = isAdminPortal
     ? [
@@ -205,23 +200,15 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
         },
       ]
 
-  const supportSubject = isAdminPortal
-    ? 'Solicitud de acceso Administrador Jagoo'
-    : 'Quiero registrar mi negocio en Jagoo'
-
-  const supportHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(supportSubject)}`
-
   return (
-    <div className="min-h-screen bg-white text-neutral-900 font-sans p-3 sm:p-5 flex items-stretch">
-      <div className="w-full max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Columna izquierda — tarjeta informativa clara (#F4F6F4) igual a referencia */}
-        <section className="hidden lg:flex flex-col items-center justify-center bg-[#F4F6F4] rounded-[24px] px-12 py-12">
-          <div className="w-full max-w-[380px]">
-            <div className="mb-8">
-              <StorefrontIllustration isAdmin={isAdminPortal} />
-            </div>
+    <div className="min-h-screen w-full bg-white text-neutral-900 font-sans grid grid-cols-1 lg:grid-cols-2">
+      {/* Columna izquierda — ocupa toda la mitad izquierda sin márgenes innecesarios */}
+      <section className="hidden lg:flex flex-col items-center justify-center bg-[#F4F6F4] px-12 xl:px-16 py-10 min-h-screen">
+        <div className="w-full max-w-[480px] space-y-8">
+          <StorefrontIllustration />
 
-            <h2 className="font-display text-[28px] font-bold text-neutral-900 leading-[1.2] mb-7">
+          <div className="space-y-6">
+            <h2 className="font-display text-3xl xl:text-[34px] font-bold text-neutral-900 leading-[1.18]">
               {isAdminPortal ? (
                 <>
                   Administra toda la
@@ -240,43 +227,44 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
             <ul className="space-y-5">
               {highlights.map(({ icon: Icon, text }, idx) => (
                 <li key={idx} className="flex items-start gap-4">
-                  <span className="w-10 h-10 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon size={17} className={accentText} />
+                  <span className="w-11 h-11 rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)] flex items-center justify-center shrink-0">
+                    <Icon size={18} className={accentText} />
                   </span>
-                  <p className="text-[14px] text-neutral-600 leading-relaxed">{text}</p>
+                  <p className="text-[15px] text-neutral-600 leading-relaxed pt-0.5">{text}</p>
                 </li>
               ))}
             </ul>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Columna derecha — formulario blanco limpio con logo oficial negro */}
-        <section className="flex flex-col justify-between bg-white px-4 sm:px-10 py-5 sm:py-6">
-          {/* Header superior: Logo negro + Pill Admin/Negocios + indicador ES */}
-          <header className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/jagoo-logo-black.png"
-                alt="Jagoo"
-                className="h-6 sm:h-7 w-auto object-contain"
-              />
-              <span
-                className={`inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-bold text-white tracking-wide ${accentBadge}`}
-              >
-                {isAdminPortal ? 'Admin' : 'Negocios'}
-              </span>
-            </div>
-
+      {/* Columna derecha — adaptada a toda la mitad derecha */}
+      <section className="flex flex-col justify-between bg-white px-6 sm:px-12 xl:px-16 py-6 sm:py-8 min-h-screen">
+        {/* Header superior: Logo negro + Pill Admin/Negocios + indicador ES */}
+        <header className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/jagoo-logo-black.png"
+              alt="Jagoo"
+              className="h-6 sm:h-7 w-auto object-contain"
+            />
             <span
-              className="w-10 h-10 rounded-full border border-neutral-200 flex items-center justify-center text-xs font-semibold text-neutral-800 select-none"
-              title="Idioma: Español"
+              className={`inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-bold text-white tracking-wide ${accentBadge}`}
             >
-              ES
+              {isAdminPortal ? 'Admin' : 'Negocios'}
             </span>
-          </header>
+          </div>
 
-          {/* Contenido central del formulario */}
-          <main className="w-full max-w-[390px] mx-auto my-auto py-10">
+          <span
+            className="w-10 h-10 rounded-full border border-neutral-200 flex items-center justify-center text-xs font-semibold text-neutral-800 select-none"
+            title="Idioma: Español"
+          >
+            ES
+          </span>
+        </header>
+
+        {/* Contenido central del formulario adaptado sin huecos */}
+        <main className="w-full max-w-[460px] mx-auto my-auto py-6">
             {resetSent ? (
               <div className="text-center space-y-5">
                 <div className="w-14 h-14 mx-auto rounded-full bg-[#F4F6F4] flex items-center justify-center">
@@ -452,28 +440,16 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
             )}
           </main>
 
-          {/* Pie de página: Solicitar acceso / Registrar negocio + cambio rápido de portal */}
-          <footer className="text-center space-y-2 pb-2">
-            <p className="text-sm text-neutral-700">
-              {isAdminPortal ? '¿Necesitas acceso? ' : '¿No tienes una cuenta? '}
-              <a
-                href={supportHref}
-                className={`font-semibold underline underline-offset-2 ${accentText}`}
-              >
-                {isAdminPortal ? 'Solicítalo al equipo de Jagoo' : 'Registra tu negocio en Jagoo'}
-              </a>
-            </p>
-            <div>
-              <Link
-                to={isAdminPortal ? '/negocio/login' : '/admin/login'}
-                className="text-xs text-neutral-500 hover:text-neutral-800 hover:underline"
-              >
-                {isAdminPortal ? '¿Eres un comercio? Ir al Portal de Negocios →' : 'Acceso Administrador →'}
-              </Link>
-            </div>
+          {/* Pie de página: cambio rápido de portal */}
+          <footer className="text-center pb-1">
+            <Link
+              to={isAdminPortal ? '/negocio/login' : '/admin/login'}
+              className="text-xs text-neutral-500 hover:text-neutral-800 hover:underline"
+            >
+              {isAdminPortal ? '¿Eres un comercio? Ir al Portal de Negocios →' : 'Acceso Administrador →'}
+            </Link>
           </footer>
-        </section>
-      </div>
+      </section>
     </div>
   )
 }
