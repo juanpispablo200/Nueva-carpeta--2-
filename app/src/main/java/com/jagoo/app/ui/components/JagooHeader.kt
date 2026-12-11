@@ -59,9 +59,10 @@ import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private val HeaderBrush = Brush.linearGradient(
-    colors = listOf(Color(0xFF00AF57), Color(0xFF009448))
+    colors = listOf(Color(0xFF00AF57), Color(0xFF00A351))
 )
-private val AddressPill = Color(0x2BFFFFFF)
+private val HeaderInkBlack = Color(0xFF111815)
+private val AddressPill = Color(0xEBFFFFFF)
 
 @Composable
 fun JagooHeader(
@@ -96,13 +97,13 @@ fun JagooHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+            .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
             .background(HeaderBrush)
-            .padding(start = JagooSpacing.md, end = JagooSpacing.md, top = 10.dp, bottom = 12.dp)
+            .padding(start = JagooSpacing.md, end = JagooSpacing.md, top = 18.dp, bottom = 22.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-            // ── Fila superior: Jagoo. a la izquierda + píldora de dirección a la derecha ──
+            // ── Fila superior: Logo Jagoo negro a la izquierda + píldora de dirección a la derecha ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -116,7 +117,7 @@ fun JagooHeader(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Regresar",
-                            tint = Color.White,
+                            tint = HeaderInkBlack,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -129,18 +130,18 @@ fun JagooHeader(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = Color.White,
+                        color = HeaderInkBlack,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { heading() }
                     )
                 } else {
                     Image(
-                        painter = painterResource(id = R.drawable.jagoo_logo_white),
+                        painter = painterResource(id = R.drawable.jagoo_logo_black),
                         contentDescription = "Jagoo",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .height(28.dp)
+                            .height(30.dp)
                             .semantics { heading() }
                     )
 
@@ -152,22 +153,22 @@ fun JagooHeader(
                                 .clip(CircleShape)
                                 .background(AddressPill)
                                 .clickable(enabled = onAddressClick != null) { onAddressClick?.invoke() }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
                                 contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(13.dp)
+                                tint = JagooGreen,
+                                modifier = Modifier.size(14.dp)
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 text = deliveryAddress,
                                 fontFamily = HelveticaFontFamily,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
-                                color = Color.White,
+                                color = HeaderInkBlack,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
@@ -176,7 +177,7 @@ fun JagooHeader(
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
                                 contentDescription = "Cambiar dirección",
-                                tint = Color.White.copy(alpha = 0.85f),
+                                tint = HeaderInkBlack.copy(alpha = 0.75f),
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -189,9 +190,9 @@ fun JagooHeader(
                 Text(
                     text = fullGreeting,
                     fontFamily = HelveticaFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.92f)
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp,
+                    color = HeaderInkBlack
                 )
             }
 

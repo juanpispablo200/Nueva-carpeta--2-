@@ -408,7 +408,7 @@ private fun DriverBottomNavBar(
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = label,
-                                    tint = if (selected) JagooYellow else Color(0xFF6B7771),
+                                    tint = if (selected) Color(0xFF111815) else Color(0xFF6B7771),
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
@@ -418,7 +418,7 @@ private fun DriverBottomNavBar(
                                 fontFamily = HelveticaFontFamily,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (selected) Color(0xFF00AF57) else Color(0xFF6B7771)
+                                color = if (selected) Color(0xFF111815) else Color(0xFF6B7771)
                             )
                         }
                     }
@@ -644,7 +644,7 @@ private fun DriverMapHomeContent(
                         checked = isAvailable,
                         onCheckedChange = null,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = JagooYellow,
+                            checkedThumbColor = Color(0xFF111815),
                             checkedTrackColor = Color(0xFF00AF57),
                             uncheckedThumbColor = Color.White,
                             uncheckedTrackColor = Color(0xFFC5CBC8)
@@ -689,7 +689,7 @@ private fun DriverMapHomeContent(
                     onClick = onOpenGanancias,
                     shape = CircleShape,
                     color = Color(0xFF00AF57),
-                    border = BorderStroke(1.2.dp, JagooYellow.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.2.dp, Color(0xFF111815).copy(alpha = 0.25f)),
                     shadowElevation = 8.dp,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
@@ -700,7 +700,7 @@ private fun DriverMapHomeContent(
                         Icon(
                             Icons.Rounded.Payments,
                             contentDescription = "Ganancias hoy",
-                            tint = JagooYellow,
+                            tint = Color(0xFF111815),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -709,15 +709,15 @@ private fun DriverMapHomeContent(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
-                            color = Color.White
+                            color = Color(0xFF111815)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "hoy",
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = JagooYellow
+                            color = Color(0xFF111815).copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -776,7 +776,7 @@ private fun DriverMapHomeContent(
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
-                                            color = if (selected) JagooYellow else JagooTextPrimary,
+                                            color = if (selected) Color(0xFF111815) else JagooTextPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             textAlign = TextAlign.Center,
@@ -824,7 +824,7 @@ private fun DriverMapHomeContent(
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
-                                            color = JagooYellow,
+                                            color = Color(0xFF111815),
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                         )
                                     }
@@ -876,7 +876,7 @@ private fun DriverMapHomeContent(
                                         fontWeight = if (isCurrent || isDone) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 11.sp,
                                         color = when {
-                                            isCurrent -> JagooYellow
+                                            isCurrent -> Color(0xFF111815)
                                             isDone -> Color(0xFF00AF57)
                                             else -> Color(0xFF7B8580)
                                         },
@@ -914,7 +914,7 @@ private fun DriverMapHomeContent(
                                             .background(Color(0xFF00AF57))
                                             .padding(2.dp)
                                             .clip(RoundedCornerShape(3.dp))
-                                            .background(JagooYellow)
+                                            .background(Color(0xFF111815))
                                     )
                                     Spacer(Modifier.width(10.dp))
                                     Column {
@@ -1076,16 +1076,16 @@ private fun DriverMapHomeContent(
                                     .weight(1.2f)
                                     .heightIn(min = 50.dp)
                             ) {
-                                Icon(Icons.Rounded.Navigation, null, tint = JagooYellow, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    "Ir al usuario",
-                                    fontFamily = HelveticaFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = Color.White,
-                                    maxLines = 1
-                                )
+                            Icon(Icons.Rounded.Navigation, null, tint = Color(0xFF111815), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                "Ir al usuario",
+                                fontFamily = HelveticaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFF111815),
+                                maxLines = 1
+                            )
                             }
                         }
 
@@ -1164,7 +1164,7 @@ private fun DriverMapHomeContent(
                                     Icon(
                                         Icons.Rounded.TwoWheeler,
                                         contentDescription = null,
-                                        tint = if (isAvailable) JagooYellow else Color(0xFF6B7771),
+                                        tint = if (isAvailable) Color(0xFF111815) else Color(0xFF6B7771),
                                         modifier = Modifier.size(28.dp)
                                     )
                                 }
@@ -2257,7 +2257,7 @@ private fun NuevaOfertaModal(
                                 .clip(CircleShape)
                                 .background(JagooGreen)
                         ) {
-                            Icon(Icons.Rounded.TwoWheeler, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.TwoWheeler, null, tint = Color(0xFF111815), modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Column {
@@ -2340,13 +2340,13 @@ private fun NuevaOfertaModal(
                             modifier = Modifier.weight(1.4f).height(48.dp)
                         ) {
                             if (isAccepting) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(color = Color(0xFF111815), modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color(0xFF111815))
                             } else {
-                                Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF111815), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Aceptar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Aceptar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color(0xFF111815))
                             }
                         }
                     }
@@ -2380,7 +2380,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 Icon(
                     imageVector = if (isMyOrder) Icons.Rounded.TwoWheeler else Icons.Rounded.Storefront,
                     contentDescription = null,
-                    tint = if (isMyOrder) JagooYellow else JagooGreen,
+                    tint = if (isMyOrder) Color(0xFF111815) else JagooGreen,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -2684,13 +2684,13 @@ private fun DriverDetalleScreen(
                             modifier = Modifier.weight(0.58f).height(54.dp)
                         ) {
                             if (isAccepting) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(color = Color(0xFF111815), modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF111815))
                             } else {
-                                Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF111815), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Aceptar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
+                                Text("Aceptar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF111815))
                             }
                         }
                     }
@@ -2809,7 +2809,7 @@ private fun DriverDetalleScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                             modifier = Modifier.fillMaxWidth().height(54.dp)
                         ) {
-                            Icon(Icons.Rounded.TwoWheeler, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.TwoWheeler, null, tint = Color(0xFF111815), modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(nextLabel, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                         }

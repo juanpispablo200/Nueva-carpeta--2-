@@ -286,7 +286,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 12.dp)
+                .padding(top = 16.dp, bottom = 12.dp)
         ) {
             if (!isSearching) {
                 // 1. 4 tarjetas blancas limpias (Comida, Tiendas, Farmacia, Licores)
