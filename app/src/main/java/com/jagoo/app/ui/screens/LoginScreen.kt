@@ -7,10 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,8 +91,9 @@ import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
-private val LoginHeroDark   = Color(0xFF008A44)
-private val LoginHeroLight  = Color(0xFF00AF57)
+private val LoginHeroGreen  = Color(0xFF00AF57)
+private val LoginHeroDark   = Color(0xFF009A4C)
+private val LoginInkBlack   = Color(0xFF111815)
 private val LoginAccentGold = Color(0xFFFFD600)
 private val LoginFieldBg    = Color(0xFFF2F4F3)
 
@@ -113,26 +116,27 @@ fun LoginScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(LoginHeroLight, LoginHeroLight, LoginHeroDark)
+                    colors = listOf(LoginHeroGreen, LoginHeroGreen, LoginHeroDark)
                 )
             )
     ) {
-        // Fondo de cuadrícula sutil + ruta amarilla punteada en la mitad superior
+        val viewportHeight = maxHeight
+        // Fondo de cuadrícula sutil + ruta amarilla punteada en la cabecera verde
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(380.dp)
+                .height(340.dp)
         ) {
             val w = size.width
             val h = size.height
 
             // Cuadrícula tenue estilo mapa
-            val gridColor = Color.White.copy(alpha = 0.05f)
+            val gridColor = LoginInkBlack.copy(alpha = 0.05f)
             for (i in 1..4) {
                 val x = w * (i / 5f)
                 drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
@@ -143,16 +147,16 @@ fun LoginScreen(
             }
 
             // Ruta curva punteada amarilla
-            val node1 = Offset(w * 0.52f, h * 0.45f)
-            val node2 = Offset(w * 0.94f, h * 0.34f)
+            val node1 = Offset(w * 0.56f, h * 0.44f)
+            val node2 = Offset(w * 0.93f, h * 0.30f)
             val path = Path().apply {
-                moveTo(0f, h * 0.48f)
-                cubicTo(w * 0.18f, h * 0.40f, w * 0.34f, h * 0.56f, node1.x, node1.y)
-                cubicTo(w * 0.68f, h * 0.30f, w * 0.80f, h * 0.24f, node2.x, node2.y)
+                moveTo(0f, h * 0.52f)
+                cubicTo(w * 0.18f, h * 0.44f, w * 0.36f, h * 0.55f, node1.x, node1.y)
+                cubicTo(w * 0.70f, h * 0.30f, w * 0.80f, h * 0.22f, node2.x, node2.y)
             }
             drawPath(
                 path = path,
-                color = LoginAccentGold.copy(alpha = 0.72f),
+                color = LoginAccentGold.copy(alpha = 0.75f),
                 style = Stroke(
                     width = 5f,
                     cap = StrokeCap.Round,
@@ -160,13 +164,13 @@ fun LoginScreen(
                 )
             )
 
-            // Nodo intermedio (anillo amarillo)
-            drawCircle(LoginAccentGold.copy(alpha = 0.20f), radius = 26f, center = node1)
-            drawCircle(LoginAccentGold, radius = 16f, center = node1)
-            drawCircle(LoginHeroDark, radius = 6f, center = node1)
+            // Nodo intermedio (anillo amarillo con centro negro)
+            drawCircle(LoginAccentGold.copy(alpha = 0.24f), radius = 26f, center = node1)
+            drawCircle(LoginAccentGold, radius = 15f, center = node1)
+            drawCircle(LoginInkBlack, radius = 6f, center = node1)
 
-            // Nodo destino derecho (brillo amarillo)
-            drawCircle(LoginAccentGold.copy(alpha = 0.22f), radius = 22f, center = node2)
+            // Nodo destino derecho
+            drawCircle(LoginAccentGold.copy(alpha = 0.24f), radius = 22f, center = node2)
             drawCircle(LoginAccentGold, radius = 10f, center = node2)
         }
 
@@ -176,16 +180,16 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // ── Cabecera Hero verde bosque ────────────────────────────────────
+            // ── Cabecera Hero verde oficial #00AF57 con identidad negra nítida (Opción A) ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 28.dp)
             ) {
-                // Logo oficial Jagoo
+                // Logo oficial Jagoo en negro
                 Image(
-                    painter = painterResource(id = R.drawable.jagoo_logo_white),
+                    painter = painterResource(id = R.drawable.jagoo_logo_black),
                     contentDescription = "Jagoo",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -193,7 +197,7 @@ fun LoginScreen(
                         .semantics { heading() }
                 )
 
-                Spacer(Modifier.height(30.dp))
+                Spacer(Modifier.height(28.dp))
 
                 Text(
                     text = "Pide fácil.",
@@ -202,7 +206,7 @@ fun LoginScreen(
                     fontSize = 32.sp,
                     lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = Color.White
+                    color = LoginInkBlack
                 )
                 Text(
                     text = "Llega rápido.",
@@ -211,7 +215,7 @@ fun LoginScreen(
                     fontSize = 32.sp,
                     lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = LoginAccentGold
+                    color = Color.White
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -219,57 +223,61 @@ fun LoginScreen(
                 Text(
                     text = "Los restaurantes de tu ciudad, a un toque.\nSigue tu pedido en vivo.",
                     fontFamily = HelveticaFontFamily,
-                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.5.sp,
                     lineHeight = 19.sp,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = Color(0xFF0C2317)
                 )
-
-                Spacer(Modifier.height(10.dp))
             }
 
-            // ── Hoja blanca inferior ──────────────────────────────────────────
+            val sheetMinHeight = (viewportHeight - 270.dp).coerceAtLeast(480.dp)
+
+            // ── Hoja blanca inferior que llena toda la pantalla sin huecos ────────
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = Color.White,
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 480.dp)
+                    .defaultMinSize(minHeight = sheetMinHeight)
             ) {
                 Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = sheetMinHeight)
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                        .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 18.dp)
                 ) {
-                    // Manija superior centrada
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .width(42.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFD5DBD7))
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        // Manija superior centrada
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(42.dp)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFD5DBD7))
+                        )
 
-                    Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(18.dp))
 
-                    Text(
-                        text = "Inicia sesión",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 24.sp,
-                        color = Color(0xFF121A15),
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = "Bienvenido de vuelta",
-                        fontFamily = HelveticaFontFamily,
-                        fontSize = 14.sp,
-                        color = JagooTextSecondary
-                    )
+                        Text(
+                            text = "Inicia sesión",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 24.sp,
+                            color = LoginInkBlack,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = "Bienvenido de vuelta",
+                            fontFamily = HelveticaFontFamily,
+                            fontSize = 14.sp,
+                            color = JagooTextSecondary
+                        )
 
-                    Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(22.dp))
 
                     Text(
                         text = "CORREO ELECTRÓNICO",
@@ -377,109 +385,110 @@ fun LoginScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
+                    } // Fin del bloque superior del formulario
 
-                    if (state is AuthState.Error) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFFEBEE))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = (state as AuthState.Error).message,
-                                fontFamily = HelveticaFontFamily,
-                                fontSize = 12.sp,
-                                color = JagooRed,
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.SemiBold,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (state is AuthState.Error) {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .semantics { liveRegion = LiveRegionMode.Assertive }
-                            )
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFFFEBEE))
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = (state as AuthState.Error).message,
+                                    fontFamily = HelveticaFontFamily,
+                                    fontSize = 12.sp,
+                                    color = JagooRed,
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
-                    }
 
-                    if (state is AuthState.WrongRole) {
-                        val role = (state as AuthState.WrongRole).role
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFFF3E0))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "Tu cuenta tiene el rol \"$role\".\nEste rol solo puede acceder desde la página web.",
-                                fontFamily = HelveticaFontFamily,
-                                fontSize = 12.sp,
-                                color = Color(0xFFBF360C),
-                                textAlign = TextAlign.Center,
-                                lineHeight = 18.sp,
+                        if (state is AuthState.WrongRole) {
+                            val role = (state as AuthState.WrongRole).role
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .semantics { liveRegion = LiveRegionMode.Assertive }
-                            )
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFFFF3E0))
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = "Tu cuenta tiene el rol \"$role\".\nEste rol solo puede acceder desde la página web.",
+                                    fontFamily = HelveticaFontFamily,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFFBF360C),
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 18.sp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
-                    }
 
-                    // Botón principal amarillo "Ingresar"
-                    Button(
-                        onClick = {
-                            if (state is AuthState.Error) authViewModel.clearError()
-                            authViewModel.login()
-                        },
-                        enabled = state !is AuthState.Loading,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = LoginAccentGold,
-                            disabledContainerColor = LoginAccentGold.copy(alpha = 0.55f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                    ) {
-                        if (state is AuthState.Loading) {
-                            CircularProgressIndicator(
-                                color = LoginHeroDark,
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.5.dp
-                            )
-                        } else {
+                        // Botón principal amarillo "Ingresar"
+                        Button(
+                            onClick = {
+                                if (state is AuthState.Error) authViewModel.clearError()
+                                authViewModel.login()
+                            },
+                            enabled = state !is AuthState.Loading,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LoginAccentGold,
+                                disabledContainerColor = LoginAccentGold.copy(alpha = 0.55f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                        ) {
+                            if (state is AuthState.Loading) {
+                                CircularProgressIndicator(
+                                    color = LoginInkBlack,
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp
+                                )
+                            } else {
+                                Text(
+                                    text = "Ingresar",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = LoginInkBlack
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        // Botón secundario negro "Crear una cuenta nueva"
+                        OutlinedButton(
+                            onClick = { authViewModel.clearError(); onNavigateToRegister() },
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, LoginInkBlack.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
                             Text(
-                                text = "Ingresar",
+                                text = "Crear una cuenta nueva",
                                 fontFamily = PoppinsFontFamily,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = Color(0xFF121A15)
+                                color = LoginInkBlack
                             )
                         }
                     }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Botón secundario con borde verde "Crear una cuenta nueva"
-                    OutlinedButton(
-                        onClick = { authViewModel.clearError(); onNavigateToRegister() },
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, LoginHeroDark.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = "Crear una cuenta nueva",
-                            fontFamily = PoppinsFontFamily,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LoginHeroDark
-                        )
-                    }
-
-                    Spacer(Modifier.height(10.dp))
                 }
             }
         }

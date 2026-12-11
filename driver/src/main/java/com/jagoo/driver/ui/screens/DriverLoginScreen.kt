@@ -53,8 +53,9 @@ import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.viewmodel.DriverAuthState
 import com.jagoo.driver.viewmodel.DriverAuthViewModel
 
-private val DriverHeroDark   = Color(0xFF008A44)
-private val DriverHeroLight  = Color(0xFF00AF57)
+private val DriverHeroGreen  = Color(0xFF00AF57)
+private val DriverHeroDark   = Color(0xFF009A4C)
+private val DriverInkBlack   = Color(0xFF111815)
 private val DriverAccentGold = Color(0xFFFFD600)
 private val DriverFieldBg    = Color(0xFFF2F4F3)
 
@@ -84,21 +85,21 @@ fun DriverLoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(DriverHeroLight, DriverHeroLight, DriverHeroDark)
+                    colors = listOf(DriverHeroGreen, DriverHeroGreen, DriverHeroDark)
                 )
             )
     ) {
         val viewportHeight = maxHeight
-        // Cuadrícula tenue + ruta curva amarilla punteada
+        // Cuadrícula tenue + ruta curva punteada en la cabecera verde
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(340.dp)
         ) {
             val w = size.width
             val h = size.height
 
-            val gridColor = Color.White.copy(alpha = 0.05f)
+            val gridColor = DriverInkBlack.copy(alpha = 0.05f)
             for (i in 1..4) {
                 val x = w * (i / 5f)
                 drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
@@ -108,16 +109,16 @@ fun DriverLoginScreen(
                 drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
             }
 
-            val node1 = Offset(w * 0.52f, h * 0.45f)
-            val node2 = Offset(w * 0.94f, h * 0.34f)
+            val node1 = Offset(w * 0.56f, h * 0.44f)
+            val node2 = Offset(w * 0.93f, h * 0.30f)
             val path = Path().apply {
-                moveTo(0f, h * 0.48f)
-                cubicTo(w * 0.18f, h * 0.40f, w * 0.34f, h * 0.56f, node1.x, node1.y)
-                cubicTo(w * 0.68f, h * 0.30f, w * 0.80f, h * 0.24f, node2.x, node2.y)
+                moveTo(0f, h * 0.52f)
+                cubicTo(w * 0.18f, h * 0.44f, w * 0.36f, h * 0.55f, node1.x, node1.y)
+                cubicTo(w * 0.70f, h * 0.30f, w * 0.80f, h * 0.22f, node2.x, node2.y)
             }
             drawPath(
                 path = path,
-                color = DriverAccentGold.copy(alpha = 0.72f),
+                color = DriverAccentGold.copy(alpha = 0.75f),
                 style = Stroke(
                     width = 5f,
                     cap = StrokeCap.Round,
@@ -125,11 +126,11 @@ fun DriverLoginScreen(
                 )
             )
 
-            drawCircle(DriverAccentGold.copy(alpha = 0.20f), radius = 26f, center = node1)
-            drawCircle(DriverAccentGold, radius = 16f, center = node1)
-            drawCircle(DriverHeroDark, radius = 6f, center = node1)
+            drawCircle(DriverAccentGold.copy(alpha = 0.24f), radius = 26f, center = node1)
+            drawCircle(DriverAccentGold, radius = 15f, center = node1)
+            drawCircle(DriverInkBlack, radius = 6f, center = node1)
 
-            drawCircle(DriverAccentGold.copy(alpha = 0.22f), radius = 22f, center = node2)
+            drawCircle(DriverAccentGold.copy(alpha = 0.24f), radius = 22f, center = node2)
             drawCircle(DriverAccentGold, radius = 10f, center = node2)
         }
 
@@ -139,26 +140,31 @@ fun DriverLoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Cabecera Hero verde bosque compacta
+            // Cabecera Hero verde oficial #00AF57 con identidad negra nítida (Opción A)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 24.dp, vertical = if (isRegisterMode) 10.dp else 14.dp)
+                    .padding(
+                        start = 24.dp,
+                        end = 24.dp,
+                        top = if (isRegisterMode) 12.dp else 22.dp,
+                        bottom = if (isRegisterMode) 14.dp else 28.dp
+                    )
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(id = R.drawable.jagoo_logo_white),
+                        painter = painterResource(id = R.drawable.jagoo_logo_black),
                         contentDescription = "Jagoo Rider",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .height(34.dp)
+                            .height(36.dp)
                             .semantics { heading() }
                     )
                     Spacer(Modifier.width(10.dp))
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = DriverAccentGold
+                        color = DriverInkBlack
                     ) {
                         Text(
                             text = "RIDER",
@@ -166,127 +172,131 @@ fun DriverLoginScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp,
-                            color = Color(0xFF006B35),
+                            color = DriverAccentGold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(if (isRegisterMode) 12.dp else 20.dp))
+                Spacer(Modifier.height(if (isRegisterMode) 14.dp else 28.dp))
 
                 Text(
                     text = if (isRegisterMode) "Únete al equipo." else "Reparte fácil.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (isRegisterMode) 26.sp else 30.sp,
-                    lineHeight = if (isRegisterMode) 30.sp else 34.sp,
+                    fontSize = if (isRegisterMode) 26.sp else 32.sp,
+                    lineHeight = if (isRegisterMode) 30.sp else 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = Color.White
+                    color = DriverInkBlack
                 )
                 Text(
                     text = if (isRegisterMode) "Gana a tu ritmo." else "Gana rápido.",
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = if (isRegisterMode) 26.sp else 30.sp,
-                    lineHeight = if (isRegisterMode) 30.sp else 34.sp,
+                    fontSize = if (isRegisterMode) 26.sp else 32.sp,
+                    lineHeight = if (isRegisterMode) 30.sp else 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = DriverAccentGold
+                    color = Color.White
                 )
 
                 if (!isRegisterMode) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Conéctate en tu ciudad y recibe entregas al instante.",
                         fontFamily = HelveticaFontFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = Color.White.copy(alpha = 0.85f)
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        color = Color(0xFF0C2317)
                     )
                 }
-
-                Spacer(Modifier.height(6.dp))
             }
 
-            // Hoja blanca inferior que llena todo el resto de la pantalla sin dejar margen verde abajo
+            val sheetMinHeight = (viewportHeight - if (isRegisterMode) 165.dp else 270.dp).coerceAtLeast(460.dp)
+
+            // Hoja blanca inferior que llena toda la pantalla y distribuye el espacio sin huecos
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = Color.White,
                 shadowElevation = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = (viewportHeight - if (isRegisterMode) 160.dp else 220.dp).coerceAtLeast(460.dp))
+                    .defaultMinSize(minHeight = sheetMinHeight)
             ) {
                 Column(
+                    verticalArrangement = if (isRegisterMode) Arrangement.Top else Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = sheetMinHeight)
                         .navigationBarsPadding()
-                        .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 14.dp)
+                        .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 18.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .width(42.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFD5DBD7))
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(42.dp)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFD5DBD7))
+                        )
 
-                    Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(16.dp))
 
-                    // Selector Iniciar sesión / Crear cuenta
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(DriverFieldBg)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(false to "Iniciar sesión", true to "Crear cuenta").forEach { (regTab, label) ->
-                            val selected = isRegisterMode == regTab
-                            Surface(
-                                onClick = {
-                                    isRegisterMode = regTab
-                                    if (state is DriverAuthState.Error) authViewModel.clearError()
-                                },
-                                shape = RoundedCornerShape(11.dp),
-                                color = if (selected) DriverHeroDark else Color.Transparent,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-                                    Text(
-                                        text = label,
-                                        fontFamily = HelveticaFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = if (selected) DriverAccentGold else Color(0xFF4B5563)
-                                    )
+                        // Selector Iniciar sesión / Crear cuenta (pestaña activa negra)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(DriverFieldBg)
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(false to "Iniciar sesión", true to "Crear cuenta").forEach { (regTab, label) ->
+                                val selected = isRegisterMode == regTab
+                                Surface(
+                                    onClick = {
+                                        isRegisterMode = regTab
+                                        if (state is DriverAuthState.Error) authViewModel.clearError()
+                                    },
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = if (selected) DriverInkBlack else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                                        Text(
+                                            text = label,
+                                            fontFamily = HelveticaFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = if (selected) Color.White else Color(0xFF4B5563)
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(18.dp))
 
-                    Text(
-                        text = if (isRegisterMode) "Registro de repartidor" else "Inicia sesión",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
-                        color = Color(0xFF121A15),
-                        modifier = Modifier.semantics { heading() }
-                    )
-                    Text(
-                        text = if (isRegisterMode) "Crea tu cuenta y sube tus documentos para empezar"
-                        else "Bienvenido de vuelta",
-                        fontFamily = HelveticaFontFamily,
-                        fontSize = 13.sp,
-                        color = JagooTextSecondary
-                    )
+                        Text(
+                            text = if (isRegisterMode) "Registro de repartidor" else "Inicia sesión",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 23.sp,
+                            color = DriverInkBlack,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            text = if (isRegisterMode) "Crea tu cuenta y sube tus documentos para empezar"
+                            else "Bienvenido de vuelta",
+                            fontFamily = HelveticaFontFamily,
+                            fontSize = 13.5.sp,
+                            color = JagooTextSecondary
+                        )
 
-                    Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(18.dp))
 
                     if (isRegisterMode) {
                         Text(
@@ -360,7 +370,7 @@ fun DriverLoginScreen(
                                 Surface(
                                     onClick = { vehicleType = key },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (active) DriverHeroDark else DriverFieldBg,
+                                    color = if (active) DriverInkBlack else DriverFieldBg,
                                     border = if (active) null else BorderStroke(1.dp, Color(0xFFDDE3DF)),
                                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                                 ) {
@@ -513,94 +523,99 @@ fun DriverLoginScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(16.dp))
+                    } // Fin del bloque superior del formulario
 
-                    if (state is DriverAuthState.Error) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFEE2E2))
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = (state as DriverAuthState.Error).message,
-                                fontFamily = HelveticaFontFamily,
-                                fontSize = 12.sp,
-                                color = Color(0xFF7F1D1D),
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.SemiBold,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (state is DriverAuthState.Error) {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .semantics { liveRegion = LiveRegionMode.Assertive }
-                            )
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFFEE2E2))
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = (state as DriverAuthState.Error).message,
+                                    fontFamily = HelveticaFontFamily,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF7F1D1D),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
-                    }
 
-                    // Botón principal amarillo
-                    Button(
-                        onClick = {
-                            if (state is DriverAuthState.Error) authViewModel.clearError()
-                            if (isRegisterMode) {
-                                authViewModel.registerDriver(
-                                    fullName = fullName,
-                                    phone = phone,
-                                    vehicleType = vehicleType,
-                                    plate = plate
+                        // Botón principal amarillo
+                        Button(
+                            onClick = {
+                                if (state is DriverAuthState.Error) authViewModel.clearError()
+                                if (isRegisterMode) {
+                                    authViewModel.registerDriver(
+                                        fullName = fullName,
+                                        phone = phone,
+                                        vehicleType = vehicleType,
+                                        plate = plate
+                                    )
+                                } else {
+                                    authViewModel.login()
+                                }
+                            },
+                            enabled = state !is DriverAuthState.Loading,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DriverAccentGold,
+                                contentColor = DriverInkBlack,
+                                disabledContainerColor = DriverAccentGold.copy(alpha = 0.55f),
+                                disabledContentColor = DriverInkBlack.copy(alpha = 0.5f)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                        ) {
+                            if (state is DriverAuthState.Loading) {
+                                CircularProgressIndicator(
+                                    color = DriverInkBlack,
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp
                                 )
                             } else {
-                                authViewModel.login()
+                                Text(
+                                    text = if (isRegisterMode) "Crear cuenta de repartidor" else "Ingresar",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
                             }
-                        },
-                        enabled = state !is DriverAuthState.Loading,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DriverAccentGold,
-                            contentColor = Color(0xFF121A15),
-                            disabledContainerColor = DriverAccentGold.copy(alpha = 0.55f),
-                            disabledContentColor = Color(0xFF121A15).copy(alpha = 0.5f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        if (state is DriverAuthState.Loading) {
-                            CircularProgressIndicator(
-                                color = DriverHeroDark,
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.5.dp
-                            )
-                        } else {
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                isRegisterMode = !isRegisterMode
+                                if (state is DriverAuthState.Error) authViewModel.clearError()
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, DriverInkBlack.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
                             Text(
-                                text = if (isRegisterMode) "Crear cuenta de repartidor" else "Ingresar",
-                                fontFamily = PoppinsFontFamily,
+                                text = if (isRegisterMode) "¿Ya tienes cuenta? Inicia sesión"
+                                else "¿Aún no tienes cuenta? Regístrate como repartidor",
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.5.sp
+                                fontSize = 13.sp,
+                                color = DriverInkBlack,
+                                textAlign = TextAlign.Center
                             )
                         }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    TextButton(
-                        onClick = {
-                            isRegisterMode = !isRegisterMode
-                            if (state is DriverAuthState.Error) authViewModel.clearError()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                    ) {
-                        Text(
-                            text = if (isRegisterMode) "¿Ya tienes cuenta? Inicia sesión"
-                            else "¿Aún no tienes cuenta? Regístrate como repartidor",
-                            fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = DriverHeroDark,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
             }
