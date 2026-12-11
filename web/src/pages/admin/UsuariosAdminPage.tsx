@@ -20,7 +20,7 @@ export default function UsuariosAdminPage() {
             onClick={() => setTab('users')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
               tab === 'users'
-                ? 'bg-[#0E5B33] text-white'
+                ? 'bg-[#00AF57] text-white'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -31,7 +31,7 @@ export default function UsuariosAdminPage() {
             onClick={() => setTab('age')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
               tab === 'age'
-                ? 'bg-[#0E5B33] text-white'
+                ? 'bg-[#00AF57] text-white'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >

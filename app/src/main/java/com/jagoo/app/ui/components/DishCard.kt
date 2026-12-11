@@ -266,9 +266,9 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
         modifier = modifier.background(
             Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFFE8F5E9),
-                    Color(0xFFC8E6C9),
-                    Color(0xFFE8F5E9)
+                    Color(0xFFE6F9EE),
+                    Color(0xFFCCF3DD),
+                    Color(0xFFE6F9EE)
                 ),
                 start = Offset(translateAnim - 400f, 0f),
                 end   = Offset(translateAnim, 0f)

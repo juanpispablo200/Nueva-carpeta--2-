@@ -121,7 +121,7 @@ export default function CustomerAgeVerificationPanel() {
               onClick={() => setFilter(key)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors border ${
                 filter === key
-                  ? 'bg-[#0E5B33] text-white border-[#0E5B33]'
+                  ? 'bg-[#00AF57] text-white border-[#00AF57]'
                   : 'bg-white text-[var(--color-ink-muted)] border-[var(--color-border)] hover:bg-[var(--color-bg)]'
               }`}
             >
@@ -193,7 +193,7 @@ export default function CustomerAgeVerificationPanel() {
                         <button
                           type="button"
                           onClick={() => openReview(r)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E5B33] hover:bg-[#0a3d24] text-white text-xs font-bold"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00AF57] hover:bg-[#008A44] text-white text-xs font-bold"
                         >
                           <Eye size={13} /> Revisar
                         </button>
@@ -210,7 +210,7 @@ export default function CustomerAgeVerificationPanel() {
       {selected && (
         <div role="dialog" aria-modal="true" aria-label="Revisión de edad (+18)" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-[var(--color-border)]">
-            <div className="px-5 py-4 bg-[#0E5B33] text-white flex items-center justify-between">
+            <div className="px-5 py-4 bg-[#00AF57] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={18} className="text-[#FFD43B]" />
                 <h2 className="font-display font-bold text-base">Revisión de edad (+18)</h2>
@@ -301,7 +301,7 @@ export default function CustomerAgeVerificationPanel() {
                   type="button"
                   disabled={saving}
                   onClick={() => submitDecision(true)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#FFD43B] hover:brightness-95 text-[#0E5B33] text-xs font-extrabold disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#FFD43B] hover:brightness-95 text-[#00AF57] text-xs font-extrabold disabled:opacity-50"
                 >
                   <CheckCircle2 size={15} /> Aprobar (+18)
                 </button>

@@ -165,7 +165,7 @@ fun DriverBaseZonePickerModal(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF0B4624))
+                        .background(Color(0xFF00AF57))
                 ) {
                     Icon(
                         Icons.Rounded.LocationOn,
@@ -188,7 +188,7 @@ fun DriverBaseZonePickerModal(
                     .size(48.dp)
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color(0xFF0B4624))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color(0xFF00AF57))
                 }
             }
 
@@ -214,7 +214,7 @@ fun DriverBaseZonePickerModal(
                             .semantics { contentDescription = "Centrar en mi ubicación actual" }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.MyLocation, null, tint = Color(0xFF0B4624), modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.MyLocation, null, tint = Color(0xFF00AF57), modifier = Modifier.size(22.dp))
                         }
                     }
                 }
@@ -242,12 +242,12 @@ fun DriverBaseZonePickerModal(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = Color(0xFF0B4624)
+                                color = Color(0xFF00AF57)
                             )
                             if (loadingLabel) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
-                                    color = Color(0xFF0B4624),
+                                    color = Color(0xFF00AF57),
                                     strokeWidth = 2.dp
                                 )
                             }
@@ -282,7 +282,7 @@ fun DriverBaseZonePickerModal(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp,
-                                color = Color(0xFF0B4624)
+                                color = Color(0xFF00AF57)
                             )
                         }
                     }

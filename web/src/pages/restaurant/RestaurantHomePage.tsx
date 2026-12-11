@@ -33,7 +33,7 @@ const KANBAN_COLS: {
     statuses: ['pending'],
     dotColor: '#F59E0B',
     borderColor: '#F59E0B',
-    btnBg: '#0F5132',
+    btnBg: '#00AF57',
     nextStatus: 'preparing',
     nextLabel: 'Aceptar',
   },
@@ -374,14 +374,14 @@ export default function RestaurantHomePage() {
               }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                 active
-                  ? 'bg-[#0F5132] text-white shadow-sm'
+                  ? 'bg-[#00AF57] text-white shadow-sm'
                   : 'text-[#6B7A70] hover:text-[#12251A] hover:bg-[#F4F6F3]'
               }`}
             >
               <IconComp size={16} />
               <span>{label}</span>
               {key === 'pedidos' && pendingCount > 0 && (
-                <span className="bg-[#FFD400] text-[#082A1A] text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
+                <span className="bg-[#FFD400] text-[#006B35] text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
                   {pendingCount}
                 </span>
               )}
@@ -404,7 +404,7 @@ export default function RestaurantHomePage() {
           onClick={toggleBusinessOpen}
           className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border text-sm font-bold transition shadow-sm shrink-0 ${
             isBusinessOpen
-              ? 'bg-[#0B5D2E] text-white border-[#0B5D2E]'
+              ? 'bg-[#00AF57] text-white border-[#00AF57]'
               : 'bg-white text-[#5A5A5A] border-[#D5DBD7]'
           }`}
         >
@@ -442,7 +442,7 @@ export default function RestaurantHomePage() {
       ) : tab === 'pedidos' ? (
         <div className="space-y-5">
           {/* Hero verde bosque con estado automático por horario (sin botón manual de pausa) */}
-          <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#082A1A] to-[#0F5132] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+          <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#006B35] to-[#00AF57] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
             <div>
               <h2 className="font-display text-xl sm:text-2xl font-extrabold">
                 ¡Buen día, {businessName}!
@@ -494,7 +494,7 @@ export default function RestaurantHomePage() {
                 <button
                   type="button"
                   onClick={cycleFarmaciaPrepTime}
-                  className="text-xs font-semibold text-[#0F5132] underline hover:opacity-80 mt-0.5"
+                  className="text-xs font-semibold text-[#00AF57] underline hover:opacity-80 mt-0.5"
                 >
                   Cambiar tiempo
                 </button>
@@ -518,12 +518,12 @@ export default function RestaurantHomePage() {
                       title={`${bar.label}: ${formatMoney(bar.total)}`}
                       style={{ height: `${bar.heightPct}%` }}
                       className={`w-full max-w-[38px] rounded-t-lg transition-all ${
-                        bar.isToday ? 'bg-[#FFD400]' : 'bg-[#0F5132]/35'
+                        bar.isToday ? 'bg-[#FFD400]' : 'bg-[#00AF57]/35'
                       }`}
                     />
                     <span
                       className={`text-[11px] ${
-                        bar.isToday ? 'font-bold text-[#0F5132]' : 'text-[#6B7A70]'
+                        bar.isToday ? 'font-bold text-[#00AF57]' : 'text-[#6B7A70]'
                       }`}
                     >
                       {bar.label}
@@ -564,7 +564,7 @@ export default function RestaurantHomePage() {
                 <button
                   type="button"
                   onClick={() => selectTab('menu')}
-                  className="mt-auto text-left text-xs font-semibold text-[#0F5132] underline hover:opacity-80"
+                  className="mt-auto text-left text-xs font-semibold text-[#00AF57] underline hover:opacity-80"
                 >
                   Actualizar inventario
                 </button>
@@ -575,7 +575,7 @@ export default function RestaurantHomePage() {
           {/* Tablero Kanban de 4 columnas: Nuevos → Preparando → Listos para retirar → Entregado */}
           {ordersLoading ? (
             <div className="flex items-center justify-center h-48">
-              <RefreshCw size={22} className="animate-spin text-[#0F5132]" />
+              <RefreshCw size={22} className="animate-spin text-[#00AF57]" />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
@@ -695,7 +695,7 @@ export default function RestaurantHomePage() {
                                   onChange={e =>
                                     setIdCheckedMap(prev => ({ ...prev, [order.id]: e.target.checked }))
                                   }
-                                  className="rounded accent-[#0F5132]"
+                                  className="rounded accent-[#00AF57]"
                                 />
                                 <span>Pedido +18 verificado para entrega</span>
                               </label>
@@ -833,7 +833,7 @@ export default function RestaurantHomePage() {
             setTab('chat')
           }}
           aria-label="Abrir chat con clientes"
-          className="fixed right-5 bottom-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#0B5D2E] text-white font-bold text-sm shadow-xl hover:brightness-110 transition border-2 border-[#FFD600]"
+          className="fixed right-5 bottom-6 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#00AF57] text-white font-bold text-sm shadow-xl hover:brightness-110 transition border-2 border-[#FFD600]"
         >
           <MessageSquare size={18} className="text-[#FFD600]" />
           <span>Chat clientes</span>
@@ -847,7 +847,7 @@ export default function RestaurantHomePage() {
 
       {/* Toast flotante */}
       {toastMsg && (
-        <div className="fixed left-1/2 bottom-6 -translate-x-1/2 z-50 bg-[#082A1A] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
+        <div className="fixed left-1/2 bottom-6 -translate-x-1/2 z-50 bg-[#006B35] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
           {toastMsg}
         </div>
       )}

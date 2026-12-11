@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +62,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -74,6 +77,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.jagoo.app.R
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenDark
 import com.jagoo.app.ui.theme.JagooRed
@@ -85,9 +89,9 @@ import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
-private val LoginHeroDark   = Color(0xFF073E1E)
-private val LoginHeroLight  = Color(0xFF0E6131)
-private val LoginAccentGold = Color(0xFFFFC828)
+private val LoginHeroDark   = Color(0xFF008A44)
+private val LoginHeroLight  = Color(0xFF00AF57)
+private val LoginAccentGold = Color(0xFFFFD600)
 private val LoginFieldBg    = Color(0xFFF2F4F3)
 
 @Composable
@@ -114,7 +118,7 @@ fun LoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(LoginHeroDark, LoginHeroLight, LoginHeroDark)
+                    colors = listOf(LoginHeroLight, LoginHeroLight, LoginHeroDark)
                 )
             )
     ) {
@@ -179,33 +183,15 @@ fun LoginScreen(
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
-                // Logo amarillo + jagoo
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(LoginAccentGold)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TwoWheeler,
-                            contentDescription = null,
-                            tint = LoginHeroDark,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "jagoo",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 24.sp,
-                        letterSpacing = (-0.5).sp,
-                        color = Color.White,
-                        modifier = Modifier.semantics { heading() }
-                    )
-                }
+                // Logo oficial Jagoo
+                Image(
+                    painter = painterResource(id = R.drawable.jagoo_logo_white),
+                    contentDescription = "Jagoo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .height(38.dp)
+                        .semantics { heading() }
+                )
 
                 Spacer(Modifier.height(30.dp))
 

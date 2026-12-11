@@ -108,7 +108,7 @@ fun CategoryItem(
                 .background(
                     Brush.verticalGradient(
                         colors = if (isSelected) {
-                            listOf(Color(0xFF0E6431), Color(0xFF08351B))
+                            listOf(Color(0xFF00AF57), Color(0xFF008A44))
                         } else {
                             listOf(Color(0xFF5A3B28), Color(0xFF1F1611))
                         }

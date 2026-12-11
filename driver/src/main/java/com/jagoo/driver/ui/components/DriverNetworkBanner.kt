@@ -77,7 +77,7 @@ fun DriverNetworkBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (!isOnline) Color(0xFFF59E0B) else Color(0xFF0B4624))
+                .background(if (!isOnline) Color(0xFFF59E0B) else Color(0xFF00AF57))
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
@@ -86,7 +86,7 @@ fun DriverNetworkBanner(
             Icon(
                 imageVector = if (!isOnline) Icons.Rounded.WifiOff else Icons.Rounded.Sync,
                 contentDescription = null,
-                tint = if (!isOnline) Color(0xFF082A1A) else Color(0xFFFFD600),
+                tint = if (!isOnline) Color(0xFF006B35) else Color(0xFFFFD600),
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(8.dp))
@@ -99,7 +99,7 @@ fun DriverNetworkBanner(
                 fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.5.sp,
-                color = if (!isOnline) Color(0xFF082A1A) else Color.White
+                color = if (!isOnline) Color(0xFF006B35) else Color.White
             )
         }
     }

@@ -3,6 +3,7 @@ package com.jagoo.app.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.jagoo.app.R
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -94,7 +98,7 @@ import com.jagoo.app.viewmodel.AuthViewModel
 private val ErrorRed = Color(0xFFB71C1C)
 private val WarningBg = Color(0xFFFFF8E1)
 private val WarningText = Color(0xFF795500)
-private val VerifiedGreenBg = Color(0xFFE8F5E9)
+private val VerifiedGreenBg = Color(0xFFE6F9EE)
 
 @Composable
 fun RegisterScreen(
@@ -249,7 +253,7 @@ fun RegisterScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            // ── Header con botón atrás (48 dp) ────────────────────────────
+            // ── Header con botón atrás (48 dp) + logo oficial ─────────────
             Box(modifier = Modifier.fillMaxWidth()) {
                 IconButton(
                     onClick = { authViewModel.clearError(); onNavigateToLogin() },
@@ -261,6 +265,14 @@ fun RegisterScreen(
                         tint = JagooGreen
                     )
                 }
+                Image(
+                    painter = painterResource(id = R.drawable.jagoo_logo_green),
+                    contentDescription = "Jagoo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .height(28.dp)
+                )
             }
 
             Text(

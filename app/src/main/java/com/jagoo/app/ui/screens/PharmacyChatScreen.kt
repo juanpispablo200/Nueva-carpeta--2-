@@ -320,7 +320,7 @@ fun PharmacyChatScreen(
                         "sistema" -> {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFFE8F5E9),
+                                color = Color(0xFFE6F9EE),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -345,7 +345,7 @@ fun PharmacyChatScreen(
                                 Card(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(
-                                        containerColor = if (prop.estado == "aceptada") Color(0xFFE8F5E9) else JagooCardWhite
+                                        containerColor = if (prop.estado == "aceptada") Color(0xFFE6F9EE) else JagooCardWhite
                                     ),
                                     border = BorderStroke(
                                         1.5.dp,

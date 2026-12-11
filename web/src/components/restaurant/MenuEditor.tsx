@@ -643,7 +643,7 @@ export default function MenuEditor({ restaurantId }: Props) {
                       onClick={() => toggleAvailable(dish)}
                       className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold shrink-0 transition-colors ${
                         dish.is_available
-                          ? 'bg-[#E3F3EA] text-[#14663C] hover:bg-[#d3ebdd]'
+                          ? 'bg-[#E3F3EA] text-[#00AF57] hover:bg-[#d3ebdd]'
                           : 'border border-[#C5D0C8] bg-white text-[#55635B] hover:bg-[#F4F6F3]'
                       }`}
                     >

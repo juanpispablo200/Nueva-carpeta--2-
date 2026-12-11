@@ -11,18 +11,18 @@ export default {
       },
       colors: {
         brand: {
-          50:  '#edfaf3',
-          100: '#d3f3e3',
-          200: '#aae5ca',
-          300: '#73cfab',
-          400: '#3fb389',
-          500: '#1e9870',
-          600: '#127a5a',
-          700: '#0E5B33',
-          800: '#0c4a2b',
-          900: '#0a3d24',
+          50:  '#E6F9EE',
+          100: '#CCF3DD',
+          200: '#99E7BB',
+          300: '#5CD896',
+          400: '#26C574',
+          500: '#00AF57',
+          600: '#009A4C',
+          700: '#00AF57',
+          800: '#008A44',
+          900: '#006B35',
         },
-        accent: '#FFD43B',
+        accent: '#FFD600',
         surface: {
           DEFAULT: '#ffffff',
           muted:   '#F6F7F2',
@@ -50,7 +50,7 @@ export default {
       boxShadow: {
         card:  '0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .06)',
         modal: '0 20px 60px -15px rgb(0 0 0 / .18)',
-        focus: '0 0 0 3px rgb(14 91 51 / .25)',
+        focus: '0 0 0 3px rgb(0 175 87 / .25)',
       },
       keyframes: {
         'fade-in': { from: { opacity: 0, transform: 'translateY(4px)' }, to: { opacity: 1, transform: 'translateY(0)' } },

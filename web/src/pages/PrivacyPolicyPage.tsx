@@ -10,16 +10,13 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <div className="bg-[#1A6B3C] py-10 px-4">
+      <div className="bg-[#00AF57] py-10 px-4">
         <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[#F5C842] flex items-center justify-center font-bold text-[#1A6B3C] text-lg">
-              J
-            </div>
-            <span className="text-white font-bold text-xl">Jagoo</span>
+          <div className="mb-3">
+            <img src="/jagoo-logo-white.png" alt="Jagoo" className="h-9 w-auto object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white">Política de Privacidad</h1>
-          <p className="text-green-200 text-sm mt-1">Última actualización: noviembre de 2026</p>
+          <p className="text-white/90 text-sm mt-1">Última actualización: noviembre de 2026</p>
         </div>
       </div>
 
@@ -162,7 +159,7 @@ export default function PrivacyPolicyPage() {
             <li>
               <strong>Eliminación:</strong> eliminar tu cuenta desde la app (Perfil → Eliminar mi
               cuenta) o solicitarlo en{' '}
-              <Link to="/delete-account" className="text-[#1A6B3C] underline">/delete-account</Link>.
+              <Link to="/delete-account" className="text-[#00AF57] underline">/delete-account</Link>.
               Los pedidos pasados se conservan anonimizados por obligación contable.
             </li>
             <li><strong>Portabilidad:</strong> solicitar tus datos en formato legible por máquina</li>
@@ -170,7 +167,7 @@ export default function PrivacyPolicyPage() {
           </ul>
           <p className="mt-2">
             Para ejercer cualquiera de estos derechos, contáctanos en{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#1A6B3C] underline">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#00AF57] underline">
               {SUPPORT_EMAIL}
             </a>
           </p>
@@ -214,7 +211,7 @@ export default function PrivacyPolicyPage() {
           <ul>
             <li>
               Email:{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#1A6B3C] underline">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#00AF57] underline">
                 {SUPPORT_EMAIL}
               </a>
             </li>

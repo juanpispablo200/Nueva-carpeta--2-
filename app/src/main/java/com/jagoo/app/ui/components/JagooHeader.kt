@@ -1,5 +1,6 @@
 ﻿package com.jagoo.app.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,7 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -45,6 +49,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jagoo.app.R
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
@@ -54,7 +59,7 @@ import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private val HeaderBrush = Brush.linearGradient(
-    colors = listOf(Color(0xFF0A4A23), Color(0xFF0E6431))
+    colors = listOf(Color(0xFF00AF57), Color(0xFF009448))
 )
 private val AddressPill = Color(0x2BFFFFFF)
 
@@ -130,23 +135,14 @@ fun JagooHeader(
                             .semantics { heading() }
                     )
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Jagoo",
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 24.sp,
-                            color = Color.White,
-                            modifier = Modifier.semantics { heading() }
-                        )
-                        Text(
-                            text = ".",
-                            fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 26.sp,
-                            color = JagooYellow
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.jagoo_logo_white),
+                        contentDescription = "Jagoo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(28.dp)
+                            .semantics { heading() }
+                    )
 
                     if (!showBackButton && showAddressPill) {
                         Spacer(Modifier.width(10.dp))

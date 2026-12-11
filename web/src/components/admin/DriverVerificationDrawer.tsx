@@ -204,7 +204,7 @@ export default function DriverVerificationDrawer({
     <div className="fixed inset-0 z-50 flex justify-end bg-black/45">
       <div className="w-full max-w-2xl bg-white h-full overflow-y-auto shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-[#0B5D2E] text-white px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-[#00AF57] text-white px-6 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold">{driver.full_name || 'Repartidor'}</h2>
             <p className="text-xs text-emerald-100">{driver.phone || 'Sin teléfono'} · {approvedCount} de 3 documentos aprobados</p>
@@ -227,7 +227,7 @@ export default function DriverVerificationDrawer({
           {/* 3 Documentos */}
           <section className="space-y-3">
             <h3 className="font-bold text-gray-900 flex items-center gap-2">
-              <FileText size={17} className="text-[#0B5D2E]" /> Documentos del repartidor
+              <FileText size={17} className="text-[#00AF57]" /> Documentos del repartidor
             </h3>
             <div className="grid grid-cols-1 gap-4">
               {(['cedula', 'licencia', 'matricula'] as const).map(tipo => {
@@ -278,7 +278,7 @@ export default function DriverVerificationDrawer({
                             type="button"
                             disabled={busy || doc.estado === 'aprobado'}
                             onClick={() => aprobarDoc(tipo)}
-                            className="px-4 py-2 rounded-xl bg-[#0B5D2E] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
+                            className="px-4 py-2 rounded-xl bg-[#00AF57] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5"
                           >
                             <CheckCircle2 size={15} /> Aprobar
                           </button>
@@ -350,7 +350,7 @@ export default function DriverVerificationDrawer({
                 <button
                   type="submit"
                   disabled={busy || !msgText.trim()}
-                  className="px-4 py-2 rounded-xl bg-[#0B5D2E] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-40"
+                  className="px-4 py-2 rounded-xl bg-[#00AF57] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-40"
                 >
                   <Send size={14} /> Enviar
                 </button>
@@ -367,7 +367,7 @@ export default function DriverVerificationDrawer({
                   type="button"
                   disabled={busy || approvedCount < 3}
                   onClick={activarRepartidor}
-                  className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-sm disabled:opacity-40 flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-xl bg-[#FFD600] text-[#00AF57] font-extrabold text-sm disabled:opacity-40 flex items-center gap-1.5"
                 >
                   <ShieldCheck size={16} /> Activar repartidor ({approvedCount}/3 aprobados)
                 </button>
@@ -377,7 +377,7 @@ export default function DriverVerificationDrawer({
                   type="button"
                   disabled={busy}
                   onClick={reactivarRepartidor}
-                  className="px-4 py-2.5 rounded-xl bg-[#0B5D2E] text-white font-bold text-sm flex items-center gap-1.5"
+                  className="px-4 py-2.5 rounded-xl bg-[#00AF57] text-white font-bold text-sm flex items-center gap-1.5"
                 >
                   <RotateCcw size={15} /> Reactivar repartidor
                 </button>

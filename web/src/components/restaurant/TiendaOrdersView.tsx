@@ -131,7 +131,7 @@ export default function TiendaOrdersView({
   return (
     <div className="space-y-5">
       {/* Hero verde bosque Jagoo con estado automático por horario */}
-      <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#082A1A] to-[#0F5132] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+      <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#006B35] to-[#00AF57] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
         <div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold">
             ¡Buen día, {businessName}!
@@ -184,7 +184,7 @@ export default function TiendaOrdersView({
       {/* Área de trabajo Cola + Detalle de armado */}
       {ordersLoading ? (
         <div className="flex items-center justify-center h-48 bg-white border border-[#E3E8E4] rounded-2xl">
-          <RefreshCw size={22} className="animate-spin text-[#0F5132]" />
+          <RefreshCw size={22} className="animate-spin text-[#00AF57]" />
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-4 items-start">
@@ -206,7 +206,7 @@ export default function TiendaOrdersView({
                     }}
                     className={`flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
                       active
-                        ? 'bg-[#0F5132] text-white'
+                        ? 'bg-[#00AF57] text-white'
                         : 'text-[#6B7A70] hover:bg-[#F4F6F3] hover:text-[#12251A]'
                     }`}
                   >
@@ -214,7 +214,7 @@ export default function TiendaOrdersView({
                     <span
                       className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none ${
                         active
-                          ? 'bg-[#FFD400] text-[#082A1A]'
+                          ? 'bg-[#FFD400] text-[#006B35]'
                           : 'bg-[#EEF2EF] text-[#12251A]'
                       }`}
                     >
@@ -250,7 +250,7 @@ export default function TiendaOrdersView({
                       onClick={() => setSelectedId(o.id)}
                       className={`w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 border-l-[3px] transition-colors ${
                         isSelected
-                          ? 'bg-[#E4F2EA] border-l-[#0F5132]'
+                          ? 'bg-[#E4F2EA] border-l-[#00AF57]'
                           : 'border-l-transparent hover:bg-[#F4F6F3]'
                       }`}
                     >
@@ -299,7 +299,7 @@ export default function TiendaOrdersView({
                         ? 'bg-[#FFF5D6] text-[#8A6500]'
                         : selectedStage === 2
                         ? 'bg-[#E8EEFC] text-[#2A5BD7]'
-                        : 'bg-[#E4F2EA] text-[#0F5132]'
+                        : 'bg-[#E4F2EA] text-[#00AF57]'
                     }`}
                   >
                     {selectedStage === 1 ? 'Nuevo' : selectedStage === 2 ? 'Armando' : 'Listo para retirar'}
@@ -320,7 +320,7 @@ export default function TiendaOrdersView({
                         <span
                           className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 border-2 ${
                             isDone || isCur
-                              ? 'bg-[#0F5132] border-[#0F5132] text-white'
+                              ? 'bg-[#00AF57] border-[#00AF57] text-white'
                               : 'bg-white border-[#E3E8E4] text-[#6B7A70]'
                           }`}
                         >
@@ -336,7 +336,7 @@ export default function TiendaOrdersView({
                         {idx < 3 && (
                           <span
                             className={`flex-1 h-0.5 min-w-[16px] ${
-                              isDone ? 'bg-[#0F5132]' : 'bg-[#E3E8E4]'
+                              isDone ? 'bg-[#00AF57]' : 'bg-[#E3E8E4]'
                             }`}
                           />
                         )}
@@ -380,7 +380,7 @@ export default function TiendaOrdersView({
                                       aria-label={`Marcar ${item.dish_name} en la bolsa`}
                                       checked={isChecked}
                                       onChange={() => toggleItemChecked(selectedOrder.id, key)}
-                                      className="w-4 h-4 rounded accent-[#0F5132] cursor-pointer"
+                                      className="w-4 h-4 rounded accent-[#00AF57] cursor-pointer"
                                     />
                                   </td>
                                 )}
@@ -480,7 +480,7 @@ export default function TiendaOrdersView({
                             setSelectedId(selectedOrder.id)
                             onToast('Pedido aceptado. Ya puedes armarlo.')
                           }}
-                          className="px-4 py-2.5 rounded-xl bg-[#0F5132] hover:brightness-110 text-white text-xs font-bold transition"
+                          className="px-4 py-2.5 rounded-xl bg-[#00AF57] hover:brightness-110 text-white text-xs font-bold transition"
                         >
                           Aceptar pedido
                         </button>
@@ -501,7 +501,7 @@ export default function TiendaOrdersView({
                             setSelectedId(selectedOrder.id)
                             onToast('Pedido listo. Avisamos al repartidor.')
                           }}
-                          className="px-4 py-2.5 rounded-xl bg-[#0F5132] hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition"
+                          className="px-4 py-2.5 rounded-xl bg-[#00AF57] hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition"
                         >
                           Marcar listo
                         </button>
@@ -521,7 +521,7 @@ export default function TiendaOrdersView({
                           setSelectedId(selectedOrder.id)
                           onToast('Pedido entregado al repartidor.')
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-[#0F5132] hover:brightness-110 text-white text-xs font-bold transition"
+                        className="px-4 py-2.5 rounded-xl bg-[#00AF57] hover:brightness-110 text-white text-xs font-bold transition"
                       >
                         Entregar al repartidor
                       </button>
@@ -561,13 +561,13 @@ export default function TiendaOrdersView({
                       bar.isToday
                         ? 'bg-[#FFD400]'
                         : isBest
-                        ? 'bg-[#0F5132]'
+                        ? 'bg-[#00AF57]'
                         : 'bg-[#E4F2EA]'
                     }`}
                   />
                   <span
                     className={`text-[11px] ${
-                      bar.isToday ? 'font-bold text-[#0F5132]' : 'text-[#6B7A70]'
+                      bar.isToday ? 'font-bold text-[#00AF57]' : 'text-[#6B7A70]'
                     }`}
                   >
                     {bar.label}
@@ -616,7 +616,7 @@ export default function TiendaOrdersView({
           <button
             type="button"
             onClick={onGoProductos}
-            className="mt-auto pt-3 text-left text-xs font-semibold text-[#0F5132] underline hover:opacity-80"
+            className="mt-auto pt-3 text-left text-xs font-semibold text-[#00AF57] underline hover:opacity-80"
           >
             Actualizar precios y stock
           </button>

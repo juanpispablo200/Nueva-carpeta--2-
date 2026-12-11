@@ -11,15 +11,15 @@ struct AuthView: View {
     @State private var isSubmitting = false
     @State private var resetMessage: String?
 
-    private let accentGold = Color(red: 1.0, green: 200/255, blue: 40/255)
-    private let heroDark = Color(red: 7/255, green: 62/255, blue: 30/255)
-    private let heroLight = Color(red: 14/255, green: 97/255, blue: 49/255)
+    private let accentGold = Color(red: 1.0, green: 214/255, blue: 0/255)
+    private let heroDark = Color(red: 0/255, green: 138/255, blue: 68/255)
+    private let heroLight = Color(red: 0/255, green: 175/255, blue: 87/255)
     private let fieldBg = Color(red: 242/255, green: 244/255, blue: 243/255)
 
     var body: some View {
         ZStack(alignment: .top) {
             LinearGradient(
-                colors: [heroDark, heroLight, heroDark],
+                colors: [heroLight, heroLight, heroDark],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -69,18 +69,11 @@ struct AuthView: View {
                 VStack(spacing: 0) {
                     // Hero superior
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "scooter")
-                                .font(.headline.bold())
-                                .foregroundColor(heroDark)
-                                .frame(width: 40, height: 40)
-                                .background(accentGold)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            Text("jagoo")
-                                .font(.system(size: 24, weight: .black, design: .rounded))
-                                .foregroundColor(.white)
-                        }
-                        .padding(.top, 16)
+                        Image("JagooLogoWhite")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 36)
+                            .padding(.top, 16)
 
                         Spacer().frame(height: 52)
 

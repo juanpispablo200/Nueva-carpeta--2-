@@ -75,17 +75,16 @@ export default function Sidebar({ role, businessType, restaurantId, restaurantNa
 
   return (
     <aside className="w-[var(--sidebar-w)] h-full bg-[var(--color-sidebar-bg)] text-white flex flex-col border-r border-white/10">
-      {/* Logo */}
-      <div className="h-[var(--header-h)] px-5 flex items-center border-b border-white/10">
-        <div className="w-9 h-9 rounded-xl bg-[var(--color-sidebar-active)] flex items-center justify-center shadow-sm">
-          <span className="font-display font-extrabold text-[var(--color-sidebar-active-ink)] text-sm">J</span>
-        </div>
-        <div className="ml-3">
-          <span className="font-display font-bold text-white text-lg leading-none block">Jagoo</span>
-          <span className="text-[10px] uppercase tracking-wider text-emerald-200/70 font-semibold">
-            {role === 'admin' ? 'Admin' : role === 'restaurant' ? 'Comercio' : 'Operación'}
-          </span>
-        </div>
+      {/* Logo oficial Jagoo */}
+      <div className="min-h-[var(--header-h)] px-5 py-3 flex flex-col justify-center border-b border-white/15">
+        <img
+          src="/jagoo-logo-white.png"
+          alt="Jagoo"
+          className="h-7 w-auto object-contain object-left"
+        />
+        <span className="text-[10px] uppercase tracking-wider text-[#FFD600] font-semibold mt-1">
+          {role === 'admin' ? 'Admin' : role === 'restaurant' ? 'Comercio' : 'Operación'}
+        </span>
       </div>
 
       {/* Nav items */}

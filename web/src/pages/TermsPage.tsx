@@ -11,16 +11,13 @@ import { SUPPORT_EMAIL } from '../lib/contact'
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-white">
-      <div className="bg-[#1A6B3C] py-10 px-4">
+      <div className="bg-[#00AF57] py-10 px-4">
         <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-[#F5C842] flex items-center justify-center font-bold text-[#1A6B3C] text-lg">
-              J
-            </div>
-            <span className="text-white font-bold text-xl">Jagoo</span>
+          <div className="mb-3">
+            <img src="/jagoo-logo-white.png" alt="Jagoo" className="h-9 w-auto object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white">Términos y Condiciones</h1>
-          <p className="text-green-200 text-sm mt-1">Versión borrador</p>
+          <p className="text-white/90 text-sm mt-1">Versión borrador</p>
         </div>
       </div>
 
@@ -36,7 +33,7 @@ export default function TermsPage() {
             Jagoo es una plataforma de pedidos a domicilio que conecta a clientes con negocios (restaurantes, tiendas, farmacias y licorerías)
             y repartidores independientes en la Amazonía ecuatoriana. Al crear una cuenta o usar la
             aplicación aceptas estos términos y nuestra{' '}
-            <Link to="/privacy" className="text-[#1A6B3C] underline">Política de Privacidad</Link>.
+            <Link to="/privacy" className="text-[#00AF57] underline">Política de Privacidad</Link>.
             Si no estás de acuerdo, no uses la aplicación.
           </p>
           <p>[REVISAR] Razón social, RUC y domicilio del titular de Jagoo.</p>
@@ -48,7 +45,7 @@ export default function TermsPage() {
             <li>La información que registres debe ser verdadera y estar actualizada.</li>
             <li>Eres responsable de la confidencialidad de tu contraseña y de la actividad de tu cuenta.</li>
             <li>Puedes eliminar tu cuenta desde la app (Perfil → Eliminar mi cuenta) o en{' '}
-              <Link to="/delete-account" className="text-[#1A6B3C] underline">/delete-account</Link>.
+              <Link to="/delete-account" className="text-[#00AF57] underline">/delete-account</Link>.
             </li>
             <li>Podemos suspender cuentas que incumplan estos términos o se usen de forma fraudulenta.</li>
           </ul>
@@ -138,7 +135,7 @@ export default function TermsPage() {
         <Section title="10. Datos personales">
           <p>
             Tratamos tus datos personales según nuestra{' '}
-            <Link to="/privacy" className="text-[#1A6B3C] underline">Política de Privacidad</Link>.
+            <Link to="/privacy" className="text-[#00AF57] underline">Política de Privacidad</Link>.
           </p>
         </Section>
 
@@ -156,7 +153,7 @@ export default function TermsPage() {
           </p>
           <p>
             Contacto:{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#1A6B3C] underline">{SUPPORT_EMAIL}</a>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#00AF57] underline">{SUPPORT_EMAIL}</a>
           </p>
         </Section>
 

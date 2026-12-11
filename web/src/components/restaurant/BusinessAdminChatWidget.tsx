@@ -107,7 +107,7 @@ export default function BusinessAdminChatWidget({
           onClick={() => setOpen(o => !o)}
           aria-label="Abrir chat con Administrador Jagoo"
           aria-expanded={open}
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FFD600] text-[#063D1E] shadow-sm hover:brightness-95 transition font-bold text-sm"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FFD600] text-[#006B35] shadow-sm hover:brightness-95 transition font-bold text-sm"
         >
           <Headphones size={17} className="shrink-0" />
           <span className="flex-1 text-left truncate">Soporte Admin</span>
@@ -123,7 +123,7 @@ export default function BusinessAdminChatWidget({
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Abrir chat con Administrador Jagoo"
-            className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#0B4624] shadow-xl border border-[#0B4624]/20 hover:brightness-95 transition font-bold text-sm`}
+            className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#00AF57] shadow-xl border border-[#00AF57]/20 hover:brightness-95 transition font-bold text-sm`}
           >
             <Headphones size={18} />
             <span>Soporte Admin</span>
@@ -144,9 +144,9 @@ export default function BusinessAdminChatWidget({
           aria-label="Soporte Administrador"
           className={`${panelPosClass} w-[340px] max-w-[calc(100vw-2rem)] bg-white text-gray-900 rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col`}
         >
-          <div className="bg-[#0B4624] text-white px-4 py-3 flex items-center justify-between">
+          <div className="bg-[#00AF57] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-[#FFD60A] text-[#0B4624] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#FFD60A] text-[#00AF57] flex items-center justify-center shrink-0">
                 <Headphones size={16} />
               </div>
               <div className="min-w-0">
@@ -177,11 +177,11 @@ export default function BusinessAdminChatWidget({
                     <div
                       className={`max-w-[82%] px-3 py-2 rounded-2xl text-xs shadow-xs ${
                         isMine
-                          ? 'bg-[#0B4624] text-white rounded-br-sm'
+                          ? 'bg-[#00AF57] text-white rounded-br-sm'
                           : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm'
                       }`}
                     >
-                      <p className={`text-[10px] font-bold mb-0.5 ${isMine ? 'text-[#FFD60A]' : 'text-[#0B4624]'}`}>
+                      <p className={`text-[10px] font-bold mb-0.5 ${isMine ? 'text-[#FFD60A]' : 'text-[#00AF57]'}`}>
                         {isMine ? 'Tu local' : 'Administrador Jagoo'}
                       </p>
                       <p className="whitespace-pre-line">{m.contenido}</p>
@@ -201,13 +201,13 @@ export default function BusinessAdminChatWidget({
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Escribe un mensaje al admin..."
-              className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:border-[#0B4624]"
+              className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:border-[#00AF57]"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
               aria-label="Enviar mensaje"
-              className="p-2.5 rounded-xl bg-[#0B4624] text-[#FFD60A] disabled:opacity-40 hover:bg-[#08341A] transition"
+              className="p-2.5 rounded-xl bg-[#00AF57] text-[#FFD60A] disabled:opacity-40 hover:bg-[#008A44] transition"
             >
               <Send size={15} />
             </button>

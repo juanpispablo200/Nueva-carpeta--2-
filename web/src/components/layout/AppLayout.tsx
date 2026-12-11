@@ -111,7 +111,7 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
       {/* Sidebar desktop */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#0E5B33] focus:text-white focus:text-xs focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#00AF57] focus:text-white focus:text-xs focus:font-bold"
       >
         Saltar al contenido principal
       </a>
@@ -177,7 +177,7 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
                 title="Notificaciones en vivo"
                 className={`relative w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
                   bellOpen
-                    ? 'bg-[#0F5132]/10 text-[#0F5132]'
+                    ? 'bg-[#00AF57]/10 text-[#00AF57]'
                     : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-bg)]'
                 }`}
               >
@@ -260,7 +260,7 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
                       <button
                         type="button"
                         onClick={requestBrowserNotifications}
-                        className="w-full py-2 rounded-xl bg-[#0F5132] hover:bg-[#082A1A] text-white text-xs font-bold transition-colors"
+                        className="w-full py-2 rounded-xl bg-[#00AF57] hover:bg-[#006B35] text-white text-xs font-bold transition-colors"
                       >
                         Activar alertas en el navegador
                       </button>
@@ -292,7 +292,7 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
 
         {/* Banner global de conectividad para redes inestables */}
         {!isOnline && (
-          <div role="status" aria-live="assertive" className="bg-amber-500 text-[#082A1A] px-4 py-2 text-xs font-bold text-center">
+          <div role="status" aria-live="assertive" className="bg-amber-500 text-[#006B35] px-4 py-2 text-xs font-bold text-center">
             Sin conexión a internet — reconectando automáticamente apenas vuelva la señal…
           </div>
         )}

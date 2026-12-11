@@ -124,7 +124,7 @@ export default function AdminBusinessChatWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat con negocios"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#0B4624] text-white shadow-xl border border-[#FFD60A]/50 hover:bg-[#08341A] transition font-bold text-sm"
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#00AF57] text-white shadow-xl border border-[#FFD60A]/50 hover:bg-[#008A44] transition font-bold text-sm"
         >
           <MessageSquare size={18} className="text-[#FFD60A]" />
           <span>Chat Negocios</span>
@@ -139,7 +139,7 @@ export default function AdminBusinessChatWidget() {
       {open && (
         <div className="fixed bottom-5 right-5 z-50 w-[560px] max-w-[calc(100vw-2rem)] h-[440px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col">
           {/* Cabecera */}
-          <div className="bg-[#0B4624] text-white px-4 py-3 flex items-center justify-between shrink-0">
+          <div className="bg-[#00AF57] text-white px-4 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <MessageSquare size={18} className="text-[#FFD60A]" />
               <span className="font-bold text-sm">Mensajería con Negocios ({businesses.length})</span>
@@ -167,12 +167,12 @@ export default function AdminBusinessChatWidget() {
                     onClick={() => setSelectedId(b.id)}
                     className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between gap-1 ${
                       active
-                        ? 'bg-[#0B4624] text-white font-bold'
+                        ? 'bg-[#00AF57] text-white font-bold'
                         : 'bg-white text-gray-800 hover:bg-emerald-50 border border-gray-200/70'
                     }`}
                   >
                     <span className="truncate flex items-center gap-1.5">
-                      <Store size={12} className={active ? 'text-[#FFD60A] shrink-0' : 'text-[#0B4624] shrink-0'} />
+                      <Store size={12} className={active ? 'text-[#FFD60A] shrink-0' : 'text-[#00AF57] shrink-0'} />
                       <span className="truncate">{b.name}</span>
                     </span>
                     {u > 0 && (
@@ -187,7 +187,7 @@ export default function AdminBusinessChatWidget() {
 
             {/* Hilo de mensajes */}
             <div className="flex-1 flex flex-col min-w-0">
-              <div className="px-3 py-2 border-b border-gray-100 bg-white text-xs font-bold text-[#0B4624] truncate">
+              <div className="px-3 py-2 border-b border-gray-100 bg-white text-xs font-bold text-[#00AF57] truncate">
                 {selectedBiz ? selectedBiz.name : 'Selecciona un negocio'}
               </div>
               <div className="flex-1 p-3 space-y-2 overflow-y-auto bg-[#F6FAF7]">
@@ -203,11 +203,11 @@ export default function AdminBusinessChatWidget() {
                         <div
                           className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs shadow-xs ${
                             isMine
-                              ? 'bg-[#0B4624] text-white rounded-br-sm'
+                              ? 'bg-[#00AF57] text-white rounded-br-sm'
                               : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm'
                           }`}
                         >
-                          <p className={`text-[10px] font-bold mb-0.5 ${isMine ? 'text-[#FFD60A]' : 'text-[#0B4624]'}`}>
+                          <p className={`text-[10px] font-bold mb-0.5 ${isMine ? 'text-[#FFD60A]' : 'text-[#00AF57]'}`}>
                             {isMine ? 'Tú (Admin)' : selectedBiz?.name ?? 'Local'}
                           </p>
                           <p className="whitespace-pre-line">{m.contenido}</p>
@@ -227,13 +227,13 @@ export default function AdminBusinessChatWidget() {
                   onChange={e => setInput(e.target.value)}
                   placeholder={selectedBiz ? `Escribir a ${selectedBiz.name}...` : 'Selecciona un negocio...'}
                   disabled={!selectedId}
-                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:border-[#0B4624]"
+                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:border-[#00AF57]"
                 />
                 <button
                   type="submit"
                   disabled={sending || !input.trim() || !selectedId}
                   aria-label="Enviar mensaje"
-                  className="p-2.5 rounded-xl bg-[#0B4624] text-[#FFD60A] disabled:opacity-40 hover:bg-[#08341A] transition"
+                  className="p-2.5 rounded-xl bg-[#00AF57] text-[#FFD60A] disabled:opacity-40 hover:bg-[#008A44] transition"
                 >
                   <Send size={15} />
                 </button>

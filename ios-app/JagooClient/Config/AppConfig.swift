@@ -25,10 +25,10 @@ enum AppConfig {
 }
 
 enum JagooTheme {
-    static let greenDark = Color(red: 15/255, green: 81/255, blue: 50/255)      // #0F5132
-    static let greenMid = Color(red: 19/255, green: 93/255, blue: 59/255)       // #135D3B
-    static let greenSoft = Color(red: 235/255, green: 245/255, blue: 238/255)   // #EBF5EE
-    static let yellow = Color(red: 255/255, green: 209/255, blue: 0/255)        // #FFD100
+    static let greenDark = Color(red: 0/255, green: 175/255, blue: 87/255)      // #00AF57
+    static let greenMid = Color(red: 0/255, green: 138/255, blue: 68/255)       // #008A44
+    static let greenSoft = Color(red: 230/255, green: 249/255, blue: 238/255)   // #E6F9EE
+    static let yellow = Color(red: 255/255, green: 214/255, blue: 0/255)        // #FFD600
     static let background = Color(red: 245/255, green: 247/255, blue: 245/255)  // #F5F7F5
     static let textPrimary = Color(red: 20/255, green: 30/255, blue: 25/255)
     static let textSecondary = Color(red: 95/255, green: 108/255, blue: 101/255)

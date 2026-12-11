@@ -323,7 +323,7 @@ export default function RepartidoresPage() {
                         <div className="flex items-center gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={() => setVerifying(r as unknown as DriverVerifProfile)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0B5D2E] text-white hover:brightness-110 transition"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#00AF57] text-white hover:brightness-110 transition"
                           >
                             <ShieldCheck size={13} /> Verificar
                           </button>
@@ -395,7 +395,7 @@ export default function RepartidoresPage() {
                   <div className="flex flex-col gap-1.5 shrink-0">
                     <button
                       onClick={() => setVerifying(r as unknown as DriverVerifProfile)}
-                      className="p-2 rounded-lg bg-[#0B5D2E] text-white"
+                      className="p-2 rounded-lg bg-[#00AF57] text-white"
                       aria-label="Verificar documentos"
                     >
                       <ShieldCheck size={14} />

@@ -75,7 +75,7 @@ fun NetworkStatusBanner(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Rounded.WifiOff,
                 contentDescription = "Sin conexión",
-                tint = Color(0xFF082A1A),
+                tint = Color(0xFF006B35),
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(8.dp))
@@ -84,7 +84,7 @@ fun NetworkStatusBanner(modifier: Modifier = Modifier) {
                 fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = Color(0xFF082A1A)
+                color = Color(0xFF006B35)
             )
         }
     }

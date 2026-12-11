@@ -288,7 +288,7 @@ fun ProfileScreen(
     }
 
     val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
-        colors = listOf(Color(0xFF0A4A23), Color(0xFF0F6834))
+        colors = listOf(Color(0xFF008A44), Color(0xFF00AF57))
     )
 
     Column(

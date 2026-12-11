@@ -87,7 +87,7 @@ export default function LoginCityScene({ parallax, paused, reducedMotion }: Prop
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0B4222]"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#00AF57]"
     >
       {/* Degradado ambiental verde que respira suavemente en toda la pantalla */}
       <div
@@ -209,7 +209,7 @@ export default function LoginCityScene({ parallax, paused, reducedMotion }: Prop
                 <path
                   d="M-4 2.1h1.9l1.4-2.7h2.3l1.1 2.7h1.3M-2.8 2.1a1.35 1.35 0 1 0 0 .1M2.8 2.1a1.35 1.35 0 1 0 0 .1"
                   fill="none"
-                  stroke="#0B4222"
+                  stroke="#008A44"
                   strokeWidth="1.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -240,7 +240,7 @@ export default function LoginCityScene({ parallax, paused, reducedMotion }: Prop
                 style={{ animationDelay: pin.delay }}
               />
               <circle r="4.5" fill="#FFD60A" />
-              <circle r="2" fill="#0B4222" />
+              <circle r="2" fill="#008A44" />
             </g>
           ))}
         </svg>

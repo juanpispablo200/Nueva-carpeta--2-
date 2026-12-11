@@ -19,7 +19,7 @@ object JagooNotificationManager {
     // Canal para promociones (baja prioridad)
     const val CHANNEL_PROMO = "jagoo_promos"
 
-    private const val BRAND_GREEN = 0xFF007B3D.toInt()
+    private const val BRAND_GREEN = 0xFF00AF57.toInt()
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

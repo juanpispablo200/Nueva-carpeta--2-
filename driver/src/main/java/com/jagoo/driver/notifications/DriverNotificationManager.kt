@@ -14,7 +14,7 @@ object DriverNotificationManager {
 
     const val CHANNEL_ID = "channel_jagoo_driver_pedidos"
     const val CHANNEL_NAME = "Pedidos Jagoo Driver"
-    private const val BRAND_GREEN = 0xFF007B3D.toInt()
+    private const val BRAND_GREEN = 0xFF00AF57.toInt()
 
     fun createNotificationChannel(context: Context) {
         val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)

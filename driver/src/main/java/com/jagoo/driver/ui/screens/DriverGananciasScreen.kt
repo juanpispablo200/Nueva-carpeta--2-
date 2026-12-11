@@ -32,7 +32,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-private val GananciasGreenDark = Color(0xFF0B4624)
+private val GananciasGreenDark = Color(0xFF00AF57)
 private val GananciasBg        = Color(0xFFF6F7F6)
 
 @Composable

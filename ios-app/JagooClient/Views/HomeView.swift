@@ -146,14 +146,10 @@ struct HomeView: View {
     private var headerView: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                HStack(spacing: 0) {
-                    Text("Jagoo")
-                        .font(.system(size: 26, weight: .black, design: .rounded))
-                        .foregroundColor(.white)
-                    Text(".")
-                        .font(.system(size: 26, weight: .black, design: .rounded))
-                        .foregroundColor(JagooTheme.yellow)
-                }
+                Image("JagooLogoWhite")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 28)
                 Spacer()
                 Button {
                     locationManager.requestLocation()

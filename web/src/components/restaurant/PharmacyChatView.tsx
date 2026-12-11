@@ -143,7 +143,7 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Lista de conversaciones */}
       <div className="bg-white rounded-2xl border p-4 space-y-2">
-        <h3 className="font-bold text-[#0B5D2E] flex items-center gap-2">
+        <h3 className="font-bold text-[#00AF57] flex items-center gap-2">
           <MessageSquare size={18} /> Chats con clientes ({convs.length})
         </h3>
         {convs.length === 0 && (
@@ -155,7 +155,7 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
             type="button"
             onClick={() => setSelectedId(c.id)}
             className={`w-full text-left p-3 rounded-xl border transition ${
-              c.id === selectedId ? 'bg-emerald-50 border-[#0B5D2E]' : 'bg-white hover:bg-gray-50'
+              c.id === selectedId ? 'bg-emerald-50 border-[#00AF57]' : 'bg-white hover:bg-gray-50'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -187,7 +187,7 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
             <div className="space-y-2 max-h-72 overflow-y-auto p-3 rounded-xl bg-gray-50 border">
               {msgs.map(m => (
                 <div key={m.id} className="p-2.5 rounded-xl bg-white border text-xs">
-                  <span className="font-bold text-[10px] uppercase text-[#0B5D2E]">{m.tipo}</span>
+                  <span className="font-bold text-[10px] uppercase text-[#00AF57]">{m.tipo}</span>
                   <p className="text-gray-900 mt-0.5 whitespace-pre-line">
                     {typeof m.contenido?.texto === 'string'
                       ? m.contenido.texto
@@ -232,7 +232,7 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
                   <button
                     type="submit"
                     disabled={sending || !textInput.trim()}
-                    className="px-4 py-2 rounded-xl bg-[#0B5D2E] text-white text-xs font-bold flex items-center gap-1"
+                    className="px-4 py-2 rounded-xl bg-[#00AF57] text-white text-xs font-bold flex items-center gap-1"
                   >
                     <Send size={14} /> Enviar
                   </button>
@@ -245,7 +245,7 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
                     <button
                       type="button"
                       onClick={() => setItems(prev => [...prev, { nombre: '', cantidad: 1, precio_unitario: 0, disponible: true }])}
-                      className="text-xs font-bold text-[#0B5D2E] flex items-center gap-1"
+                      className="text-xs font-bold text-[#00AF57] flex items-center gap-1"
                     >
                       <Plus size={14} /> Agregar producto
                     </button>
@@ -305,18 +305,18 @@ export default function PharmacyChatView({ restaurantId, deliveryFee }: { restau
                         onChange={e => setEnvio(Number(e.target.value))}
                         className="w-20 border rounded-lg px-2 py-1 text-xs"
                       />
-                      <span className="font-bold text-[#0B5D2E]">Total: ${total.toFixed(2)}</span>
+                      <span className="font-bold text-[#00AF57]">Total: ${total.toFixed(2)}</span>
                     </div>
                     <button
                       type="button"
                       disabled={sending}
                       onClick={sendProposal}
-                      className="px-4 py-2 rounded-xl bg-[#FFD600] text-[#0B5D2E] font-extrabold text-xs"
+                      className="px-4 py-2 rounded-xl bg-[#FFD600] text-[#00AF57] font-extrabold text-xs"
                     >
                       Enviar propuesta (De acuerdo)
                     </button>
                   </div>
-                  {notice && <p className="text-xs font-semibold text-[#0B5D2E]">{notice}</p>}
+                  {notice && <p className="text-xs font-semibold text-[#00AF57]">{notice}</p>}
                 </div>
               </>
             )}

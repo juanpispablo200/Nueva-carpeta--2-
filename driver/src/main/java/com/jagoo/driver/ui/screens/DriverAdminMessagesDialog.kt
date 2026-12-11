@@ -104,7 +104,7 @@ internal fun DriverAdminMessagesDialog(
                             val isAdmin = msg.autor == "admin"
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isAdmin) Color(0xFFF3F5F4) else Color(0xFFE8F5E9),
+                                color = if (isAdmin) Color(0xFFF3F5F4) else Color(0xFFE6F9EE),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
@@ -113,7 +113,7 @@ internal fun DriverAdminMessagesDialog(
                                         fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
-                                        color = if (isAdmin) JagooGreen else Color(0xFF2E7D32)
+                                        color = if (isAdmin) JagooGreen else Color(0xFF00AF57)
                                     )
                                     Text(
                                         text = msg.contenido,

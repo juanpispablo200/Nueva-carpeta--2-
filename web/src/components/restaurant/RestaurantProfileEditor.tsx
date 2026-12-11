@@ -227,7 +227,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
               <button
                 type="button"
                 onClick={() => logoRef.current?.click()}
-                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#0F5132] flex items-center justify-center overflow-hidden"
+                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#00AF57] flex items-center justify-center overflow-hidden"
               >
                 {logoUrl ? (
                   <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
@@ -256,7 +256,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
               <button
                 type="button"
                 onClick={() => coverRef.current?.click()}
-                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#0F5132] flex items-center justify-center overflow-hidden"
+                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#00AF57] flex items-center justify-center overflow-hidden"
               >
                 {coverUrl ? (
                   <img src={coverUrl} alt="Portada" className="w-full h-full object-cover" />
@@ -285,7 +285,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FFD400] hover:brightness-95 text-[#082A1A] text-sm font-extrabold shadow-sm disabled:opacity-60 transition"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FFD400] hover:brightness-95 text-[#006B35] text-sm font-extrabold shadow-sm disabled:opacity-60 transition"
           >
             <Save size={16} />
             {saving ? 'Guardando…' : 'Guardar cambios'}

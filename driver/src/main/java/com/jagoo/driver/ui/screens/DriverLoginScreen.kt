@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -45,13 +48,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.jagoo.driver.R
 import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.viewmodel.DriverAuthState
 import com.jagoo.driver.viewmodel.DriverAuthViewModel
 
-private val DriverHeroDark   = Color(0xFF073E1E)
-private val DriverHeroLight  = Color(0xFF0E6131)
-private val DriverAccentGold = Color(0xFFFFC828)
+private val DriverHeroDark   = Color(0xFF008A44)
+private val DriverHeroLight  = Color(0xFF00AF57)
+private val DriverAccentGold = Color(0xFFFFD600)
 private val DriverFieldBg    = Color(0xFFF2F4F3)
 
 @Composable
@@ -80,7 +84,7 @@ fun DriverLoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(DriverHeroDark, DriverHeroLight, DriverHeroDark)
+                    colors = listOf(DriverHeroLight, DriverHeroLight, DriverHeroDark)
                 )
             )
     ) {
@@ -143,30 +147,29 @@ fun DriverLoginScreen(
                     .padding(horizontal = 24.dp, vertical = if (isRegisterMode) 10.dp else 14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
+                    Image(
+                        painter = painterResource(id = R.drawable.jagoo_logo_white),
+                        contentDescription = "Jagoo Rider",
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(DriverAccentGold)
+                            .height(34.dp)
+                            .semantics { heading() }
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = DriverAccentGold
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TwoWheeler,
-                            contentDescription = null,
-                            tint = DriverHeroDark,
-                            modifier = Modifier.size(21.dp)
+                        Text(
+                            text = "RIDER",
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.sp,
+                            letterSpacing = 0.8.sp,
+                            color = Color(0xFF006B35),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "Jagoo Rider",
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
-                        letterSpacing = (-0.5).sp,
-                        color = Color.White,
-                        modifier = Modifier.semantics { heading() }
-                    )
                 }
 
                 Spacer(Modifier.height(if (isRegisterMode) 12.dp else 20.dp))

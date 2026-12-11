@@ -12,21 +12,21 @@ val JagooYellowLight = Color(0xFFFFF176)
 val JagooYellowBadge = Color(0xFFFFE082)
 val JagooYellowDeep  = Color(0xFFF9A825)   // amarillo más profundo para contraste
 
-val JagooGreen       = Color(0xFF0B5D2E)
-val JagooGreenLight  = Color(0xFFE8F5E9)
-val JagooGreenMid    = Color(0xFF1B7A42)   // verde medio para gradientes
-val JagooGreenDark   = Color(0xFF063D1E)   // verde oscuro para fondos hero
+val JagooGreen       = Color(0xFF00AF57)
+val JagooGreenLight  = Color(0xFFE6F9EE)
+val JagooGreenMid    = Color(0xFF009A4C)   // verde medio para gradientes
+val JagooGreenDark   = Color(0xFF006B35)   // verde profundo para fondos hero y contraste
 
 // ── Superficie / fondo ───────────────────────────────────────────────────────
 val JagooBackground  = Color(0xFFF4F5F7)
 val JagooCardWhite   = Color(0xFFFFFFFF)
-val JagooDarkSurface = Color(0xFF0F1E16)   // fondo oscuro hero (modo rider)
-val JagooCardDark    = Color(0xFF1A2E20)   // tarjeta oscura sobre hero
+val JagooDarkSurface = Color(0xFF006B35)   // fondo verde marca hero (modo rider)
+val JagooCardDark    = Color(0xFF008A44)   // tarjeta verde sobre hero
 
 // ── Estados ──────────────────────────────────────────────────────────────────
 val JagooRed         = Color(0xFFD32F2F)
 val JagooRedSoft     = Color(0xFFFFEBEE)
-val JagooSuccess     = Color(0xFF2E7D32)
+val JagooSuccess     = Color(0xFF00AF57)
 val JagooOnline      = Color(0xFF00C853)   // punto verde vivo "En línea"
 val JagooOffline     = Color(0xFF78909C)   // gris azulado "Desconectado"
 
@@ -34,7 +34,7 @@ val JagooOffline     = Color(0xFF78909C)   // gris azulado "Desconectado"
 val JagooTextPrimary   = Color(0xFF1C211E)
 val JagooTextSecondary = Color(0xFF555F5A)
 val JagooTextMuted     = Color(0xFF5A5A5A)
-val JagooTextOnDark    = Color(0xFFE8F5E9)   // texto claro sobre fondo oscuro
+val JagooTextOnDark    = Color(0xFFE6F9EE)   // texto claro sobre fondo verde
 
 // ── Shapes reutilizables ─────────────────────────────────────────────────────
 val HeaderBottomShape  = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
@@ -42,9 +42,9 @@ val CardShape          = RoundedCornerShape(20.dp)
 val PillShape          = CircleShape
 
 // ── Brushes ──────────────────────────────────────────────────────────────────
-/** Hero oscuro del rider: da sensación de profesionalismo nocturno. */
+/** Hero verde marca del rider. */
 val JagooRiderHeroBrush: Brush = Brush.verticalGradient(
-    listOf(JagooGreenDark, JagooGreen, JagooGreenMid)
+    listOf(JagooGreen, JagooGreenMid, JagooGreenDark)
 )
 
 /** Badge de ganancia con acento dorado. */

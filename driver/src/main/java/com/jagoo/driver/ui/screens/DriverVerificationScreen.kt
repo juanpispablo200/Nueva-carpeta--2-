@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
-private val JagooDriverGreen = Color(0xFF0B5D2E)
+private val JagooDriverGreen = Color(0xFF00AF57)
 
 private data class DocSpec(
     val tipo: String,
@@ -261,7 +261,7 @@ fun DriverVerificationScreen(
                     motivoVerificacion?.takeIf { it.isNotBlank() } ?: "Tu acceso como repartidor fue suspendido temporalmente."
                 )
                 else -> Quad(
-                    Color(0xFFE8F5E9), JagooDriverGreen,
+                    Color(0xFFE6F9EE), JagooDriverGreen,
                     "Sube tus 3 documentos",
                     "Para poder conectarte y recibir ofertas, sube fotos claras de tu Cédula, Licencia y Matrícula de la moto."
                 )
@@ -324,7 +324,7 @@ fun DriverVerificationScreen(
                     val docEstado = doc?.estado ?: "pendiente"
                     val isUploadingThis = uploadingTipo == spec.tipo
                     val (pillBg, pillFg, pillText) = when (docEstado) {
-                        "aprobado" -> Triple(Color(0xFFE8F5E9), Color(0xFF1B5E20), "Aprobado")
+                        "aprobado" -> Triple(Color(0xFFE6F9EE), Color(0xFF00AF57), "Aprobado")
                         "correccion" -> Triple(Color(0xFFFFF3E0), Color(0xFFBF360C), "Corregir")
                         "subido" -> Triple(Color(0xFFFFF8E1), Color(0xFF795500), "Subido")
                         else -> Triple(Color(0xFFECEFF1), Color(0xFF5A5A5A), "Pendiente")
@@ -398,14 +398,14 @@ fun DriverVerificationScreen(
 
                             if (docEstado == "aprobado") {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF00AF57), modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         "Documento verificado y aprobado",
                                         fontFamily = HelveticaFontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF2E7D32)
+                                        color = Color(0xFF00AF57)
                                     )
                                 }
                             } else if (isUploadingThis) {
@@ -520,7 +520,7 @@ fun DriverVerificationScreen(
                     val isAdmin = msg.autor == "admin"
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isAdmin) Color.White else Color(0xFFE8F5E9),
+                        color = if (isAdmin) Color.White else Color(0xFFE6F9EE),
                         border = BorderStroke(1.dp, Color(0xFFE0E4E2)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -534,7 +534,7 @@ fun DriverVerificationScreen(
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.5.sp,
-                                color = if (isAdmin) JagooDriverGreen else Color(0xFF2E7D32)
+                                color = if (isAdmin) JagooDriverGreen else Color(0xFF00AF57)
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(

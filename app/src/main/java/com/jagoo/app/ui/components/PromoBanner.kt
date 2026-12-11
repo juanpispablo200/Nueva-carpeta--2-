@@ -63,7 +63,7 @@ import java.util.Locale
 private val FlashGradients = listOf(
     listOf(Color(0xFFC81E1E), Color(0xFFEA580C), Color(0xFFF97316)),
     listOf(Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFACC15)),
-    listOf(Color(0xFF065F46), Color(0xFF0B5D2E), Color(0xFF10B981))
+    listOf(Color(0xFF00AF57), Color(0xFF00AF57), Color(0xFF10B981))
 )
 
 /**

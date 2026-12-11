@@ -245,7 +245,7 @@ export default function PagosAdminPage() {
                     <td className="px-4 py-3">
                       {isMulti ? (
                         <div>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0E5B33] text-[#FFD43B] mb-1">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#00AF57] text-[#FFD43B] mb-1">
                             Transferencia única · {g.items.length} locales
                           </span>
                           <p className="text-xs font-semibold text-[var(--color-ink)]">

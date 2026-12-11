@@ -57,11 +57,11 @@ private data class BannerContent(
 )
 
 private fun bannerForStep(step: OrderStatusStep): BannerContent = when (step) {
-    OrderStatusStep.CONFIRMED  -> BannerContent("¡Pedido confirmado!",        Icons.Default.CheckCircle,  Color(0xFF1B5E20), Color.White)
-    OrderStatusStep.PREPARING  -> BannerContent("El negocio está preparando", Icons.Default.Restaurant,   Color(0xFF1B5E20), Color.White)
-    OrderStatusStep.READY      -> BannerContent("¡Listo para recoger!",       Icons.Default.LocalShipping, Color(0xFF1B5E20), JagooYellow)
+    OrderStatusStep.CONFIRMED  -> BannerContent("¡Pedido confirmado!",        Icons.Default.CheckCircle,  Color(0xFF00AF57), Color.White)
+    OrderStatusStep.PREPARING  -> BannerContent("El negocio está preparando", Icons.Default.Restaurant,   Color(0xFF00AF57), Color.White)
+    OrderStatusStep.READY      -> BannerContent("¡Listo para recoger!",       Icons.Default.LocalShipping, Color(0xFF00AF57), JagooYellow)
     OrderStatusStep.IN_TRANSIT -> BannerContent("Repartidor en camino 🛵",    Icons.Default.TwoWheeler,   JagooGreen,       JagooYellow)
-    OrderStatusStep.DELIVERED  -> BannerContent("¡Pedido entregado!",          Icons.Default.CheckCircle,  Color(0xFF2E7D32), JagooYellow)
+    OrderStatusStep.DELIVERED  -> BannerContent("¡Pedido entregado!",          Icons.Default.CheckCircle,  Color(0xFF00AF57), JagooYellow)
 }
 
 /**

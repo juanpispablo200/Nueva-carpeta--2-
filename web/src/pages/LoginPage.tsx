@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
-  Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight, Package,
+  Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight,
   Activity, Users, CreditCard, Check, ShieldCheck, Store
 } from 'lucide-react'
 import { supabase, getMyProfile } from '../lib/supabase'
@@ -131,7 +131,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
     <div
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setParallax({ x: 0, y: 0 })}
-      className={`min-h-screen flex items-stretch bg-[#0B4222] font-sans relative overflow-hidden ${
+      className={`min-h-screen flex items-stretch bg-[#00AF57] font-sans relative overflow-hidden ${
         tabHidden ? 'jagoo-paused' : ''
       }`}
     >
@@ -148,26 +148,23 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(90deg, rgba(6,34,17,0.88) 0%, rgba(11,66,34,0.52) 45%, rgba(11,66,34,0.24) 100%), linear-gradient(0deg, rgba(6,34,17,0.75) 0%, rgba(11,66,34,0.12) 38%, rgba(11,66,34,0.08) 100%)',
+            'linear-gradient(90deg, rgba(0,107,53,0.88) 0%, rgba(0,138,68,0.52) 45%, rgba(0,138,68,0.24) 100%), linear-gradient(0deg, rgba(0,107,53,0.75) 0%, rgba(0,138,68,0.12) 38%, rgba(0,138,68,0.08) 100%)',
         }}
       />
 
       {/* Columna izquierda – identidad corporativa centrada sobre el mapa (solo desktop) */}
       <div className="hidden lg:flex flex-col justify-center w-[48%] max-w-[640px] shrink-0 px-12 py-11 relative z-10">
         <div>
-          {/* Logo */}
-          <div className="flex items-center gap-3.5 mb-12 jagoo-stagger" style={{ animationDelay: '0ms' }}>
-            <div className="w-11 h-11 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-lg">
-              {isAdminPortal
-                ? <ShieldCheck size={22} color="#0B4222" strokeWidth={2.5} />
-                : <Store size={21} color="#0B4222" strokeWidth={2.5} />}
-            </div>
-            <div>
-              <span className="font-display font-extrabold text-white text-xl leading-none block">Jagoo</span>
-              <span className="text-[11px] text-[#FFD60A]/95 font-bold tracking-[0.12em] uppercase mt-1 block">
-                {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
-              </span>
-            </div>
+          {/* Logo oficial Jagoo */}
+          <div className="mb-12 jagoo-stagger" style={{ animationDelay: '0ms' }}>
+            <img
+              src="/jagoo-logo-white.png"
+              alt="Jagoo"
+              className="h-11 w-auto object-contain mb-2"
+            />
+            <span className="text-[11px] text-[#FFD600] font-bold tracking-[0.14em] uppercase block">
+              {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
+            </span>
           </div>
 
           {/* Titular escalonado + brillo único */}
@@ -227,16 +224,15 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
       {/* Columna derecha – tarjeta blanca flotando sobre el mismo fondo animado */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-10">
         {/* Logo compacto solo en móvil */}
-        <div className="lg:hidden flex items-center gap-3 mb-7 jagoo-stagger">
-          <div className="w-10 h-10 rounded-xl bg-[#FFD60A] flex items-center justify-center shadow-md">
-            <Package size={19} color="#0B4222" strokeWidth={2.5} />
-          </div>
-          <div>
-            <span className="font-display font-extrabold text-white text-lg leading-none block">Jagoo</span>
-            <span className="text-[10px] text-[#FFD60A]/90 font-bold tracking-wider uppercase">
-              {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
-            </span>
-          </div>
+        <div className="lg:hidden flex flex-col items-center gap-1.5 mb-7 jagoo-stagger">
+          <img
+            src="/jagoo-logo-white.png"
+            alt="Jagoo"
+            className="h-10 w-auto object-contain"
+          />
+          <span className="text-[10px] text-[#FFD600] font-bold tracking-wider uppercase">
+            {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
+          </span>
         </div>
 
         <div
@@ -252,7 +248,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
             {resetSent ? (
               <div className="text-center space-y-5 jagoo-stagger">
                 <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center">
-                  <Mail size={28} className="text-[#0B4222]" />
+                  <Mail size={28} className="text-[#008A44]" />
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-bold text-neutral-900 mb-2">Revisa tu correo</h2>
@@ -262,7 +258,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                 </div>
                 <button
                   onClick={() => { setMode('login'); setResetSent(false) }}
-                  className="w-full py-3 rounded-xl bg-[#0B4222] hover:bg-[#08341A] text-white font-bold text-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className="w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] text-white font-bold text-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
                 >
                   Volver al inicio de sesión
                 </button>
@@ -272,8 +268,8 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                 <div className="mb-7 jagoo-stagger" style={{ animationDelay: '0ms' }}>
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold mb-2.5 ${
                     isAdminPortal
-                      ? 'bg-[#0B4222] text-[#FFD60A]'
-                      : 'bg-emerald-50 text-[#0B4222] border border-emerald-200'
+                      ? 'bg-[#008A44] text-[#FFD60A]'
+                      : 'bg-emerald-50 text-[#008A44] border border-emerald-200'
                   }`}>
                     {isAdminPortal ? <ShieldCheck size={12} /> : <Store size={12} />}
                     {isAdminPortal ? 'Acceso Administrador' : 'Acceso Locales y Comercios'}
@@ -301,7 +297,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       onChange={e => setEmail(e.target.value)}
                       placeholder="nombre@empresa.com"
                       autoComplete="email"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#0B4222] focus:shadow-[0_0_0_4px_rgba(11,66,34,0.12)] transition-all"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
                     />
                   </div>
 
@@ -313,7 +309,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       <button
                         type="button"
                         onClick={() => setMode('reset')}
-                        className="text-xs text-[#0B4222] hover:underline font-semibold"
+                        className="text-xs text-[#008A44] hover:underline font-semibold"
                       >
                         ¿Olvidaste tu contraseña?
                       </button>
@@ -327,7 +323,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                         onChange={e => setPassword(e.target.value)}
                         placeholder="Tu contraseña"
                         autoComplete="current-password"
-                        className="w-full px-3.5 pr-10 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#0B4222] focus:shadow-[0_0_0_4px_rgba(11,66,34,0.12)] transition-all"
+                        className="w-full px-3.5 pr-10 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
                       />
                       <button
                         type="button"
@@ -352,7 +348,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       onClick={() => setRememberMe(!rememberMe)}
                       className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
                         rememberMe
-                          ? 'bg-[#0B4222] border-[#0B4222] text-white'
+                          ? 'bg-[#008A44] border-[#008A44] text-white'
                           : 'bg-white border-neutral-300'
                       }`}
                     >
@@ -372,7 +368,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                     <button
                       type="submit"
                       disabled={loading}
-                      className="group w-full py-3 rounded-xl bg-[#0B4222] hover:bg-[#08341A] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(11,66,34,0.22)] active:translate-y-0 transition-all flex items-center justify-center gap-2"
+                      className="group w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,138,68,0.22)] active:translate-y-0 transition-all flex items-center justify-center gap-2"
                     >
                       {loading ? (
                         <>
@@ -405,7 +401,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                   </div>
                   <Link
                     to={isAdminPortal ? '/negocio/login' : '/admin/login'}
-                    className="text-xs font-semibold text-[#0B4222] hover:underline"
+                    className="text-xs font-semibold text-[#008A44] hover:underline"
                   >
                     {isAdminPortal ? '¿Eres un local? Ir al Portal de Locales →' : 'Acceso Administrador →'}
                   </Link>
@@ -438,7 +434,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       onChange={e => setEmail(e.target.value)}
                       placeholder="nombre@empresa.com"
                       autoComplete="email"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#0B4222] focus:shadow-[0_0_0_4px_rgba(11,66,34,0.12)] transition-all"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
                     />
                   </div>
 
@@ -453,7 +449,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                     <button
                       type="submit"
                       disabled={loading}
-                      className="group w-full py-3 rounded-xl bg-[#0B4222] hover:bg-[#08341A] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(11,66,34,0.22)] transition-all flex items-center justify-center gap-2"
+                      className="group w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,138,68,0.22)] transition-all flex items-center justify-center gap-2"
                     >
                       <span>{loading ? 'Enviando...' : 'Enviar enlace de recuperación'}</span>
                       {!loading && (

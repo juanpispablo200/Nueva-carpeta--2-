@@ -97,7 +97,7 @@ export default function BusinessHistoryReviews({ restaurantId }: { restaurantId:
         <div className="bg-white border border-[#E3E8E4] rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs text-[#55635B] font-semibold">
             <span>Total pedidos</span>
-            <ShoppingBag size={15} className="text-[#0B5D2E]" />
+            <ShoppingBag size={15} className="text-[#00AF57]" />
           </div>
           <p className="font-display text-2xl font-extrabold text-[#12251A] mt-2">{totalOrders}</p>
           <p className="text-[11px] text-[#55635B] mt-0.5">Últimos 80 registros</p>
@@ -136,7 +136,7 @@ export default function BusinessHistoryReviews({ restaurantId }: { restaurantId:
       {/* Reseñas y comentarios de clientes */}
       <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5">
         <h3 className="font-display font-bold text-base text-[#12251A] flex items-center gap-2 mb-4">
-          <MessageSquare size={17} className="text-[#0B5D2E]" />
+          <MessageSquare size={17} className="text-[#00AF57]" />
           Comentarios y calificaciones de clientes ({ratings.length})
         </h3>
         {ratings.length === 0 ? (
@@ -179,14 +179,14 @@ export default function BusinessHistoryReviews({ restaurantId }: { restaurantId:
       <div className="bg-white border border-[#E3E8E4] rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E3E8E4] flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <Clock size={17} className="text-[#0B5D2E]" />
+            <Clock size={17} className="text-[#00AF57]" />
             <h3 className="font-display font-bold text-base text-[#12251A]">Historial de pedidos</h3>
           </div>
           {orders.length > 0 && (
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B5D2E] text-white text-xs font-bold hover:brightness-110 transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00AF57] text-white text-xs font-bold hover:brightness-110 transition"
             >
               <Download size={14} className="text-[#FFD600]" />
               Exportar CSV (Excel)

@@ -497,7 +497,7 @@ fun RestaurantDetailScreen(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF2E7D32) else JagooTextPrimary
+                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF00AF57) else JagooTextPrimary
                         )
                     }
                 }

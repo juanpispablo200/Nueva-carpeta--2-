@@ -322,7 +322,7 @@ fun OrderTrackingScreen(
                 val statusLabel = com.jagoo.app.data.OrderStatusText.label(order)
                 val statusDesc  = com.jagoo.app.data.OrderStatusText.description(order)
                 val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0xFF0A4A23), Color(0xFF136B36))
+                    colors = listOf(Color(0xFF008A44), Color(0xFF00AF57))
                 )
 
                 Card(
@@ -357,7 +357,7 @@ fun OrderTrackingScreen(
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 30.sp,
-                                        color = Color(0xFF0A4A23),
+                                        color = Color(0xFF008A44),
                                         lineHeight = 30.sp
                                     )
                                     Text(
@@ -365,7 +365,7 @@ fun OrderTrackingScreen(
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = Color(0xFF0A4A23)
+                                        color = Color(0xFF008A44)
                                     )
                                 }
                             }
@@ -394,7 +394,7 @@ fun OrderTrackingScreen(
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
-                                            color = Color(0xFF0A4A23)
+                                            color = Color(0xFF008A44)
                                         )
                                     }
                                 }

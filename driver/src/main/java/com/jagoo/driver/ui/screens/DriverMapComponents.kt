@@ -198,19 +198,19 @@ internal fun DriverRouteMapCanvas(
             val corner2 = Offset(w * 0.74f, h * 0.24f)
             val dropoffPos = Offset(w * 0.74f, h * 0.12f)
 
-            drawLine(Color(0xFF0B4624), driverPos, corner1, strokeWidth = 9f, cap = StrokeCap.Round)
-            drawLine(Color(0xFF0B4624), corner1, pickupPos, strokeWidth = 9f, cap = StrokeCap.Round)
+            drawLine(Color(0xFF00AF57), driverPos, corner1, strokeWidth = 9f, cap = StrokeCap.Round)
+            drawLine(Color(0xFF00AF57), corner1, pickupPos, strokeWidth = 9f, cap = StrokeCap.Round)
 
             val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 18f), 0f)
-            drawLine(Color(0xFF0B4624), pickupPos, corner2, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
-            drawLine(Color(0xFF0B4624), corner2, dropoffPos, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
+            drawLine(Color(0xFF00AF57), pickupPos, corner2, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
+            drawLine(Color(0xFF00AF57), corner2, dropoffPos, strokeWidth = 8f, cap = StrokeCap.Round, pathEffect = dash)
 
             drawCircle(Color.White, radius = 22f, center = pickupPos)
-            drawCircle(Color(0xFF0B4624), radius = 18f, center = pickupPos)
+            drawCircle(Color(0xFF00AF57), radius = 18f, center = pickupPos)
             drawCircle(JagooYellow, radius = 7f, center = pickupPos)
 
             drawRoundRect(
-                color = Color(0xFF0B4624),
+                color = Color(0xFF00AF57),
                 topLeft = Offset(dropoffPos.x - 22f, dropoffPos.y - 22f),
                 size = Size(44f, 44f),
                 cornerRadius = CornerRadius(14f, 14f)
@@ -221,7 +221,7 @@ internal fun DriverRouteMapCanvas(
                 size = Size(34f, 34f),
                 cornerRadius = CornerRadius(10f, 10f)
             )
-            drawCircle(Color(0xFF0B4624), radius = 5f, center = dropoffPos)
+            drawCircle(Color(0xFF00AF57), radius = 5f, center = dropoffPos)
         }
     }
 }

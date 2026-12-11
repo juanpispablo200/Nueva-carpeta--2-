@@ -291,7 +291,7 @@ fun AddressesScreen(
                                         text = "📍 Punto exacto en mapa",
                                         fontFamily = HelveticaFontFamily,
                                         fontSize = 11.sp,
-                                        color = Color(0xFF2E7D32),
+                                        color = Color(0xFF00AF57),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }

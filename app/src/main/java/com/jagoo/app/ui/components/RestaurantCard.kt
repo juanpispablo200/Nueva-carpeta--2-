@@ -129,9 +129,9 @@ fun RestaurantCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xFFE8F5E9),
-                                        Color(0xFFC8E6C9),
-                                        Color(0xFFE8F5E9)
+                                        Color(0xFFE6F9EE),
+                                        Color(0xFFCCF3DD),
+                                        Color(0xFFE6F9EE)
                                     ),
                                     start = Offset(shimmerX - 500f, 0f),
                                     end   = Offset(shimmerX, 0f)
@@ -373,7 +373,7 @@ fun RestaurantCard(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
-                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF2E7D32) else JagooTextPrimary
+                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF00AF57) else JagooTextPrimary
                         )
                     }
                 }
