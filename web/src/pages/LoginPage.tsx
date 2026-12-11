@@ -1,51 +1,100 @@
 ﻿import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
-  Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight,
-  Activity, Users, CreditCard, Check, ShieldCheck, Store
+  Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRight,
+  BarChart2, Store, Sun
 } from 'lucide-react'
 import { supabase, getMyProfile } from '../lib/supabase'
 import { ROLE_HOME } from '../lib/nav'
-import LoginCityScene from '../components/auth/LoginCityScene'
+import { SUPPORT_EMAIL } from '../lib/contact'
 
 export type LoginPortal = 'admin' | 'negocio'
 
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduced(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return reduced
+function StorefrontIllustration({ isAdmin }: { isAdmin: boolean }) {
+  const accent = isAdmin ? '#1E355E' : '#008A44'
+  const softFill = isAdmin ? '#E8EEF8' : '#E6F5EE'
+
+  return (
+    <svg
+      viewBox="0 0 180 118"
+      className="w-36 h-24 mx-auto"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Toldo superior rayado */}
+      <path d="M34 16H146L154 38H26L34 16Z" fill={accent} />
+      <line x1="60" y1="16" x2="55" y2="38" stroke="#F4F6F4" strokeWidth="2.5" />
+      <line x1="90" y1="16" x2="90" y2="38" stroke="#F4F6F4" strokeWidth="2.5" />
+      <line x1="120" y1="16" x2="125" y2="38" stroke="#F4F6F4" strokeWidth="2.5" />
+
+      {/* Fachada blanca del local */}
+      <rect
+        x="38"
+        y="38"
+        width="104"
+        height="62"
+        rx="4"
+        fill="#FFFFFF"
+        stroke={accent}
+        strokeWidth="2.5"
+      />
+
+      {/* Puerta izquierda */}
+      <rect
+        x="52"
+        y="56"
+        width="24"
+        height="44"
+        rx="2"
+        fill={softFill}
+        stroke={accent}
+        strokeWidth="2"
+      />
+
+      {/* Ventana / mostrador derecho */}
+      <circle
+        cx="110"
+        cy="68"
+        r="11"
+        fill={softFill}
+        stroke={accent}
+        strokeWidth="2.5"
+      />
+      <line
+        x1="96"
+        y1="88"
+        x2="124"
+        y2="88"
+        stroke={accent}
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+
+      {/* Base del piso */}
+      <line
+        x1="20"
+        y1="100"
+        x2="160"
+        y2="100"
+        stroke={accent}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
 }
 
 export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal }) {
   const navigate = useNavigate()
-  const reducedMotion = useReducedMotion()
   const isAdminPortal = portal === 'admin'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState('')
-  const [shakeKey, setShakeKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState<'login' | 'reset'>('login')
   const [resetSent, setResetSent] = useState(false)
-  const [tabHidden, setTabHidden] = useState(false)
-  const [parallax, setParallax] = useState({ x: 0, y: 0 })
-
-  // Pausar animaciones cuando la pestaña no está visible
-  useEffect(() => {
-    const onVis = () => setTabHidden(document.visibilityState === 'hidden')
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
-  }, [])
 
   useEffect(() => {
     const authError = sessionStorage.getItem('authError')
@@ -54,14 +103,6 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
       sessionStorage.removeItem('authError')
     }
   }, [])
-
-  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (reducedMotion || tabHidden) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2
-    setParallax({ x: Math.round(-nx * 10), y: Math.round(-ny * 10) })
-  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -103,7 +144,6 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
       if (msg.toLowerCase().includes('invalid login')) setError('Correo o contraseña incorrectos')
       else if (msg.toLowerCase().includes('network')) setError('Sin conexión. Verifica tu internet')
       else setError(msg)
-      setShakeKey(k => k + 1)
     } finally {
       setLoading(false)
     }
@@ -121,172 +161,166 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
       setResetSent(true)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al enviar el correo')
-      setShakeKey(k => k + 1)
     } finally {
       setLoading(false)
     }
   }
 
+  const accentBadge = isAdminPortal ? 'bg-[#1E355E]' : 'bg-[#008A44]'
+  const accentText = isAdminPortal ? 'text-[#1E355E]' : 'text-[#008A44]'
+  const accentBtn = isAdminPortal
+    ? 'bg-[#1E355E] hover:bg-[#172A4B]'
+    : 'bg-[#008A44] hover:bg-[#00AF57]'
+  const accentInput = isAdminPortal
+    ? 'focus:border-[#1E355E] focus:ring-2 focus:ring-[#1E355E]/15'
+    : 'focus:border-[#00AF57] focus:ring-2 focus:ring-[#00AF57]/15'
+
+  const highlights = isAdminPortal
+    ? [
+        {
+          icon: BarChart2,
+          text: 'Supervisa negocios, usuarios y pedidos desde un solo panel.',
+        },
+        {
+          icon: Store,
+          text: 'Aprueba y gestiona los negocios registrados en la plataforma.',
+        },
+        {
+          icon: Sun,
+          text: 'Consulta reportes de ventas y actividad cuando los necesites.',
+        },
+      ]
+    : [
+        {
+          icon: BarChart2,
+          text: 'Revisa tus pedidos y ventas, y entiende qué productos piden más tus clientes.',
+        },
+        {
+          icon: Store,
+          text: 'Recibe y gestiona los pedidos en tiempo real, desde cualquier dispositivo.',
+        },
+        {
+          icon: Sun,
+          text: 'Actualiza tu menú, precios y horarios de atención de forma fácil.',
+        },
+      ]
+
+  const supportSubject = isAdminPortal
+    ? 'Solicitud de acceso Administrador Jagoo'
+    : 'Quiero registrar mi negocio en Jagoo'
+
+  const supportHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(supportSubject)}`
+
   return (
-    <div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => setParallax({ x: 0, y: 0 })}
-      className={`min-h-screen flex items-stretch bg-[#00AF57] font-sans relative overflow-hidden ${
-        tabHidden ? 'jagoo-paused' : ''
-      }`}
-    >
-      {/* Escena animada de ciudad con rutas amarillas y motos en TODA la pantalla */}
-      <LoginCityScene
-        parallax={parallax}
-        paused={tabHidden}
-        reducedMotion={reducedMotion}
-      />
+    <div className="min-h-screen bg-white text-neutral-900 font-sans p-3 sm:p-5 flex items-stretch">
+      <div className="w-full max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Columna izquierda — tarjeta informativa clara (#F4F6F4) igual a referencia */}
+        <section className="hidden lg:flex flex-col items-center justify-center bg-[#F4F6F4] rounded-[24px] px-12 py-12">
+          <div className="w-full max-w-[380px]">
+            <div className="mb-8">
+              <StorefrontIllustration isAdmin={isAdminPortal} />
+            </div>
 
-      {/* Degradado oscuro sutil a la izquierda y abajo para legibilidad impecable */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(0,107,53,0.88) 0%, rgba(0,138,68,0.52) 45%, rgba(0,138,68,0.24) 100%), linear-gradient(0deg, rgba(0,107,53,0.75) 0%, rgba(0,138,68,0.12) 38%, rgba(0,138,68,0.08) 100%)',
-        }}
-      />
+            <h2 className="font-display text-[28px] font-bold text-neutral-900 leading-[1.2] mb-7">
+              {isAdminPortal ? (
+                <>
+                  Administra toda la
+                  <br />
+                  plataforma Jagoo
+                </>
+              ) : (
+                <>
+                  Haz crecer tu negocio con
+                  <br />
+                  Jagoo Portal
+                </>
+              )}
+            </h2>
 
-      {/* Columna izquierda – identidad corporativa centrada sobre el mapa (solo desktop) */}
-      <div className="hidden lg:flex flex-col justify-center w-[48%] max-w-[640px] shrink-0 px-12 py-11 relative z-10">
-        <div>
-          {/* Logo oficial Jagoo */}
-          <div className="mb-12 jagoo-stagger" style={{ animationDelay: '0ms' }}>
-            <img
-              src="/jagoo-logo-white.png"
-              alt="Jagoo"
-              className="h-11 w-auto object-contain mb-2"
-            />
-            <span className="text-[11px] text-[#FFD600] font-bold tracking-[0.14em] uppercase block">
-              {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
-            </span>
+            <ul className="space-y-5">
+              {highlights.map(({ icon: Icon, text }, idx) => (
+                <li key={idx} className="flex items-start gap-4">
+                  <span className="w-10 h-10 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon size={17} className={accentText} />
+                  </span>
+                  <p className="text-[14px] text-neutral-600 leading-relaxed">{text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
+        </section>
 
-          {/* Titular escalonado + brillo único */}
-          <h2 className="font-display text-[40px] font-extrabold text-white leading-[1.12] mb-5 max-w-[440px]">
-            <span className="block jagoo-stagger" style={{ animationDelay: '90ms' }}>
-              {isAdminPortal ? 'Control central de' : 'Atiende tus pedidos'}
-            </span>
-            <span
-              className="relative inline-block overflow-hidden text-[#FFD60A] jagoo-stagger"
-              style={{ animationDelay: '200ms' }}
-            >
-              {isAdminPortal ? 'toda la operación' : 'al instante'}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 jagoo-shimmer-bar"
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)',
-                }}
+        {/* Columna derecha — formulario blanco limpio con logo oficial negro */}
+        <section className="flex flex-col justify-between bg-white px-4 sm:px-10 py-5 sm:py-6">
+          {/* Header superior: Logo negro + Pill Admin/Negocios + indicador ES */}
+          <header className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/jagoo-logo-black.png"
+                alt="Jagoo"
+                className="h-6 sm:h-7 w-auto object-contain"
               />
+              <span
+                className={`inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-bold text-white tracking-wide ${accentBadge}`}
+              >
+                {isAdminPortal ? 'Admin' : 'Negocios'}
+              </span>
+            </div>
+
+            <span
+              className="w-10 h-10 rounded-full border border-neutral-200 flex items-center justify-center text-xs font-semibold text-neutral-800 select-none"
+              title="Idioma: Español"
+            >
+              ES
             </span>
-          </h2>
+          </header>
 
-          <p
-            className="text-white/80 text-[15px] leading-relaxed max-w-[390px] mb-10 jagoo-stagger"
-            style={{ animationDelay: '280ms' }}
-          >
-            {isAdminPortal
-              ? 'Supervisa pedidos en tiempo real, valida pagos, aprueba repartidores y administra todos los locales.'
-              : 'Recibe pedidos en vivo, actualiza tu menú, chatea con clientes y controla el estado de tu local.'}
-          </p>
-
-          {/* 3 pilares clave */}
-          <div className="space-y-4 jagoo-stagger" style={{ animationDelay: '360ms' }}>
-            <div className="flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
-                <Activity size={16} className="text-[#FFD60A]" />
-              </div>
-              <span className="text-sm font-medium text-white/95">Pedidos en vivo</span>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
-                <Users size={16} className="text-[#FFD60A]" />
-              </div>
-              <span className="text-sm font-medium text-white/95">Repartidores y restaurantes</span>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FFD60A]/15 border border-[#FFD60A]/25 backdrop-blur-xs flex items-center justify-center shrink-0">
-                <CreditCard size={16} className="text-[#FFD60A]" />
-              </div>
-              <span className="text-sm font-medium text-white/95">Pagos y reportes</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Columna derecha – tarjeta blanca flotando sobre el mismo fondo animado */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-10">
-        {/* Logo compacto solo en móvil */}
-        <div className="lg:hidden flex flex-col items-center gap-1.5 mb-7 jagoo-stagger">
-          <img
-            src="/jagoo-logo-white.png"
-            alt="Jagoo"
-            className="h-10 w-auto object-contain"
-          />
-          <span className="text-[10px] text-[#FFD600] font-bold tracking-wider uppercase">
-            {isAdminPortal ? 'Portal Administrador' : 'Portal de Locales'}
-          </span>
-        </div>
-
-        <div
-          key={shakeKey > 0 ? `shake-${shakeKey}` : 'card-initial'}
-          className={`w-full max-w-[420px] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.32)] border border-white/80 overflow-hidden ${
-            shakeKey > 0 ? 'jagoo-shake' : 'jagoo-card-enter'
-          }`}
-        >
-          {/* Barra superior amarilla */}
-          <div className="h-1.5 w-full bg-[#FFD60A]" />
-
-          <div className="p-8 sm:p-9">
+          {/* Contenido central del formulario */}
+          <main className="w-full max-w-[390px] mx-auto my-auto py-10">
             {resetSent ? (
-              <div className="text-center space-y-5 jagoo-stagger">
-                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center">
-                  <Mail size={28} className="text-[#008A44]" />
+              <div className="text-center space-y-5">
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#F4F6F4] flex items-center justify-center">
+                  <Store size={24} className={accentText} />
                 </div>
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-neutral-900 mb-2">Revisa tu correo</h2>
+                  <h1 className="font-display text-2xl font-bold text-neutral-900 mb-2">
+                    Revisa tu correo
+                  </h1>
                   <p className="text-sm text-neutral-600">
                     Te enviamos un enlace a <strong>{email}</strong> para restablecer tu contraseña.
                   </p>
                 </div>
                 <button
                   onClick={() => { setMode('login'); setResetSent(false) }}
-                  className="w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] text-white font-bold text-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className={`w-full py-3 rounded-xl text-white font-semibold text-sm transition-colors ${accentBtn}`}
                 >
                   Volver al inicio de sesión
                 </button>
               </div>
             ) : mode === 'login' ? (
               <>
-                <div className="mb-7 jagoo-stagger" style={{ animationDelay: '0ms' }}>
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold mb-2.5 ${
-                    isAdminPortal
-                      ? 'bg-[#008A44] text-[#FFD60A]'
-                      : 'bg-emerald-50 text-[#008A44] border border-emerald-200'
-                  }`}>
-                    {isAdminPortal ? <ShieldCheck size={12} /> : <Store size={12} />}
-                    {isAdminPortal ? 'Acceso Administrador' : 'Acceso Locales y Comercios'}
-                  </span>
-                  <h1 className="font-display text-[26px] font-extrabold text-neutral-900 leading-tight mb-1">
-                    {isAdminPortal ? 'Panel Administrador' : 'Bienvenido a tu local'}
-                  </h1>
-                  <p className="text-sm text-neutral-600">
-                    {isAdminPortal
-                      ? 'Ingresa tus credenciales de administración.'
-                      : 'Ingresa el correo y contraseña de tu negocio.'}
-                  </p>
-                </div>
+                <h1 className="font-display text-[28px] font-bold text-neutral-900 leading-[1.2] mb-7">
+                  {isAdminPortal ? (
+                    <>
+                      Acceso para
+                      <br />
+                      administradores
+                    </>
+                  ) : (
+                    <>
+                      Inicia sesión con tu correo
+                      <br />
+                      electrónico
+                    </>
+                  )}
+                </h1>
 
                 <form onSubmit={handleLogin} className="space-y-4">
-                  <div className="jagoo-stagger" style={{ animationDelay: '80ms' }}>
-                    <label htmlFor="login-email" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <div>
+                    <label
+                      htmlFor="login-email"
+                      className="block text-xs font-medium text-neutral-600 mb-1.5"
+                    >
                       Correo electrónico
                     </label>
                     <input
@@ -297,23 +331,17 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       onChange={e => setEmail(e.target.value)}
                       placeholder="nombre@empresa.com"
                       autoComplete="email"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none transition-all ${accentInput}`}
                     />
                   </div>
 
-                  <div className="jagoo-stagger" style={{ animationDelay: '160ms' }}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="login-password" className="block text-xs font-semibold text-neutral-700">
-                        Contraseña
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setMode('reset')}
-                        className="text-xs text-[#008A44] hover:underline font-semibold"
-                      >
-                        ¿Olvidaste tu contraseña?
-                      </button>
-                    </div>
+                  <div>
+                    <label
+                      htmlFor="login-password"
+                      className="block text-xs font-medium text-neutral-600 mb-1.5"
+                    >
+                      Contraseña
+                    </label>
                     <div className="relative">
                       <input
                         id="login-password"
@@ -323,7 +351,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                         onChange={e => setPassword(e.target.value)}
                         placeholder="Tu contraseña"
                         autoComplete="current-password"
-                        className="w-full px-3.5 pr-10 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
+                        className={`w-full px-3.5 pr-10 py-2.5 text-sm rounded-xl border border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none transition-all ${accentInput}`}
                       />
                       <button
                         type="button"
@@ -331,31 +359,19 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                         onClick={() => setShowPass(!showPass)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-800 transition-colors"
                       >
-                        {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                        {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
+                    </div>
+                    <div className="flex justify-end mt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setMode('reset')}
+                        className={`text-xs font-semibold underline underline-offset-2 ${accentText}`}
+                      >
+                        ¿Olvidaste tu contraseña?
                       </button>
                     </div>
                   </div>
-
-                  {/* Mantener sesión iniciada */}
-                  <label
-                    className="flex items-center gap-2.5 cursor-pointer select-none pt-1 jagoo-stagger"
-                    style={{ animationDelay: '240ms' }}
-                  >
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={rememberMe}
-                      onClick={() => setRememberMe(!rememberMe)}
-                      className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                        rememberMe
-                          ? 'bg-[#008A44] border-[#008A44] text-white'
-                          : 'bg-white border-neutral-300'
-                      }`}
-                    >
-                      {rememberMe && <Check size={11} strokeWidth={3} />}
-                    </button>
-                    <span className="text-xs text-neutral-700 font-medium">Mantener sesión iniciada</span>
-                  </label>
 
                   {error && (
                     <div className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 border border-red-100">
@@ -364,48 +380,24 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                     </div>
                   )}
 
-                  <div className="jagoo-stagger pt-1" style={{ animationDelay: '320ms' }}>
+                  <div className="pt-1">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="group w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,138,68,0.22)] active:translate-y-0 transition-all flex items-center justify-center gap-2"
+                      className={`w-full py-3 rounded-xl disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 ${accentBtn}`}
                     >
-                      {loading ? (
-                        <>
-                          <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                          </svg>
-                          <span>Verificando...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Ingresar al panel</span>
-                          <ArrowRight
-                            size={16}
-                            className="transition-transform duration-200 group-hover:translate-x-1"
-                          />
-                        </>
-                      )}
+                      {loading ? 'Verificando...' : 'Iniciar sesión'}
                     </button>
                   </div>
-                </form>
 
-                <div
-                  className="mt-5 pt-4 border-t border-neutral-100 flex flex-col items-center gap-2 text-[11px] text-neutral-500 jagoo-stagger"
-                  style={{ animationDelay: '400ms' }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Lock size={12} />
-                    <span>{isAdminPortal ? 'Uso exclusivo de administración Jagoo' : 'Acceso exclusivo para locales afiliados'}</span>
-                  </div>
-                  <Link
-                    to={isAdminPortal ? '/negocio/login' : '/admin/login'}
-                    className="text-xs font-semibold text-[#008A44] hover:underline"
-                  >
-                    {isAdminPortal ? '¿Eres un local? Ir al Portal de Locales →' : 'Acceso Administrador →'}
-                  </Link>
-                </div>
+                  <p className="text-[11px] text-neutral-500 text-center leading-relaxed pt-1">
+                    Al continuar, reconoces que tus datos personales se procesarán de acuerdo con la{' '}
+                    <Link to="/privacy" className={`underline ${accentText}`}>
+                      Política de privacidad
+                    </Link>
+                    .
+                  </p>
+                </form>
               </>
             ) : (
               <>
@@ -416,14 +408,16 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                   <ArrowLeft size={15} /> Volver al inicio
                 </button>
 
-                <div className="mb-6 jagoo-stagger" style={{ animationDelay: '0ms' }}>
-                  <h1 className="font-display text-2xl font-extrabold text-neutral-900 mb-1">Recuperar acceso</h1>
+                <div className="mb-6">
+                  <h1 className="font-display text-2xl font-bold text-neutral-900 mb-1">
+                    Recuperar acceso
+                  </h1>
                   <p className="text-sm text-neutral-600">Te enviaremos un enlace a tu correo</p>
                 </div>
 
                 <form onSubmit={handleResetPassword} className="space-y-4">
-                  <div className="jagoo-stagger" style={{ animationDelay: '80ms' }}>
-                    <label htmlFor="reset-email" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <div>
+                    <label htmlFor="reset-email" className="block text-xs font-medium text-neutral-600 mb-1.5">
                       Correo electrónico
                     </label>
                     <input
@@ -434,7 +428,7 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                       onChange={e => setEmail(e.target.value)}
                       placeholder="nombre@empresa.com"
                       autoComplete="email"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#008A44] focus:shadow-[0_0_0_4px_rgba(0,138,68,0.12)] transition-all"
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:outline-none transition-all ${accentInput}`}
                     />
                   </div>
 
@@ -445,26 +439,40 @@ export default function LoginPage({ portal = 'negocio' }: { portal?: LoginPortal
                     </div>
                   )}
 
-                  <div className="jagoo-stagger" style={{ animationDelay: '160ms' }}>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="group w-full py-3 rounded-xl bg-[#008A44] hover:bg-[#008A44] disabled:opacity-60 text-white text-sm font-bold shadow-sm hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,138,68,0.22)] transition-all flex items-center justify-center gap-2"
-                    >
-                      <span>{loading ? 'Enviando...' : 'Enviar enlace de recuperación'}</span>
-                      {!loading && (
-                        <ArrowRight
-                          size={16}
-                          className="transition-transform duration-200 group-hover:translate-x-1"
-                        />
-                      )}
-                    </button>
-                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className={`w-full py-3 rounded-xl disabled:opacity-60 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${accentBtn}`}
+                  >
+                    <span>{loading ? 'Enviando...' : 'Enviar enlace de recuperación'}</span>
+                    {!loading && <ArrowRight size={15} />}
+                  </button>
                 </form>
               </>
             )}
-          </div>
-        </div>
+          </main>
+
+          {/* Pie de página: Solicitar acceso / Registrar negocio + cambio rápido de portal */}
+          <footer className="text-center space-y-2 pb-2">
+            <p className="text-sm text-neutral-700">
+              {isAdminPortal ? '¿Necesitas acceso? ' : '¿No tienes una cuenta? '}
+              <a
+                href={supportHref}
+                className={`font-semibold underline underline-offset-2 ${accentText}`}
+              >
+                {isAdminPortal ? 'Solicítalo al equipo de Jagoo' : 'Registra tu negocio en Jagoo'}
+              </a>
+            </p>
+            <div>
+              <Link
+                to={isAdminPortal ? '/negocio/login' : '/admin/login'}
+                className="text-xs text-neutral-500 hover:text-neutral-800 hover:underline"
+              >
+                {isAdminPortal ? '¿Eres un comercio? Ir al Portal de Negocios →' : 'Acceso Administrador →'}
+              </Link>
+            </div>
+          </footer>
+        </section>
       </div>
     </div>
   )
