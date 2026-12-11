@@ -27,12 +27,13 @@ interface Props {
   onToast: (msg: string) => void
 }
 
-type QueueTab = 1 | 2 | 3
+type QueueTab = 1 | 2 | 3 | 4
 
 const TAB_LABELS: Record<QueueTab, string> = {
   1: 'Nuevos',
   2: 'Armando',
   3: 'Listos',
+  4: 'Entregado',
 }
 
 function formatMoney(n: number): string {
@@ -42,7 +43,8 @@ function formatMoney(n: number): string {
 function getOrderStage(status: OrderStatus): QueueTab | null {
   if (status === 'pending') return 1
   if (status === 'accepted' || status === 'preparing') return 2
-  if (status === 'ready' || status === 'picked_up' || status === 'on_the_way') return 3
+  if (status === 'ready' || status === 'picked_up') return 3
+  if (status === 'on_the_way' || status === 'delivered') return 4
   return null
 }
 
@@ -75,10 +77,13 @@ export default function TiendaOrdersView({
   }, [dishes])
 
   const activeByTab = useMemo(() => {
-    const grouped: Record<QueueTab, Order[]> = { 1: [], 2: [], 3: [] }
+    const grouped: Record<QueueTab, Order[]> = { 1: [], 2: [], 3: [], 4: [] }
+    const last24h = Date.now() - 24 * 60 * 60 * 1000
     orders.forEach(o => {
       const stage = getOrderStage(o.status)
-      if (stage) grouped[stage].push(o)
+      if (!stage) return
+      if (stage === 4 && new Date(o.created_at).getTime() < last24h) return
+      grouped[stage].push(o)
     })
     return grouped
   }, [orders])
@@ -185,8 +190,8 @@ export default function TiendaOrdersView({
         <div className="grid grid-cols-1 lg:grid-cols-[330px_1fr] gap-4 items-start">
           {/* Cola de pedidos */}
           <div className="bg-white border border-[#E3E8E4] rounded-2xl overflow-hidden">
-            <div className="flex gap-1 p-2.5 border-b border-[#E3E8E4]" role="tablist">
-              {([1, 2, 3] as QueueTab[]).map(t => {
+            <div className="flex gap-1 p-2.5 border-b border-[#E3E8E4] overflow-x-auto" role="tablist">
+              {([1, 2, 3, 4] as QueueTab[]).map(t => {
                 const active = queueTab === t
                 const count = activeByTab[t].length
                 return (
@@ -227,7 +232,9 @@ export default function TiendaOrdersView({
                     ? 'No hay pedidos nuevos'
                     : queueTab === 2
                     ? 'Acepta un pedido para empezar a armarlo'
-                    : 'Aún no hay pedidos listos'}
+                    : queueTab === 3
+                    ? 'Aún no hay pedidos listos'
+                    : 'Sin entregas recientes hoy'}
                 </div>
               ) : (
                 currentList.map(o => {
@@ -505,13 +512,26 @@ export default function TiendaOrdersView({
                       <button
                         type="button"
                         onClick={() => {
-                          onUpdateStatus(selectedOrder.id, 'delivered')
-                          onToast('Pedido entregado. Venta registrada.')
+                          if (!selectedOrder.courier_id && selectedOrder.status !== 'picked_up') {
+                            onToast('Aún no hay repartidor asignado. Espera a que acepte el pedido.')
+                            return
+                          }
+                          onUpdateStatus(selectedOrder.id, 'on_the_way')
+                          setQueueTab(4)
+                          setSelectedId(selectedOrder.id)
+                          onToast('Pedido entregado al repartidor.')
                         }}
                         className="px-4 py-2.5 rounded-xl bg-[#0F5132] hover:brightness-110 text-white text-xs font-bold transition"
                       >
                         Entregar al repartidor
                       </button>
+                    )}
+
+                    {selectedStage === 4 && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">
+                        <Check size={14} />
+                        {selectedOrder.status === 'delivered' ? 'Entregado al cliente' : 'Entregado al repartidor · En camino'}
+                      </span>
                     )}
                   </div>
                 </div>

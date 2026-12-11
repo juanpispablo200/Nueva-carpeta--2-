@@ -207,6 +207,7 @@ fun NavGraph(
                 productViewModel  = productViewModel,
                 settingsViewModel = settingsViewModel,
                 onBackClick       = { navController.popBackStack() },
+                onChangeLocation  = { navController.navigate(Screen.Addresses.route) },
                 onOrderPlaced     = { orderId, total, needsTransferScreen ->
                     val target = if (needsTransferScreen) Screen.PaymentInstructions.createRoute(orderId, total)
                                  else Screen.Orders.route
@@ -311,6 +312,11 @@ fun NavGraph(
                     navController.navigate(Screen.RestaurantDetail.createRoute(restaurantId)) {
                         popUpTo(Screen.Home.route) { inclusive = false }
                     }
+                },
+                onRateOrder   = { orderId, restaurantName, courierName ->
+                    navController.navigate(
+                        Screen.Rating.createRoute(orderId, restaurantName, courierName ?: "")
+                    )
                 }
             )
         }

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Button
@@ -97,17 +98,26 @@ fun AddressesScreen(
     var showModeChooser by remember { mutableStateOf(false) }
     var showGpsDialog by remember { mutableStateOf(false) }
     var showMapPicker by remember { mutableStateOf(false) }
+    var editingAddress by remember { mutableStateOf<com.jagoo.app.data.repository.AddressItem?>(null) }
 
-    if (showMapPicker) {
+    if (showMapPicker || editingAddress != null) {
+        val target = editingAddress
         MapLocationPickerScreen(
-            title = "Elegir en el mapa",
+            title = if (target != null) "Modificar ubicación" else "Elegir en el mapa",
             showLabelChips = true,
             showReferenceField = true,
-            confirmButtonText = "Confirmar ubicación",
-            onBackClick = { showMapPicker = false },
+            initialLabel = target?.label?.takeIf { it in listOf("Casa", "Trabajo", "Otro") } ?: "Casa",
+            initialReference = target?.reference.orEmpty(),
+            initialLat = target?.lat,
+            initialLng = target?.lng,
+            confirmButtonText = if (target != null) "Guardar ubicación" else "Confirmar ubicación",
+            onBackClick = {
+                showMapPicker = false
+                editingAddress = null
+            },
             onConfirm = { label, fullAddr, ref, lat, lng ->
                 productViewModel.saveAddress(
-                    id = java.util.UUID.randomUUID().toString(),
+                    id = target?.id ?: java.util.UUID.randomUUID().toString(),
                     label = label,
                     fullAddress = fullAddr,
                     isPrimary = true,
@@ -116,6 +126,7 @@ fun AddressesScreen(
                     lng = lng
                 )
                 showMapPicker = false
+                editingAddress = null
             }
         )
         return
@@ -286,6 +297,18 @@ fun AddressesScreen(
                             }
 
                             IconButton(
+                                onClick = { editingAddress = addr },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Modificar ${addr.label}",
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            IconButton(
                                 onClick = { productViewModel.deleteAddress(addr.id) },
                                 modifier = Modifier.size(48.dp)
                             ) {
@@ -378,13 +401,15 @@ fun AddressesScreen(
     if (showGpsDialog) {
         AddAddressModal(
             onDismiss = { showGpsDialog = false },
-            onSave = { label, fullAddr, ref ->
+            onSave = { label, fullAddr, ref, lat, lng ->
                 productViewModel.saveAddress(
                     id = java.util.UUID.randomUUID().toString(),
                     label = label,
                     fullAddress = fullAddr,
                     isPrimary = true,
-                    reference = ref
+                    reference = ref,
+                    lat = lat,
+                    lng = lng
                 )
                 showGpsDialog = false
             }
@@ -395,7 +420,7 @@ fun AddressesScreen(
 @Composable
 private fun AddAddressModal(
     onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit
+    onSave: (String, String, String, Double?, Double?) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -403,19 +428,23 @@ private fun AddAddressModal(
     var label by remember { mutableStateOf("Casa") }
     var fullAddress by remember { mutableStateOf("") }
     var houseOrApt by remember { mutableStateOf("") }
+    var detectedLat by remember { mutableStateOf<Double?>(null) }
+    var detectedLng by remember { mutableStateOf<Double?>(null) }
     var locating by remember { mutableStateOf(false) }
     var gpsError by remember { mutableStateOf<String?>(null) }
 
     fun fetchCurrentAddress() {
         locating = true
         gpsError = null
-        detectGpsAddress(
+        detectGpsAddressWithCoords(
             context = context,
-            onResult = { detected ->
+            onResult = { detected, lat, lng ->
                 scope.launch {
                     locating = false
                     if (detected != null) {
                         fullAddress = detected
+                        detectedLat = lat
+                        detectedLng = lng
                     } else {
                         gpsError = "No se pudo obtener tu dirección. Activa el GPS o escríbela manualmente."
                     }
@@ -540,7 +569,7 @@ private fun AddAddressModal(
                     Button(
                         onClick = {
                             if (fullAddress.isNotBlank()) {
-                                onSave(label.ifBlank { "Casa" }, fullAddress.trim(), houseOrApt.trim())
+                                onSave(label.ifBlank { "Casa" }, fullAddress.trim(), houseOrApt.trim(), detectedLat, detectedLng)
                             }
                         },
                         shape = PillShape,
@@ -605,25 +634,23 @@ private fun fetchNominatimAddress(lat: Double, lon: Double): String? {
 }
 
 @SuppressLint("MissingPermission")
-internal fun detectGpsAddress(
+internal fun detectGpsAddressWithCoords(
     context: Context,
-    onResult: (String?) -> Unit
+    onResult: (address: String?, lat: Double?, lng: Double?) -> Unit
 ) {
     val fused = LocationServices.getFusedLocationProviderClient(context)
     val token = CancellationTokenSource()
     fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
         .addOnSuccessListener { loc ->
             if (loc == null) {
-                onResult(null)
+                onResult(null, null, null)
                 return@addOnSuccessListener
             }
             kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-                // 1) Intentar calle y barrio exactos vía Nominatim (OSM)
                 val osmAddress = fetchNominatimAddress(loc.latitude, loc.longitude)
                 val finalLine = if (!osmAddress.isNullOrBlank()) {
                     osmAddress
                 } else {
-                    // 2) Fallback a Geocoder de Android sin códigos Plus
                     try {
                         val geocoder = Geocoder(context, Locale("es", "EC"))
                         @Suppress("DEPRECATION")
@@ -634,9 +661,17 @@ internal fun detectGpsAddress(
                 } ?: "${String.format(Locale.US, "%.5f", loc.latitude)}, ${String.format(Locale.US, "%.5f", loc.longitude)}"
 
                 withContext(Dispatchers.Main) {
-                    onResult(finalLine)
+                    onResult(finalLine, loc.latitude, loc.longitude)
                 }
             }
         }
-        .addOnFailureListener { onResult(null) }
+        .addOnFailureListener { onResult(null, null, null) }
+}
+
+@SuppressLint("MissingPermission")
+internal fun detectGpsAddress(
+    context: Context,
+    onResult: (String?) -> Unit
+) {
+    detectGpsAddressWithCoords(context) { address, _, _ -> onResult(address) }
 }

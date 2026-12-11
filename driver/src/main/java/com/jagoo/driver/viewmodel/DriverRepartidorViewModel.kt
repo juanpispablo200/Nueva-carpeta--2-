@@ -226,7 +226,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    private fun cargarEstadoInicial() {
+    fun cargarEstadoInicial() {
         viewModelScope.launch {
             val userId = auth.currentUserOrNull()?.id ?: return@launch
             try {
@@ -241,7 +241,7 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 if (row.baseZoneLat != null && row.baseZoneLng != null) {
                     _baseZoneLatLng.value = row.baseZoneLat to row.baseZoneLng
                 }
-                _estadoVerificacion.value = row.estadoVerificacion.ifBlank { "activo" }
+                _estadoVerificacion.value = row.estadoVerificacion.ifBlank { "pendiente" }
                 _motivoVerificacion.value = row.motivoVerificacion
                 cargarVerificacion()
             } catch (_: Exception) {}
@@ -255,7 +255,10 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 val prof = supabase.from("profiles")
                     .select { filter { eq("id", userId) } }
                     .decodeSingle<DriverProfileSyncRow>()
-                _estadoVerificacion.value = prof.estadoVerificacion.ifBlank { "activo" }
+                prof.fullName?.takeIf { it.isNotBlank() }?.let { _driverName.value = it }
+                prof.plate?.takeIf { it.isNotBlank() }?.let { _driverPlate.value = it.uppercase() }
+                prof.vehicleType?.takeIf { it.isNotBlank() }?.let { _vehicleType.value = it.lowercase() }
+                _estadoVerificacion.value = prof.estadoVerificacion.ifBlank { "pendiente" }
                 _motivoVerificacion.value = prof.motivoVerificacion
                 if (prof.estadoVerificacion != "activo") _isAvailable.value = false
             } catch (_: Exception) {}

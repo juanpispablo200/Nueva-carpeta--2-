@@ -106,6 +106,8 @@ fun DriverRepartidorScreen(
     val pendingSyncCount   by repartidorViewModel.pendingSyncCount.collectAsState()
 
     LaunchedEffect(Unit) {
+        repartidorViewModel.cargarEstadoInicial()
+        repartidorViewModel.cargarPedidos()
         repartidorViewModel.cargarGanancias("today")
     }
 
@@ -241,6 +243,7 @@ fun DriverRepartidorScreen(
 
     Scaffold(
         containerColor = Color(0xFFF4F6F4),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             DriverBottomNavBar(
                 selectedTab = selectedTab,
@@ -366,16 +369,19 @@ private fun DriverBottomNavBar(
     )
     Surface(
         color = Color.White,
-        shadowElevation = 14.dp,
-        modifier = Modifier.navigationBarsPadding()
+        shadowElevation = 10.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
             HorizontalDivider(color = Color(0xFFE3EAE5), thickness = 1.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .height(56.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { (idx, label, icon) ->
@@ -720,9 +726,9 @@ private fun DriverMapHomeContent(
 
         // 3. Hoja inferior blanca estilo Uber/Rappi
         Surface(
-            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             color = Color.White,
-            shadowElevation = 14.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
@@ -730,7 +736,7 @@ private fun DriverMapHomeContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)
             ) {
                 // Manija superior
                 Box(
@@ -741,7 +747,7 @@ private fun DriverMapHomeContent(
                         .clip(CircleShape)
                         .background(Color(0xFFD5DBD7))
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
                 when {
                     activeOrder != null -> {

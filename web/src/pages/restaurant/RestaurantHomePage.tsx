@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   UtensilsCrossed, BookOpen, Tag, Store, Wine, Pill, Package, ShoppingBag, ShieldCheck,
-  Check, X, Clock, CreditCard, Banknote, RefreshCw, MessageSquare, Star
+  Check, X, Clock, CreditCard, Banknote, RefreshCw, MessageSquare, Star, Bike
 } from 'lucide-react'
 import { supabase, getMyProfile, type Profile } from '../../lib/supabase'
 import type { Restaurant, Order, Dish } from '../../lib/types'
@@ -12,7 +12,6 @@ import PromotionsEditor from '../../components/restaurant/PromotionsEditor'
 import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfileEditor'
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
-import BusinessAdminChatWidget from '../../components/restaurant/BusinessAdminChatWidget'
 import BusinessHistoryReviews from '../../components/restaurant/BusinessHistoryReviews'
 import AppLayout from '../../components/layout/AppLayout'
 
@@ -25,8 +24,8 @@ const KANBAN_COLS: {
   dotColor: string
   borderColor: string
   btnBg: string
-  nextStatus: Order['status']
-  nextLabel: string
+  nextStatus?: Order['status']
+  nextLabel?: string
 }[] = [
   {
     key: 'nuevos',
@@ -51,12 +50,20 @@ const KANBAN_COLS: {
   {
     key: 'listos',
     label: 'Listos para retirar',
-    statuses: ['ready', 'picked_up', 'on_the_way'],
+    statuses: ['ready', 'picked_up'],
+    dotColor: '#7C3AED',
+    borderColor: '#7C3AED',
+    btnBg: '#16A34A',
+    nextStatus: 'on_the_way',
+    nextLabel: 'Entregar al repartidor',
+  },
+  {
+    key: 'entregados',
+    label: 'Entregado',
+    statuses: ['on_the_way', 'delivered'],
     dotColor: '#16A34A',
     borderColor: '#16A34A',
     btnBg: '#16A34A',
-    nextStatus: 'delivered',
-    nextLabel: 'Entregar',
   },
 ]
 
@@ -338,7 +345,13 @@ export default function RestaurantHomePage() {
   const businessName = restaurant?.name ?? 'Mi Restaurante'
 
   return (
-    <AppLayout role="restaurant" userName={businessName} businessType={restaurant?.business_type}>
+    <AppLayout
+      role="restaurant"
+      userName={businessName}
+      businessType={restaurant?.business_type}
+      restaurantId={restaurant?.id}
+      restaurantName={businessName}
+    >
       {/* Barra segmentada de pestañas + interruptor global Activo / Desactivado */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
         <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 overflow-x-auto">
@@ -559,15 +572,24 @@ export default function RestaurantHomePage() {
             )}
           </div>
 
-          {/* Tablero Kanban de 3 columnas */}
+          {/* Tablero Kanban de 4 columnas: Nuevos → Preparando → Listos para retirar → Entregado */}
           {ordersLoading ? (
             <div className="flex items-center justify-center h-48">
               <RefreshCw size={22} className="animate-spin text-[#0F5132]" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
               {KANBAN_COLS.map(col => {
-                const colOrders = orders.filter(o => col.statuses.includes(o.status))
+                const last24hMs = Date.now() - 24 * 60 * 60 * 1000
+                const colOrders = orders
+                  .filter(o => {
+                    if (!col.statuses.includes(o.status)) return false
+                    if (col.key === 'entregados') {
+                      return new Date(o.created_at).getTime() >= last24hMs
+                    }
+                    return true
+                  })
+                  .slice(0, col.key === 'entregados' ? 20 : 50)
                 return (
                   <div key={col.key} className="space-y-3">
                     <h3 className="text-sm font-bold text-[#12251A] flex items-center gap-2">
@@ -577,11 +599,12 @@ export default function RestaurantHomePage() {
 
                     {colOrders.length === 0 ? (
                       <div className="border-2 border-dashed border-[#E3E8E4] rounded-2xl p-6 text-center text-xs text-[#6B7A70]">
-                        Sin pedidos aquí por ahora
+                        {col.key === 'entregados' ? 'Sin entregas recientes hoy' : 'Sin pedidos aquí por ahora'}
                       </div>
                     ) : (
                       colOrders.map(order => {
                         const isCash = (order.payment_method ?? 'cash') === 'cash'
+                        const hasDriver = Boolean(order.courier_id) || order.status === 'picked_up'
                         return (
                           <div
                             key={order.id}
@@ -604,6 +627,34 @@ export default function RestaurantHomePage() {
                                 {relativeMinutes(order.created_at)}
                               </span>
                             </div>
+
+                            {/* Estado del repartidor en Listos para retirar */}
+                            {col.key === 'listos' && (
+                              <div
+                                className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg ${
+                                  hasDriver
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                <Bike size={13} />
+                                <span>
+                                  {hasDriver ? 'Repartidor asignado · listo para entregar' : 'Esperando repartidor…'}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Sub-estado en columna Entregado */}
+                            {col.key === 'entregados' && (
+                              <div className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                                <Check size={13} />
+                                <span>
+                                  {order.status === 'delivered'
+                                    ? 'Entregado al cliente'
+                                    : 'Entregado al repartidor · En camino'}
+                                </span>
+                              </div>
+                            )}
 
                             {/* Alerta obligatoria +18 en licorerías */}
                             {(isLicoreria || order.age_check_required) && (
@@ -635,7 +686,7 @@ export default function RestaurantHomePage() {
                               )}
                             </div>
 
-                            {/* Casilla obligatoria Cédula revisada (+18) antes de entregar */}
+                            {/* Casilla informativa Cédula revisada (+18) antes de entregar */}
                             {col.key === 'listos' && (isLicoreria || order.age_check_required) && (
                               <label className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold px-2.5 py-2 rounded-xl cursor-pointer">
                                 <input
@@ -646,7 +697,7 @@ export default function RestaurantHomePage() {
                                   }
                                   className="rounded accent-[#0F5132]"
                                 />
-                                <span>Cédula revisada (+18)</span>
+                                <span>Pedido +18 verificado para entrega</span>
                               </label>
                             )}
 
@@ -667,41 +718,59 @@ export default function RestaurantHomePage() {
                                 {formatMoney(Number(order.total || 0))}
                               </span>
 
-                              <div className="flex items-center gap-1.5">
-                                {col.key === 'nuevos' && (
+                              {col.nextStatus && col.nextLabel && (
+                                <div className="flex items-center gap-1.5">
+                                  {col.key === 'nuevos' && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await updateStatus(order.id, 'cancelled')
+                                          showToast('Pedido cancelado')
+                                        } catch {
+                                          showToast('No se pudo cancelar el pedido')
+                                        }
+                                      }}
+                                      title="Rechazar pedido"
+                                      className="px-2.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      updateStatus(order.id, 'cancelled')
-                                      showToast('Pedido rechazado')
+                                    onClick={async () => {
+                                      if (col.key === 'listos' && !hasDriver) {
+                                        showToast('Aún no hay repartidor asignado. Cuando un repartidor acepte podrás entregarlo.')
+                                        return
+                                      }
+                                      if (
+                                        col.key === 'listos' &&
+                                        (isLicoreria || order.age_check_required) &&
+                                        !idCheckedMap[order.id]
+                                      ) {
+                                        showToast('Marca "Pedido +18 verificado" antes de entregar al repartidor')
+                                        return
+                                      }
+                                      try {
+                                        await updateStatus(order.id, col.nextStatus!)
+                                        showToast(
+                                          col.key === 'listos'
+                                            ? 'Pedido entregado al repartidor'
+                                            : `Pedido movido a ${col.nextLabel!.toLowerCase()}`
+                                        )
+                                      } catch {
+                                        showToast('No se pudo actualizar el estado del pedido')
+                                      }
                                     }}
-                                    title="Rechazar pedido"
-                                    className="px-2.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                                    style={{ backgroundColor: col.key === 'listos' && !hasDriver ? '#9CA3AF' : col.btnBg }}
+                                    className="px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 transition"
                                   >
-                                    <X size={14} />
+                                    <Check size={14} />
+                                    {col.nextLabel}
                                   </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (
-                                      col.key === 'listos' &&
-                                      (isLicoreria || order.age_check_required) &&
-                                      !idCheckedMap[order.id]
-                                    ) {
-                                      showToast('Marca "Cédula revisada (+18)" antes de entregar')
-                                      return
-                                    }
-                                    updateStatus(order.id, col.nextStatus)
-                                    showToast(`Pedido movido a ${col.nextLabel.toLowerCase()}`)
-                                  }}
-                                  style={{ backgroundColor: col.btnBg }}
-                                  className="px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 transition"
-                                >
-                                  <Check size={14} />
-                                  {col.nextLabel}
-                                </button>
-                              </div>
+                                </div>
+                              )}
                             </div>
                           </div>
                         )
@@ -774,15 +843,6 @@ export default function RestaurantHomePage() {
             </span>
           )}
         </button>
-      )}
-
-      {/* Chat flotante independiente con Administrador Jagoo (abajo-derecha; encima de Chat clientes en farmacia) */}
-      {restaurant && (
-        <BusinessAdminChatWidget
-          restaurantId={restaurant.id}
-          restaurantName={restaurant.name}
-          offsetAbovePharmacyFab={isFarmacia && tab !== 'chat'}
-        />
       )}
 
       {/* Toast flotante */}

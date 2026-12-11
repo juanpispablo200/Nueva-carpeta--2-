@@ -113,51 +113,91 @@ class DriverAuthViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // ── Crear / Registrar Repartidor en Supabase ─────────────────────────────
-    fun registerDriver() {
-        if (_email.value.isBlank() || _password.value.isBlank()) {
-            _state.value = DriverAuthState.Error("Completa email y contraseña para registrarte")
+    fun registerDriver(
+        fullName: String = "",
+        phone: String = "",
+        vehicleType: String = "moto",
+        plate: String = ""
+    ) {
+        val cleanName  = fullName.trim()
+        val cleanPhone = phone.trim()
+        val cleanEmail = _email.value.trim()
+        val cleanPass  = _password.value
+        val cleanPlate = plate.trim().uppercase()
+
+        if (cleanName.length < 3) {
+            _state.value = DriverAuthState.Error("Ingresa tu nombre completo (mínimo 3 caracteres)")
             return
         }
-        if (_password.value.length < 6) {
+        val normalizedPhone = com.jagoo.driver.util.PhoneRules.dialable(cleanPhone)
+        if (cleanPhone.isNotBlank() && normalizedPhone == null) {
+            _state.value = DriverAuthState.Error("Ingresa un número celular válido (ej. 0991234567)")
+            return
+        }
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            _state.value = DriverAuthState.Error("Ingresa un correo electrónico válido")
+            return
+        }
+        if (cleanPass.length < 6) {
             _state.value = DriverAuthState.Error("La contraseña debe tener al menos 6 caracteres")
             return
         }
         viewModelScope.launch {
             _state.value = DriverAuthState.Loading
             try {
-                withTimeout(10_000L) {
+                withTimeout(12_000L) {
                     auth.signUpWith(Email) {
-                        email    = _email.value.trim()
-                        password = _password.value
+                        email    = cleanEmail
+                        password = cleanPass
                         data     = kotlinx.serialization.json.buildJsonObject {
-                            put("full_name", kotlinx.serialization.json.JsonPrimitive("Repartidor Jagoo"))
+                            put("full_name", kotlinx.serialization.json.JsonPrimitive(cleanName))
+                            put("phone", kotlinx.serialization.json.JsonPrimitive(normalizedPhone ?: cleanPhone))
                             put("role", kotlinx.serialization.json.JsonPrimitive("repartidor"))
+                            put("vehicle_type", kotlinx.serialization.json.JsonPrimitive(vehicleType.lowercase().ifBlank { "moto" }))
+                            if (cleanPlate.isNotBlank()) {
+                                put("plate", kotlinx.serialization.json.JsonPrimitive(cleanPlate))
+                            }
                         }
                     }
                 }
-                try {
-                    withTimeout(8_000L) {
-                        auth.signInWith(Email) {
-                            email    = _email.value.trim()
-                            password = _password.value
-                        }
-                    }
-                } catch (_: Exception) {}
-
-                val userId = auth.currentUserOrNull()?.id
-                if (userId != null) {
+                // Si Supabase no inició sesión automáticamente tras signUp, iniciar sesión
+                if (auth.currentSessionOrNull() == null) {
                     try {
-                        supabase.from("profiles").upsert(mapOf(
-                            "id" to userId,
-                            "full_name" to "Repartidor Jagoo",
-                            "role" to "repartidor",
-                            "is_active" to true,
-                            "is_available" to true
-                        ))
+                        withTimeout(10_000L) {
+                            auth.signInWith(Email) {
+                                email    = cleanEmail
+                                password = cleanPass
+                            }
+                        }
                     } catch (_: Exception) {}
                 }
 
-                resolveDriverRole()
+                if (auth.currentUserOrNull() == null) {
+                    _state.value = DriverAuthState.Error("Cuenta creada. Revisa tu correo para confirmarla e inicia sesión.")
+                    return@launch
+                }
+
+                // Esperar brevemente al trigger handle_new_user si aún está creando el perfil
+                var resolved = false
+                for (attempt in 0..2) {
+                    val userId = auth.currentUserOrNull()?.id ?: break
+                    val hasProfile = try {
+                        withTimeout(5_000L) {
+                            supabase.from("profiles")
+                                .select { filter { eq("id", userId) } }
+                                .decodeSingleOrNull<DriverProfileRole>()
+                        } != null
+                    } catch (_: Exception) { false }
+                    if (hasProfile) {
+                        resolved = true
+                        break
+                    }
+                    kotlinx.coroutines.delay(500L)
+                }
+
+                if (resolved || auth.currentUserOrNull() != null) {
+                    resolveDriverRole()
+                }
             } catch (e: TimeoutCancellationException) {
                 _state.value = DriverAuthState.Error("Sin conexión. Verifica tu internet")
             } catch (e: Exception) {

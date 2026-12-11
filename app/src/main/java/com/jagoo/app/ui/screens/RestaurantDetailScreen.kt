@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Search
@@ -105,6 +106,10 @@ fun RestaurantDetailScreen(
     }
 
     val favoriteIds by productViewModel.favoriteRestaurantIds.collectAsState()
+    val promotions by productViewModel.promotions.collectAsState()
+    val activePromo = remember(promotions, restaurantId) {
+        promotions.firstOrNull { it.restaurantId == restaurantId }
+    }
     val cartItems by cartViewModel.cartItems.collectAsState()
 
     val isFav = favoriteIds.contains(restaurantId)
@@ -385,6 +390,55 @@ fun RestaurantDetailScreen(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (activePromo != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = JagooGreenLight,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (activePromo.promoType == "free_delivery") Icons.Default.LocalShipping else Icons.Default.LocalOffer,
+                                contentDescription = null,
+                                tint = JagooGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (activePromo.promoType == "free_delivery") {
+                                        if (activePromo.minOrder > 0.0) {
+                                            "Envío gratis en pedidos desde $${String.format(Locale.US, "%.2f", activePromo.minOrder)}"
+                                        } else {
+                                            "¡Envío gratis en este negocio!"
+                                        }
+                                    } else {
+                                        "${activePromo.title} (-${activePromo.discountPercent}%)"
+                                    },
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.5.sp,
+                                    color = JagooGreen
+                                )
+                                Text(
+                                    text = if (activePromo.minOrder > 0.0 && activePromo.promoType != "free_delivery") {
+                                        "Aplica automáticamente desde $${String.format(Locale.US, "%.2f", activePromo.minOrder)} al confirmar."
+                                    } else {
+                                        "Se aplica automáticamente en el total de tu pedido."
+                                    },
+                                    fontFamily = PoppinsFontFamily,
+                                    fontSize = 11.sp,
+                                    color = JagooTextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
 
                 if (restaurant.businessType.equals("farmacia", ignoreCase = true)) {
                     Spacer(modifier = Modifier.height(10.dp))

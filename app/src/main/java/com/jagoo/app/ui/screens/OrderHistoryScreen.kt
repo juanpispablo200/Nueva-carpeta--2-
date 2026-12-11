@@ -70,14 +70,17 @@ import java.util.Locale
 fun OrderHistoryScreen(
     cartViewModel: CartViewModel,
     onBackClick: () -> Unit,
-    onReorder: (restaurantId: String) -> Unit = {}
+    onReorder: (restaurantId: String) -> Unit = {},
+    onRateOrder: (orderId: String, restaurantName: String, courierName: String?) -> Unit = { _, _, _ -> }
 ) {
     val history        by cartViewModel.orderHistory.collectAsState()
     val historyLoading by cartViewModel.historyLoading.collectAsState()
     val historyError   by cartViewModel.historyError.collectAsState()
+    val ratedIds       by cartViewModel.ratedOrderIdsFlow.collectAsState()
 
     LaunchedEffect(Unit) {
         cartViewModel.refreshOrderHistory()
+        cartViewModel.loadRatedOrderIds()
     }
 
     Column(
@@ -213,12 +216,16 @@ fun OrderHistoryScreen(
                             }
 
                             // Badge con estado real del pedido
-                            val (badgeText, badgeColor) = when (order.statusStep) {
-                                OrderStatusStep.CONFIRMED  -> "Confirmado" to JagooGreen
-                                OrderStatusStep.PREPARING  -> "En cocina" to Color(0xFFBF360C)
-                                OrderStatusStep.READY      -> "Listo" to Color(0xFF7B1FA2)
-                                OrderStatusStep.IN_TRANSIT -> "En camino" to Color(0xFF1565C0)
-                                OrderStatusStep.DELIVERED  -> "Entregado" to JagooGreen
+                            val (badgeText, badgeColor) = if (order.rawStatus == "cancelled" || order.rawStatus == "rejected") {
+                                "Cancelado" to JagooRed
+                            } else {
+                                when (order.statusStep) {
+                                    OrderStatusStep.CONFIRMED  -> "Confirmado" to JagooGreen
+                                    OrderStatusStep.PREPARING  -> "En cocina" to Color(0xFFBF360C)
+                                    OrderStatusStep.READY      -> "Listo" to Color(0xFF7B1FA2)
+                                    OrderStatusStep.IN_TRANSIT -> "En camino" to Color(0xFF1565C0)
+                                    OrderStatusStep.DELIVERED  -> "Entregado" to JagooGreen
+                                }
                             }
                             Box(
                                 modifier = Modifier
@@ -254,18 +261,39 @@ fun OrderHistoryScreen(
                                 )
                             }
 
-                            // "Volver a Pedir" funcional — navega al restaurante
-                            if (order.statusStep == OrderStatusStep.DELIVERED) {
-                                Button(
-                                    onClick = { onReorder(order.restaurantId) },
-                                    shape = PillShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Text("Volver a Pedir",
-                                        fontFamily = PoppinsFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp, color = JagooGreen)
+                            // "Calificar" (si no ha sido calificado aún) + "Volver a Pedir"
+                            if (order.statusStep == OrderStatusStep.DELIVERED && order.rawStatus == "delivered") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (order.id !in ratedIds) {
+                                        Button(
+                                            onClick = {
+                                                cartViewModel.resolveOrderForRating(order) { id, rest, courier ->
+                                                    onRateOrder(id, rest, courier)
+                                                }
+                                            },
+                                            shape = PillShape,
+                                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                            modifier = Modifier.height(48.dp)
+                                        ) {
+                                            Text("Calificar",
+                                                fontFamily = PoppinsFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.sp, color = Color.White)
+                                        }
+                                    }
+                                    Button(
+                                        onClick = { onReorder(order.restaurantId) },
+                                        shape = PillShape,
+                                        colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(48.dp)
+                                    ) {
+                                        Text("Volver a Pedir",
+                                            fontFamily = PoppinsFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp, color = JagooGreen)
+                                    }
                                 }
                             }
                         }

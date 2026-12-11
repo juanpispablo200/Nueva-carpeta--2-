@@ -115,9 +115,9 @@ fun HomeScreen(
         val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
-            detectGpsAddress(context) { addr ->
+            detectGpsAddressWithCoords(context) { addr, lat, lng ->
                 if (!addr.isNullOrBlank()) {
-                    productViewModel.updateCurrentGpsAddress(addr)
+                    productViewModel.updateCurrentGpsAddress(addr, lat, lng)
                 }
             }
         }
@@ -131,9 +131,9 @@ fun HomeScreen(
             context, Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (hasFine || hasCoarse) {
-            detectGpsAddress(context) { addr ->
+            detectGpsAddressWithCoords(context) { addr, lat, lng ->
                 if (!addr.isNullOrBlank()) {
-                    productViewModel.updateCurrentGpsAddress(addr)
+                    productViewModel.updateCurrentGpsAddress(addr, lat, lng)
                 }
             }
         } else {
@@ -428,9 +428,29 @@ fun HomeScreen(
                         .padding(horizontal = JagooSpacing.md),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    val promoByRest = androidx.compose.runtime.remember(promotions) {
+                        promotions.associateBy { it.restaurantId }
+                    }
                     restaurants.forEach { restaurant ->
+                        val activePromo = promoByRest[restaurant.id]
+                        val syncedRestaurant = when {
+                            activePromo != null -> {
+                                val badgeLabel = if (activePromo.promoType == "free_delivery") {
+                                    if (activePromo.minOrder > 0.0) {
+                                        "Envío gratis desde $${String.format(java.util.Locale.US, "%.0f", activePromo.minOrder)}"
+                                    } else {
+                                        "Envío gratis"
+                                    }
+                                } else {
+                                    activePromo.title.ifBlank { "${activePromo.discountPercent}% OFF" }
+                                }
+                                restaurant.copy(isOffer = true, offerText = badgeLabel)
+                            }
+                            promotions.isNotEmpty() -> restaurant.copy(isOffer = false, offerText = null)
+                            else -> restaurant
+                        }
                         RestaurantCard(
-                            restaurant = restaurant,
+                            restaurant = syncedRestaurant,
                             isFavorite = favoriteIds.contains(restaurant.id),
                             onFavoriteToggle = { productViewModel.toggleFavorite(restaurant.id) },
                             onClick = { onNavigateToRestaurant(restaurant.id) }

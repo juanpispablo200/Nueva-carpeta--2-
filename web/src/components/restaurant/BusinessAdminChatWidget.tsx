@@ -15,10 +15,12 @@ export default function BusinessAdminChatWidget({
   restaurantId,
   restaurantName,
   offsetAbovePharmacyFab = false,
+  variant = 'sidebar',
 }: {
   restaurantId: string
   restaurantName: string
   offsetAbovePharmacyFab?: boolean
+  variant?: 'sidebar' | 'floating'
 }) {
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<AdminBizMsg[]>([])
@@ -92,30 +94,56 @@ export default function BusinessAdminChatWidget({
   }
 
   const posClass = offsetAbovePharmacyFab ? 'bottom-20 right-5' : 'bottom-5 right-5'
+  const panelPosClass =
+    variant === 'sidebar'
+      ? 'fixed bottom-4 left-4 md:left-[calc(var(--sidebar-w)+16px)] z-50'
+      : 'fixed bottom-5 right-5 z-50'
 
   return (
     <>
-      {/* Botón flotante abajo a la derecha (sin tapar la barra lateral; en farmacias queda encima de Chat clientes) */}
-      {!open && (
+      {variant === 'sidebar' ? (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(o => !o)}
           aria-label="Abrir chat con Administrador Jagoo"
-          className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#0B4624] shadow-xl border border-[#0B4624]/20 hover:brightness-95 transition font-bold text-sm`}
+          aria-expanded={open}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FFD600] text-[#063D1E] shadow-sm hover:brightness-95 transition font-bold text-sm"
         >
-          <Headphones size={18} />
-          <span>Soporte Admin</span>
+          <Headphones size={17} className="shrink-0" />
+          <span className="flex-1 text-left truncate">Soporte Admin</span>
           {unreadCount > 0 && (
-            <span className="ml-0.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold">
+            <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold">
               {unreadCount}
             </span>
           )}
         </button>
+      ) : (
+        !open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Abrir chat con Administrador Jagoo"
+            className={`fixed ${posClass} z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-[#FFD60A] text-[#0B4624] shadow-xl border border-[#0B4624]/20 hover:brightness-95 transition font-bold text-sm`}
+          >
+            <Headphones size={18} />
+            <span>Soporte Admin</span>
+            {unreadCount > 0 && (
+              <span className="ml-0.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+        )
       )}
 
-      {/* Ventana flotante de chat con Administrador */}
+      {/* Ventana de chat con Administrador (anclada al costado del sidebar para no tapar botones de pedidos) */}
       {open && (
-        <div className="fixed bottom-5 right-5 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col">
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="Soporte Administrador"
+          className={`${panelPosClass} w-[340px] max-w-[calc(100vw-2rem)] bg-white text-gray-900 rounded-2xl shadow-2xl border border-[#DCE8E0] overflow-hidden flex flex-col`}
+        >
           <div className="bg-[#0B4624] text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-[#FFD60A] text-[#0B4624] flex items-center justify-center shrink-0">

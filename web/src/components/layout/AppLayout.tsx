@@ -7,10 +7,12 @@ import type { UserRole } from '../../lib/supabase'
 import type { BusinessType } from '../../lib/types'
 
 interface Props {
-  role:          UserRole
-  userName:      string
-  businessType?: BusinessType
-  children:      ReactNode
+  role:            UserRole
+  userName:        string
+  businessType?:   BusinessType
+  restaurantId?:   string
+  restaurantName?: string
+  children:        ReactNode
 }
 
 interface AlertOrder {
@@ -22,7 +24,7 @@ interface AlertOrder {
   created_at: string
 }
 
-export default function AppLayout({ role, userName, businessType, children }: Props) {
+export default function AppLayout({ role, userName, businessType, restaurantId, restaurantName, children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [alerts, setAlerts] = useState<AlertOrder[]>([])
@@ -115,7 +117,12 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
       </a>
 
       <div className="hidden md:block">
-        <Sidebar role={role} businessType={businessType} />
+        <Sidebar
+          role={role}
+          businessType={businessType}
+          restaurantId={restaurantId}
+          restaurantName={restaurantName}
+        />
       </div>
 
       {/* Sidebar mobile – overlay */}
@@ -127,7 +134,13 @@ export default function AppLayout({ role, userName, businessType, children }: Pr
             aria-hidden
           />
           <div className="absolute left-0 top-0 bottom-0 w-[var(--sidebar-w)] animate-in">
-            <Sidebar role={role} businessType={businessType} onNavigate={() => setSidebarOpen(false)} />
+            <Sidebar
+              role={role}
+              businessType={businessType}
+              restaurantId={restaurantId}
+              restaurantName={restaurantName}
+              onNavigate={() => setSidebarOpen(false)}
+            />
           </div>
         </div>
       )}

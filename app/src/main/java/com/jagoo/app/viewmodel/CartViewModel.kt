@@ -95,16 +95,240 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeOrder = MutableStateFlow<ActiveOrder?>(null)
     val activeOrder: StateFlow<ActiveOrder?> = _activeOrder.asStateFlow()
 
-    private val ratedOrderIds = mutableSetOf<String>()
+    private val _ratedOrderIds = MutableStateFlow<Set<String>>(emptySet())
+    val ratedOrderIdsFlow: StateFlow<Set<String>> = _ratedOrderIds.asStateFlow()
+
+    private val acknowledgedCancelledIds = mutableSetOf<String>()
+
+    /** Pedido recién entregado pendiente de abrir RatingScreen (funciona para efectivo y transferencia). */
+    private val _pendingRatingOrder = MutableStateFlow<ActiveOrder?>(null)
+    val pendingRatingOrder: StateFlow<ActiveOrder?> = _pendingRatingOrder.asStateFlow()
+
+    /** Pedido recién cancelado por el restaurante pendiente de mostrar ventana emergente. */
+    private val _cancelledOrderAlert = MutableStateFlow<ActiveOrder?>(null)
+    val cancelledOrderAlert: StateFlow<ActiveOrder?> = _cancelledOrderAlert.asStateFlow()
 
     fun markOrderRated(orderId: String) {
-        if (orderId.isNotBlank()) ratedOrderIds.add(orderId)
+        if (orderId.isBlank()) return
+        val updated = _ratedOrderIds.value + orderId
+        _ratedOrderIds.value = updated
+        cartPrefs.edit().putStringSet("rated_order_ids_v1", updated).apply()
+        if (cartPrefs.getString("tracked_order_id", null) == orderId) {
+            cartPrefs.edit().remove("tracked_order_id").apply()
+        }
+        if (_pendingRatingOrder.value?.id == orderId) {
+            _pendingRatingOrder.value = null
+        }
     }
 
-    fun isOrderRated(orderId: String): Boolean = orderId in ratedOrderIds
+    fun isOrderRated(orderId: String): Boolean = orderId in _ratedOrderIds.value
+
+    fun consumePendingRatingOrder() {
+        _pendingRatingOrder.value = null
+    }
+
+    fun onOrderCancelledDetected(order: ActiveOrder) {
+        if (order.id.isBlank() || order.id in acknowledgedCancelledIds) return
+        _cancelledOrderAlert.value = order
+    }
+
+    fun dismissCancelledOrderAlert(orderId: String) {
+        if (orderId.isNotBlank()) {
+            acknowledgedCancelledIds.add(orderId)
+            cartPrefs.edit().putStringSet("ack_cancelled_ids_v1", acknowledgedCancelledIds.toSet()).apply()
+            if (cartPrefs.getString("tracked_order_id", null) == orderId) {
+                cartPrefs.edit().remove("tracked_order_id").apply()
+            }
+        }
+        _cancelledOrderAlert.value = null
+        if (_activeOrder.value?.id == orderId || _activeOrder.value?.rawStatus in setOf("cancelled", "rejected")) {
+            _activeOrder.value = null
+        }
+        refreshOrderHistory()
+    }
 
     fun clearActiveOrder() {
+        val currentId = _activeOrder.value?.id
+        if (currentId != null && cartPrefs.getString("tracked_order_id", null) == currentId) {
+            cartPrefs.edit().remove("tracked_order_id").apply()
+        }
         _activeOrder.value = null
+    }
+
+    /** Sincroniza los IDs de pedidos ya calificados desde Supabase para el botón Calificar en Historial. */
+    fun loadRatedOrderIds() {
+        viewModelScope.launch {
+            try {
+                val uid = SupabaseClient.client.auth.currentUserOrNull()?.id ?: return@launch
+                val rows = withTimeout(10_000L) {
+                    SupabaseClient.client.from("ratings")
+                        .select { filter { eq("customer_id", uid) } }
+                        .decodeList<RatedOrderIdRow>()
+                }
+                val merged = _ratedOrderIds.value + rows.map { it.orderId }.filter { it.isNotBlank() }
+                _ratedOrderIds.value = merged
+                cartPrefs.edit().putStringSet("rated_order_ids_v1", merged).apply()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Resuelve el nombre del repartidor (incluso si ya fue entregado) antes de abrir RatingScreen. */
+    fun resolveOrderForRating(
+        order: ActiveOrder,
+        onReady: (orderId: String, restaurantName: String, courierName: String?) -> Unit
+    ) {
+        viewModelScope.launch {
+            var courierName = order.courier?.name?.takeIf { it.isNotBlank() }
+            if (courierName == null) {
+                courierName = fetchCourierNameForOrder(order.id)
+            }
+            onReady(order.id, order.restaurantName, courierName)
+        }
+    }
+
+    private suspend fun fetchCourierNameForOrder(orderId: String): String? {
+        return try {
+            val supabase = SupabaseClient.client
+            val rows = withTimeout(8_000L) {
+                supabase.postgrest.rpc("get_order_contact", buildJsonObject {
+                    put("p_order_id", orderId)
+                }).decodeList<CartOrderContactDto>()
+            }
+            val fromRpc = rows.firstOrNull()?.courierName?.takeIf { it.isNotBlank() }
+            if (fromRpc != null) return fromRpc
+            val orderRow = withTimeout(8_000L) {
+                supabase.from("orders")
+                    .select { filter { eq("id", orderId) } }
+                    .decodeSingleOrNull<com.jagoo.app.data.remote.OrderDto>()
+            }
+            if (!orderRow?.courierId.isNullOrBlank()) "Repartidor Jagoo" else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Vigila globalmente el pedido en curso (efectivo o transferencia) aunque el usuario
+     * navegue por otras pestañas o salga a la app bancaria:
+     * - Si pasa a delivered sin calificar -> dispara RatingScreen con negocio y repartidor.
+     * - Si pasa a cancelled -> dispara ventana emergente de pedido cancelado.
+     */
+    fun checkTrackedOrderNow() {
+        val targetId = _activeOrder.value?.id ?: cartPrefs.getString("tracked_order_id", null) ?: return
+        if (targetId.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val supabase = SupabaseClient.client
+                if (supabase.auth.currentUserOrNull() == null) return@launch
+                val row = withTimeout(10_000L) {
+                    supabase.from("orders")
+                        .select { filter { eq("id", targetId) } }
+                        .decodeSingleOrNull<com.jagoo.app.data.remote.OrderDto>()
+                } ?: return@launch
+
+                when (row.status.lowercase()) {
+                    "delivered" -> {
+                        if (isOrderRated(targetId)) {
+                            clearActiveOrder()
+                            return@launch
+                        }
+                        val alreadyRatedInDb = try {
+                            val r = withTimeout(8_000L) {
+                                supabase.postgrest.rpc("get_order_rating", buildJsonObject {
+                                    put("p_order_id", targetId)
+                                }).decodeList<ExistingRatingCheckRow>()
+                            }
+                            r.isNotEmpty()
+                        } catch (_: Exception) { false }
+
+                        if (alreadyRatedInDb) {
+                            markOrderRated(targetId)
+                            clearActiveOrder()
+                        } else if (_pendingRatingOrder.value?.id != targetId) {
+                            val courierName = fetchCourierNameForOrder(targetId)
+                                ?: if (!row.courierId.isNullOrBlank()) "Repartidor Jagoo" else null
+                            val base = _activeOrder.value?.takeIf { it.id == targetId } ?: toActiveFromDto(row)
+                            val updated = base.copy(
+                                statusStep = OrderStatusStep.DELIVERED,
+                                timelineItems = buildTimeline("delivered"),
+                                rawStatus = "delivered",
+                                paymentStatus = row.paymentStatus ?: base.paymentStatus,
+                                courier = courierName?.let {
+                                    base.courier?.copy(name = it) ?: com.jagoo.app.data.CourierInfo(name = it, vehicle = "", plate = "")
+                                } ?: base.courier
+                            )
+                            _activeOrder.value = updated
+                            _pendingRatingOrder.value = updated
+                            refreshOrderHistory()
+                        }
+                    }
+                    "cancelled", "rejected" -> {
+                        if (targetId !in acknowledgedCancelledIds && _cancelledOrderAlert.value?.id != targetId) {
+                            val base = _activeOrder.value?.takeIf { it.id == targetId } ?: toActiveFromDto(row)
+                            val cancelledOrder = base.copy(
+                                rawStatus = "cancelled",
+                                cancelReason = row.cancelReason ?: base.cancelReason
+                            )
+                            _cancelledOrderAlert.value = cancelledOrder
+                            refreshOrderHistory()
+                        } else if (targetId in acknowledgedCancelledIds) {
+                            clearActiveOrder()
+                        }
+                    }
+                    else -> {
+                        val current = _activeOrder.value
+                        if (current == null || current.id == targetId) {
+                            val updated = toActiveFromDto(row)
+                            _activeOrder.value = if (current != null && current.id == targetId) {
+                                updated.copy(
+                                    items = current.items.ifEmpty { updated.items },
+                                    courier = current.courier ?: updated.courier
+                                )
+                            } else {
+                                updated
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun toActiveFromDto(row: com.jagoo.app.data.remote.OrderDto): ActiveOrder {
+        val step = when (row.status.lowercase()) {
+            "pending", "accepted" -> OrderStatusStep.CONFIRMED
+            "preparing"           -> OrderStatusStep.PREPARING
+            "ready"               -> OrderStatusStep.READY
+            "picked_up",
+            "on_the_way"          -> OrderStatusStep.IN_TRANSIT
+            "delivered"           -> OrderStatusStep.DELIVERED
+            else                  -> OrderStatusStep.CONFIRMED
+        }
+        return ActiveOrder(
+            id = row.id,
+            restaurantId = row.restaurantId,
+            restaurantName = row.restaurantName,
+            restaurantLogoUrl = row.restaurantLogoUrl,
+            items = emptyList(),
+            subtotal = row.subtotal,
+            deliveryFee = row.deliveryFee,
+            total = row.total,
+            estimatedMinutes = 25,
+            statusStep = step,
+            timelineItems = buildTimeline(row.status),
+            courier = row.courierName?.takeIf { it.isNotBlank() }?.let {
+                com.jagoo.app.data.CourierInfo(it, row.courierVehicle.orEmpty(), row.courierPlate.orEmpty())
+            },
+            rawStatus = row.status,
+            paymentMethod = row.paymentMethod ?: "cash",
+            paymentStatus = row.paymentStatus ?: "pending",
+            changeDue = row.changeDue,
+            transferDeadlineMillis = parseIsoMillis(row.transferDeadline),
+            cancelReason = row.cancelReason,
+            ageCheckRequired = row.ageCheckRequired,
+            prescriptionRequired = row.prescriptionRequired,
+            prescriptionStatus = row.prescriptionStatus ?: "none"
+        )
     }
 
     // ── Historial de pedidos ──────────────────────────────────────────────────
@@ -121,6 +345,8 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
     private val cartPrefs = application.getSharedPreferences("jagoo_cart_prefs", Context.MODE_PRIVATE)
 
     init {
+        _ratedOrderIds.value = cartPrefs.getStringSet("rated_order_ids_v1", emptySet()).orEmpty()
+        acknowledgedCancelledIds.addAll(cartPrefs.getStringSet("ack_cancelled_ids_v1", emptySet()).orEmpty())
         // Restaurar carrito guardado en disco para que nunca se pierdan los productos agregados
         _cartItems.value = loadPersistedCart()
         // Cargar historial al iniciar (desde local como fallback inicial)
@@ -220,6 +446,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
      * al salir a otra aplicación o reiniciar Jagoo.
      */
     fun restoreActiveOrderIfNeeded() {
+        loadRatedOrderIds()
         viewModelScope.launch {
             try {
                 val remote = supabaseRepo.getOrderHistorySuspend()
@@ -230,8 +457,15 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (latestActive != null) {
                         _activeOrder.value = latestActive
-                    } else if (_activeOrder.value?.rawStatus in setOf("delivered", "cancelled", "rejected")) {
-                        _activeOrder.value = null
+                        cartPrefs.edit().putString("tracked_order_id", latestActive.id).apply()
+                    } else {
+                        // Revisar si el último pedido seguido pasó a delivered o cancelled mientras el usuario estaba fuera
+                        checkTrackedOrderNow()
+                        if (_activeOrder.value?.rawStatus in setOf("delivered", "cancelled", "rejected") &&
+                            _pendingRatingOrder.value == null && _cancelledOrderAlert.value == null
+                        ) {
+                            _activeOrder.value = null
+                        }
                     }
                 }
             } catch (_: Exception) {
@@ -368,29 +602,86 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getSubtotal() = _cartItems.value.sumOf { it.totalPrice }
 
-    // ── Promoción vigente del negocio (la aplica el servidor; aquí solo se muestra) ──
+    // ── Promociones vigentes de los negocios en el carrito (porcentaje o envío gratis) ──
     private val _promo = MutableStateFlow<com.jagoo.app.data.remote.RestaurantPromoDto?>(null)
     val promo: StateFlow<com.jagoo.app.data.remote.RestaurantPromoDto?> = _promo.asStateFlow()
 
-    /** Mismo cálculo que create_order: porcentaje sobre el subtotal, redondeado a centavos. */
+    private val _storePromos = MutableStateFlow<Map<String, com.jagoo.app.data.remote.RestaurantPromoDto>>(emptyMap())
+    val storePromos: StateFlow<Map<String, com.jagoo.app.data.remote.RestaurantPromoDto>> = _storePromos.asStateFlow()
+
+    /** Mismo cálculo que create_order: porcentaje sobre el subtotal de cada negocio si cumple min_order. */
     fun promoDiscount(): Double {
-        val pct = _promo.value?.discountPercent ?: return 0.0
-        return Math.round(getSubtotal() * pct) / 100.0
+        val items = _cartItems.value
+        if (items.isEmpty()) return 0.0
+        val promos = _storePromos.value
+        var totalDiscount = 0.0
+        val byStore = items.groupBy { it.restaurantId }
+        for ((storeId, storeItems) in byStore) {
+            val p = promos[storeId] ?: if (storeId == currentRestaurantId) _promo.value else null
+            if (p != null && p.promoType != "free_delivery" && p.discountPercent > 0) {
+                val storeSub = storeItems.sumOf { it.totalPrice }
+                if (storeSub + 0.0001 >= p.minOrder) {
+                    totalDiscount += Math.round(storeSub * p.discountPercent) / 100.0
+                }
+            }
+        }
+        return totalDiscount
     }
 
-    /** Consulta la promoción vigente del negocio del carrito. Sin red o sin promoción: ninguna. */
+    /** True cuando el negocio principal del carrito tiene promoción vigente de Envío gratis y cumple min_order. */
+    fun isFreeDeliveryApplied(): Boolean {
+        val restId = currentRestaurantId ?: return false
+        val p = _storePromos.value[restId] ?: _promo.value ?: return false
+        if (p.promoType != "free_delivery") return false
+        val storeSub = _cartItems.value.filter { it.restaurantId == restId }.sumOf { it.totalPrice }
+        return storeSub + 0.0001 >= p.minOrder
+    }
+
+    /** Tarifa de envío que paga el cliente (0.0 si aplica Envío gratis). */
+    fun effectiveDeliveryFee(): Double = if (isFreeDeliveryApplied()) 0.0 else deliveryFee
+
+    /** Si hay promoción con monto mínimo y aún falta agregar dinero, devuelve (títuloPromo, faltante). */
+    fun promoMissingAmount(): Pair<String, Double>? {
+        val restId = currentRestaurantId ?: return null
+        val p = _storePromos.value[restId] ?: _promo.value ?: return null
+        if (p.minOrder <= 0.0) return null
+        val storeSub = _cartItems.value.filter { it.restaurantId == restId }.sumOf { it.totalPrice }
+        val diff = p.minOrder - storeSub
+        if (diff <= 0.01) return null
+        val label = if (p.promoType == "free_delivery") "Envío gratis" else "${p.discountPercent}% OFF"
+        return label to diff
+    }
+
+    /** Consulta la promoción vigente de todos los negocios en el carrito. */
     fun refreshPromo() {
-        val restId = currentRestaurantId
-        if (restId == null) { _promo.value = null; return }
+        val storeIds = _cartItems.value.map { it.restaurantId }.distinct()
+        if (storeIds.isEmpty()) {
+            _promo.value = null
+            _storePromos.value = emptyMap()
+            return
+        }
         viewModelScope.launch {
-            _promo.value = try {
-                withTimeout(10_000L) {
-                    SupabaseClient.client.postgrest
-                        .rpc("get_restaurant_promo", buildJsonObject { put("p_restaurant_id", restId) })
-                        .decodeList<com.jagoo.app.data.remote.RestaurantPromoDto>()
-                        .firstOrNull()
-                }
-            } catch (_: Exception) { null }
+            val resolved = mutableMapOf<String, com.jagoo.app.data.remote.RestaurantPromoDto>()
+            for (storeId in storeIds) {
+                val found = try {
+                    withTimeout(10_000L) {
+                        try {
+                            SupabaseClient.client.postgrest
+                                .rpc("get_restaurant_promo_v2", buildJsonObject { put("p_restaurant_id", storeId) })
+                                .decodeList<com.jagoo.app.data.remote.RestaurantPromoDto>()
+                                .firstOrNull()
+                        } catch (_: Exception) {
+                            SupabaseClient.client.postgrest
+                                .rpc("get_restaurant_promo", buildJsonObject { put("p_restaurant_id", storeId) })
+                                .decodeList<com.jagoo.app.data.remote.RestaurantPromoDto>()
+                                .firstOrNull()
+                        }
+                    }
+                } catch (_: Exception) { null }
+                if (found != null) resolved[storeId] = found
+            }
+            _storePromos.value = resolved
+            _promo.value = currentRestaurantId?.let { resolved[it] }
         }
     }
 
@@ -424,7 +715,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getTotal(): Double {
         val discount = _couponDiscount.value
-        return (getSubtotal() - promoDiscount() + deliveryFee - discount).coerceAtLeast(0.0)
+        return (getSubtotal() - promoDiscount() + effectiveDeliveryFee() - discount).coerceAtLeast(0.0)
     }
 
     fun getItemQuantity(dishId: String) =
@@ -594,6 +885,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
     fun clearCart() {
         _cartItems.value = emptyList()
         _promo.value = null
+        _storePromos.value = emptyMap()
         persistCart(emptyList())
     }
 
@@ -614,7 +906,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
                 val results = supabase.postgrest
                     .rpc("check_coupon", buildJsonObject {
                         put("p_code", code)
-                        put("p_order_total", getSubtotal() - promoDiscount() + deliveryFee)
+                        put("p_order_total", getSubtotal() - promoDiscount() + effectiveDeliveryFee())
                     })
                     .decodeList<CouponValidation>()
 
@@ -827,6 +1119,7 @@ class CartViewModel(application: Application) : AndroidViewModel(application) {
 
                 val newOrder = lastOrder ?: throw IllegalStateException("No se pudo crear el pedido")
                 _activeOrder.value = newOrder
+                cartPrefs.edit().putString("tracked_order_id", newOrder.id).apply()
 
                 _cartItems.value       = emptyList()
                 persistCart(emptyList())
@@ -975,4 +1268,19 @@ private data class BirthDateRow(@SerialName("birth_date") val birthDate: String?
 private data class RestaurantFeeRow(
     @SerialName("delivery_fee") val deliveryFee: Double = 0.0,
     @SerialName("min_order")    val minOrder: Double = 0.0
+)
+
+@Serializable
+private data class RatedOrderIdRow(
+    @SerialName("order_id") val orderId: String = ""
+)
+
+@Serializable
+private data class ExistingRatingCheckRow(
+    @SerialName("restaurant_stars") val restaurantStars: Int = 0
+)
+
+@Serializable
+private data class CartOrderContactDto(
+    @SerialName("courier_name") val courierName: String? = null
 )

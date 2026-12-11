@@ -64,13 +64,29 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(authState) {
                     if (authState is AuthState.Customer) {
                         cartViewModel.restoreActiveOrderIfNeeded()
+                        cartViewModel.loadRatedOrderIds()
                         productViewModel.loadAddressesFromSupabase()
+                        productViewModel.loadPromotions()
                     }
                     if (authState is AuthState.Error &&
                         (authState as AuthState.Error).message.contains("desactivada")) {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
+                    }
+                }
+
+                // Observador global de pedido en curso (efectivo y transferencia):
+                // dispara calificación al entregarse y ventana emergente al cancelarse desde cualquier pantalla.
+                val trackedActiveOrder by cartViewModel.activeOrder.collectAsState()
+                val pendingRatingOrder by cartViewModel.pendingRatingOrder.collectAsState()
+                val cancelledOrderAlert by cartViewModel.cancelledOrderAlert.collectAsState()
+
+                LaunchedEffect(authState, trackedActiveOrder?.id) {
+                    if (authState !is AuthState.Customer) return@LaunchedEffect
+                    while (true) {
+                        cartViewModel.checkTrackedOrderNow()
+                        kotlinx.coroutines.delay(8_000L)
                     }
                 }
 
@@ -104,6 +120,23 @@ class MainActivity : ComponentActivity() {
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
+
+                // Navegar automáticamente a RatingScreen al entregarse cualquier pedido (efectivo o transferencia)
+                LaunchedEffect(pendingRatingOrder?.id, currentRoute) {
+                    val toRate = pendingRatingOrder ?: return@LaunchedEffect
+                    if (currentRoute?.startsWith(Screen.Rating.route.substringBefore("{")) == true) {
+                        cartViewModel.consumePendingRatingOrder()
+                        return@LaunchedEffect
+                    }
+                    cartViewModel.consumePendingRatingOrder()
+                    navController.navigate(
+                        Screen.Rating.createRoute(
+                            orderId = toRate.id,
+                            restaurantName = toRate.restaurantName,
+                            courierName = toRate.courier?.name ?: ""
+                        )
+                    )
+                }
 
                 val routesWithoutBottomBar = setOf(
                     Screen.Login.route,
@@ -162,6 +195,45 @@ class MainActivity : ComponentActivity() {
                     }
                     // Avisos de "un pedido por negocio" y de edad (+18) desde cualquier pantalla
                     CartDialogs(cartViewModel)
+
+                    // Ventana emergente cuando el restaurante cancela o no puede preparar el pedido
+                    cancelledOrderAlert?.let { cancelled ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { cartViewModel.dismissCancelledOrderAlert(cancelled.id) },
+                            containerColor = androidx.compose.ui.graphics.Color.White,
+                            title = {
+                                androidx.compose.material3.Text(
+                                    text = "Pedido cancelado",
+                                    fontFamily = com.jagoo.app.ui.theme.PoppinsFontFamily,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = com.jagoo.app.ui.theme.JagooGreen
+                                )
+                            },
+                            text = {
+                                androidx.compose.material3.Text(
+                                    text = "Lo sentimos, esta vez no pudimos atender su pedido. El restaurante canceló o no pudo prepararlo. ¡Para la próxima será! Gracias por confiar en nosotros.",
+                                    fontFamily = com.jagoo.app.ui.theme.PoppinsFontFamily,
+                                    color = com.jagoo.app.ui.theme.JagooTextPrimary
+                                )
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.Button(
+                                    onClick = { cartViewModel.dismissCancelledOrderAlert(cancelled.id) },
+                                    shape = com.jagoo.app.ui.theme.PillShape,
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = com.jagoo.app.ui.theme.JagooGreen
+                                    )
+                                ) {
+                                    androidx.compose.material3.Text(
+                                        text = "Entendido",
+                                        fontFamily = com.jagoo.app.ui.theme.PoppinsFontFamily,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        color = androidx.compose.ui.graphics.Color.White
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -186,6 +258,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         authViewModel.validateSessionOnResume()
+        if (authViewModel.state.value is AuthState.Customer) {
+            cartViewModel.checkTrackedOrderNow()
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {

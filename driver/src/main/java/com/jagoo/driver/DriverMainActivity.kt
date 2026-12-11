@@ -10,8 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,13 +69,13 @@ class DriverMainActivity : ComponentActivity() {
                     else                          -> DriverScreen.Login.route
                 }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Surface(modifier = Modifier.fillMaxSize()) {
                     DriverNavGraph(
                         navController       = navController,
                         authViewModel       = authViewModel,
                         repartidorViewModel = repartidorViewModel,
                         startDestination    = startDestination,
-                        modifier            = Modifier.padding(innerPadding)
+                        modifier            = Modifier.fillMaxSize()
                     )
                 }
             }

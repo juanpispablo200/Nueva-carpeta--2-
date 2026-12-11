@@ -222,18 +222,23 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         loadPromotions()
     }
 
-    /** Promociones reales y vigentes (list_active_promotions). Si falla, no se muestra banner. */
+    /** Promociones reales y vigentes (list_active_promotions_v2). Si falla, cae a v1. */
     fun loadPromotions() {
         viewModelScope.launch {
             try {
                 _promotions.value = kotlinx.coroutines.withTimeout(10_000L) {
-                    SupabaseClient.client.postgrest
-                        .rpc("list_active_promotions")
-                        .decodeList<com.jagoo.app.data.remote.PromotionDto>()
-                        .shuffled()
+                    try {
+                        SupabaseClient.client.postgrest
+                            .rpc("list_active_promotions_v2")
+                            .decodeList<com.jagoo.app.data.remote.PromotionDto>()
+                    } catch (_: Exception) {
+                        SupabaseClient.client.postgrest
+                            .rpc("list_active_promotions")
+                            .decodeList<com.jagoo.app.data.remote.PromotionDto>()
+                    }
                 }
             } catch (_: Exception) {
-                _promotions.value = emptyList()
+                // Mantiene promociones previas si falla la red
             }
         }
     }
@@ -414,6 +419,10 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setPrimaryAddress(id: String) {
+        // Actualización optimista inmediata para que cambiar de ubicación responda al instante
+        _addresses.update { current ->
+            current.map { it.copy(isPrimary = it.id == id) }
+        }
         viewModelScope.launch {
             supabaseRepo.setPrimaryAddressSuspend(id)
             loadAddressesFromSupabase()
@@ -421,35 +430,58 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Actualiza o crea la dirección automática por GPS al abrir la app sin duplicar registros.
+     * Actualiza o crea la dirección automática por GPS al abrir la app sin sobrescribir
+     * una ubicación personalizada que el usuario haya seleccionado o modificado manualmente.
      */
-    fun updateCurrentGpsAddress(fullAddress: String) {
+    fun updateCurrentGpsAddress(fullAddress: String, lat: Double? = null, lng: Double? = null) {
         val clean = fullAddress.trim()
         if (clean.isBlank()) return
-        val existingGps = _addresses.value.find {
-            it.label.equals("Ubicación actual (GPS)", ignoreCase = true) ||
-                it.id == "addr_gps_current"
+        val currentList = _addresses.value
+        val currentPrimary = currentList.find { it.isPrimary }
+        val isCustomPrimary = currentPrimary != null &&
+            !currentPrimary.label.equals("Ubicación actual (GPS)", ignoreCase = true)
+        // Nunca pisar una dirección personalizada (Casa, Trabajo, punto en mapa) ya elegida por el usuario
+        if (isCustomPrimary) return
+
+        val existingGps = currentList.find {
+            it.label.equals("Ubicación actual (GPS)", ignoreCase = true)
         }
-        val targetId = existingGps?.id ?: "addr_gps_current"
-        // Evitar sobrescribir innecesariamente si ya es exactamente la misma dirección primaria
-        if (existingGps != null && existingGps.isPrimary && existingGps.fullAddress == clean) {
+        val targetId = existingGps?.id?.let { raw ->
+            runCatching { java.util.UUID.fromString(raw).toString() }.getOrNull()
+        } ?: java.util.UUID.nameUUIDFromBytes("jagoo_gps_current".toByteArray()).toString()
+
+        if (existingGps != null && existingGps.isPrimary && existingGps.fullAddress == clean &&
+            (lat == null || existingGps.lat == lat)
+        ) {
             return
         }
-        // Actualización optimista inmediata en UI para que el header refleje el GPS al instante
         _addresses.update { current ->
-            val others = current.filterNot { it.id == targetId }.map { it.copy(isPrimary = false) }
+            val others = current.filterNot {
+                it.id == targetId || it.label.equals("Ubicación actual (GPS)", ignoreCase = true)
+            }.map { it.copy(isPrimary = false) }
             listOf(
                 AddressItem(
                     id = targetId,
                     label = "Ubicación actual (GPS)",
                     fullAddress = clean,
-                    isPrimary = true
+                    isPrimary = true,
+                    reference = existingGps?.reference.orEmpty(),
+                    lat = lat ?: existingGps?.lat,
+                    lng = lng ?: existingGps?.lng
                 )
             ) + others
         }
         viewModelScope.launch {
             try {
-                supabaseRepo.saveAddressSuspend(targetId, "Ubicación actual (GPS)", clean, true)
+                supabaseRepo.saveAddressSuspend(
+                    id = targetId,
+                    label = "Ubicación actual (GPS)",
+                    fullAddress = clean,
+                    isPrimary = true,
+                    reference = existingGps?.reference.orEmpty(),
+                    lat = lat ?: existingGps?.lat,
+                    lng = lng ?: existingGps?.lng
+                )
                 loadAddressesFromSupabase()
             } catch (_: Exception) {
                 // Mantiene la actualización local optimista si no hay red

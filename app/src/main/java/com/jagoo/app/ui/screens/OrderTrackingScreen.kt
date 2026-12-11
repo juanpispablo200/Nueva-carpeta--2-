@@ -145,9 +145,16 @@ fun OrderTrackingScreen(
                         )
                     }
                 } catch (_: Exception) {}
+                if (courierInfo == null && newStatus == "delivered") {
+                    courierInfo = com.jagoo.app.data.CourierInfo(
+                        name    = "Repartidor Jagoo",
+                        vehicle = "",
+                        plate   = ""
+                    )
+                }
             }
 
-            liveOrder = current.copy(
+            val updatedOrder = current.copy(
                 statusStep         = newStep,
                 timelineItems      = buildTimeline(newStatus),
                 courier            = courierInfo,
@@ -156,11 +163,18 @@ fun OrderTrackingScreen(
                 prescriptionStatus = prescriptionStatus ?: current.prescriptionStatus,
                 cancelReason       = cancelReason ?: current.cancelReason
             )
+            liveOrder = updatedOrder
+
+            if (newStatus == "cancelled" || newStatus == "rejected") {
+                cartViewModel.onOrderCancelledDetected(updatedOrder)
+                return
+            }
 
             if (newStep == OrderStatusStep.DELIVERED && !deliveredNotified && !cartViewModel.isOrderRated(orderId)) {
                 deliveredNotified = true
+                cartViewModel.consumePendingRatingOrder()
                 cartViewModel.refreshOrderHistory()
-                onOrderDelivered(orderId, current.restaurantName, courierInfo?.name)
+                onOrderDelivered(orderId, current.restaurantName, courierInfo?.name ?: if (hasCourier) "Repartidor Jagoo" else null)
             }
         }
 

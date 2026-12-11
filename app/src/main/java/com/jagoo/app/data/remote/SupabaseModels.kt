@@ -118,6 +118,8 @@ data class CreateOrderResponse(
     val subtotal: Double             = 0.0,
     @SerialName("delivery_fee")      val deliveryFee: Double = 0.0,
     val discount: Double             = 0.0,
+    @SerialName("promo_discount")    val promoDiscount: Double = 0.0,
+    @SerialName("free_delivery")     val freeDelivery: Boolean = false,
     val total: Double                = 0.0,
     @SerialName("change_due")        val changeDue: Double? = null,
     @SerialName("transfer_deadline") val transferDeadline: String? = null,
@@ -146,7 +148,7 @@ data class SelectedOptionDto(
     val optionPrice: Double      = 0.0
 )
 
-/** Fila de list_active_promotions(): promoción vigente con datos del negocio. */
+/** Fila de list_active_promotions_v2(): promoción vigente con datos del negocio. */
 @Serializable
 data class PromotionDto(
     val id: String                                            = "",
@@ -157,13 +159,17 @@ data class PromotionDto(
     @SerialName("cover_url")       val coverUrl: String?     = null,
     val title: String                                         = "",
     @SerialName("discount_percent") val discountPercent: Int = 0,
-    @SerialName("ends_at")         val endsAt: String        = ""
+    @SerialName("ends_at")         val endsAt: String        = "",
+    @SerialName("promo_type")      val promoType: String     = "percentage",
+    @SerialName("min_order")       val minOrder: Double      = 0.0
 )
 
-/** Respuesta de get_restaurant_promo(): promoción vigente de un negocio (porcentaje que aplica el servidor). */
+/** Respuesta de get_restaurant_promo_v2(): promoción vigente de un negocio (porcentaje o envío gratis). */
 @Serializable
 data class RestaurantPromoDto(
     val title: String                                         = "",
     @SerialName("discount_percent") val discountPercent: Int = 0,
-    @SerialName("ends_at")         val endsAt: String        = ""
+    @SerialName("ends_at")         val endsAt: String        = "",
+    @SerialName("promo_type")      val promoType: String     = "percentage",
+    @SerialName("min_order")       val minOrder: Double      = 0.0
 )

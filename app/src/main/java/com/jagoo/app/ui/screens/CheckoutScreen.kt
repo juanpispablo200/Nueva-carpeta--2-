@@ -121,6 +121,7 @@ fun CheckoutScreen(
     productViewModel: ProductViewModel,
     settingsViewModel: com.jagoo.app.viewmodel.SettingsViewModel? = null,
     onBackClick: () -> Unit,
+    onChangeLocation: () -> Unit = {},
     onOrderPlaced: (orderId: String, total: Double, isTransfer: Boolean) -> Unit
 ) {
     val bankInfoState = settingsViewModel?.bankInfo?.collectAsState()
@@ -161,8 +162,9 @@ fun CheckoutScreen(
     val cartItems by cartViewModel.cartItems.collectAsState()
     val distanceKm by cartViewModel.distanceKm.collectAsState()
     val distanceDeliveryFee by cartViewModel.distanceDeliveryFee.collectAsState()
+    val storePromos by cartViewModel.storePromos.collectAsState()
     val subtotal  = cartViewModel.getSubtotal()
-    val fee       = distanceDeliveryFee ?: cartViewModel.deliveryFee
+    val baseFee   = distanceDeliveryFee ?: cartViewModel.deliveryFee
 
     val couponCode     by cartViewModel.couponCode.collectAsState()
     val couponApplied  by cartViewModel.couponApplied.collectAsState()
@@ -172,6 +174,9 @@ fun CheckoutScreen(
 
     val promoState by cartViewModel.promo.collectAsState()
     val promoDiscount = cartViewModel.promoDiscount()
+    val isFreeDelivery = cartViewModel.isFreeDeliveryApplied()
+    val promoMissing = cartViewModel.promoMissingAmount()
+    val fee       = if (isFreeDelivery) 0.0 else baseFee
     val total = cartViewModel.getTotal()
 
     val addresses      by productViewModel.addresses.collectAsState()
@@ -327,7 +332,11 @@ fun CheckoutScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$itemCount ${if (itemCount == 1) "producto" else "productos"} · envío $${String.format(Locale.US, "%.2f", fee)}",
+                            text = if (isFreeDelivery) {
+                                "$itemCount ${if (itemCount == 1) "producto" else "productos"} · Envío GRATIS"
+                            } else {
+                                "$itemCount ${if (itemCount == 1) "producto" else "productos"} · envío $${String.format(Locale.US, "%.2f", fee)}"
+                            },
                             fontFamily = PoppinsFontFamily,
                             fontSize = 12.5.sp,
                             color = Color.White.copy(alpha = 0.9f)
@@ -387,20 +396,29 @@ fun CheckoutScreen(
                                 modifier = Modifier.semantics { heading() }
                             )
                         }
-                        if (primaryAddress != null) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFFF4B8))
-                                    .clickable { editingReference = true }
+                        Surface(
+                            onClick = onChangeLocation,
+                            shape = PillShape,
+                            color = Color(0xFFFFF4B8),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
-                                    contentDescription = "Editar referencia",
+                                    contentDescription = null,
                                     tint = JagooGreen,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = if (primaryAddress != null) "Modificar ubicación" else "Elegir ubicación",
+                                    fontFamily = PoppinsFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = JagooGreen
                                 )
                             }
                         }
@@ -981,36 +999,38 @@ fun CheckoutScreen(
                     ) {
                         Column {
                             Text(
-                                text = if (distanceKm != null) {
-                                    "Envío (${String.format(Locale.US, "%.1f", distanceKm)} km)"
-                                } else {
-                                    "Envío"
+                                text = when {
+                                    isFreeDelivery -> "Envío (Promoción aplicada)"
+                                    distanceKm != null -> "Envío (${String.format(Locale.US, "%.1f", distanceKm)} km)"
+                                    else -> "Envío"
                                 },
                                 fontSize = 13.sp,
-                                color = JagooTextMuted
+                                color = if (isFreeDelivery) JagooGreen else JagooTextMuted
                             )
                             Text(
-                                text = "Mismo valor que recibe tu Rider",
+                                text = if (isFreeDelivery) "Envío gratis asumido por el negocio"
+                                       else "Mismo valor que recibe tu Rider",
                                 fontSize = 10.5.sp,
                                 color = JagooGreen
                             )
                         }
                         Text(
-                            "$${String.format(Locale.US, "%.2f", fee)}",
+                            text = if (isFreeDelivery) "GRATIS ($0.00)" else "$${String.format(Locale.US, "%.2f", fee)}",
                             fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = JagooTextPrimary
+                            color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
                         )
                     }
 
                     if (promoDiscount > 0) {
+                        val pctBadge = promoState?.discountPercent?.takeIf { it > 0 }?.let { " (-$it%)" } ?: ""
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Promoción (-${promoState?.discountPercent}%)", fontSize = 13.sp, color = JagooGreen)
+                            Text("Promoción$pctBadge", fontSize = 13.sp, color = JagooGreen, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "-$${String.format(Locale.US, "%.2f", promoDiscount)}",
                                 fontFamily = PoppinsFontFamily,
@@ -1019,6 +1039,16 @@ fun CheckoutScreen(
                                 color = JagooGreen
                             )
                         }
+                    }
+                    if (promoMissing != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Agrega $${String.format(Locale.US, "%.2f", promoMissing.second)} más para activar ${promoMissing.first}",
+                            fontFamily = PoppinsFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = JagooGreen
+                        )
                     }
                     if (couponApplied && couponDiscount > 0) {
                         Spacer(modifier = Modifier.height(6.dp))

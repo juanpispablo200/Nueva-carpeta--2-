@@ -76,10 +76,14 @@ fun CartScreen(
 
     val restaurantName = cartViewModel.currentRestaurantName ?: "Negocio"
     val promo by cartViewModel.promo.collectAsState()
+    val storePromos by cartViewModel.storePromos.collectAsState()
     val subtotal = cartViewModel.getSubtotal()
     val promoDiscount = cartViewModel.promoDiscount()
+    val isFreeDelivery = cartViewModel.isFreeDeliveryApplied()
+    val promoMissing = cartViewModel.promoMissingAmount()
     val total = cartViewModel.getTotal()
-    val deliveryFee = cartViewModel.deliveryFee
+    val deliveryFee = cartViewModel.effectiveDeliveryFee()
+    val baseDeliveryFee = cartViewModel.deliveryFee
     LaunchedEffect(cartItems) {
         cartViewModel.refreshPromo()
         if (cartItems.isNotEmpty()) {
@@ -195,13 +199,14 @@ fun CartScreen(
                             )
                         }
 
-                        if (promo != null && promoDiscount > 0) {
+                        if (promoDiscount > 0) {
+                            val pctText = promo?.discountPercent?.takeIf { it > 0 }?.let { " (-$it%)" } ?: ""
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Promoción (-${promo?.discountPercent}%)",
+                                    text = "Promoción$pctText",
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
@@ -216,23 +221,32 @@ fun CartScreen(
                                 )
                             }
                         }
+                        if (promoMissing != null) {
+                            Text(
+                                text = "Agrega $${String.format(Locale.US, "%.2f", promoMissing.second)} más para activar ${promoMissing.first}",
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = JagooGreen
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Envío del negocio",
+                                text = if (isFreeDelivery) "Envío del negocio (Promoción)" else "Envío del negocio",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp,
-                                color = JagooTextPrimary
+                                color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
                             )
                             Text(
-                                text = "$${String.format(Locale.US, "%.2f", deliveryFee).replace('.', ',')}",
+                                text = if (isFreeDelivery) "GRATIS" else "$${String.format(Locale.US, "%.2f", deliveryFee).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = JagooTextPrimary
+                                color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
                             )
                         }
 

@@ -166,7 +166,11 @@ fun PromoBanner(
                     .height(168.dp)
                     .clickable(role = Role.Button) { onClick(promo.restaurantId) }
                     .semantics {
-                        contentDescription = "Oferta ${promo.discountPercent}% OFF en ${promo.restaurantName}"
+                        contentDescription = if (promo.promoType == "free_delivery") {
+                            "Oferta Envío gratis en ${promo.restaurantName}"
+                        } else {
+                            "Oferta ${promo.discountPercent}% OFF en ${promo.restaurantName}"
+                        }
                     }
             ) {
                 Box(
@@ -221,12 +225,13 @@ fun PromoBanner(
                             .padding(16.dp)
                     ) {
                         Column {
+                            val isFreeDelivery = promo.promoType == "free_delivery"
                             Text(
-                                text = "${promo.discountPercent}% OFF",
+                                text = if (isFreeDelivery) "ENVÍO GRATIS" else "${promo.discountPercent}% OFF",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 32.sp,
-                                lineHeight = 34.sp,
+                                fontSize = if (isFreeDelivery) 24.sp else 32.sp,
+                                lineHeight = if (isFreeDelivery) 28.sp else 34.sp,
                                 color = textColor
                             )
                             Text(
@@ -245,7 +250,11 @@ fun PromoBanner(
                                 color = JagooYellow
                             ) {
                                 Text(
-                                    text = "¡Solo hoy!",
+                                    text = if (promo.minOrder > 0.0) {
+                                        "Desde $${String.format(Locale.US, "%.0f", promo.minOrder)}"
+                                    } else {
+                                        "¡Solo hoy!"
+                                    },
                                     fontFamily = PoppinsFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,

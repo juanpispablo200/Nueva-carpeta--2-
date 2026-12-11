@@ -117,6 +117,9 @@ fun MapLocationPickerScreen(
     showLabelChips: Boolean = true,
     showReferenceField: Boolean = true,
     initialLabel: String = "Casa",
+    initialReference: String = "",
+    initialLat: Double? = null,
+    initialLng: Double? = null,
     confirmButtonText: String = "Confirmar ubicación",
     onBackClick: () -> Unit,
     onConfirm: (label: String, addressText: String, reference: String, lat: Double, lng: Double) -> Unit
@@ -124,11 +127,14 @@ fun MapLocationPickerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val startPoint = remember(initialLat, initialLng) {
+        if (initialLat != null && initialLng != null) LatLng(initialLat, initialLng) else LOJA_DEFAULT
+    }
     val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LOJA_DEFAULT, 16f)
+        position = CameraPosition.fromLatLngZoom(startPoint, if (initialLat != null) 17f else 16f)
     }
 
-    var selectedLatLng by remember { mutableStateOf(LOJA_DEFAULT) }
+    var selectedLatLng by remember { mutableStateOf(startPoint) }
     var addressText by remember { mutableStateOf("Buscando dirección...") }
     var reverseLoading by remember { mutableStateOf(true) }
     var reverseError by remember { mutableStateOf<String?>(null) }
@@ -138,7 +144,7 @@ fun MapLocationPickerScreen(
     var searchingPlaces by remember { mutableStateOf(false) }
 
     var selectedLabel by remember { mutableStateOf(initialLabel) }
-    var reference by remember { mutableStateOf("") }
+    var reference by remember { mutableStateOf(initialReference) }
     var locatingGps by remember { mutableStateOf(false) }
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -172,9 +178,9 @@ fun MapLocationPickerScreen(
         if (granted) moveToCurrentGps()
     }
 
-    // Al abrir la pantalla: centrar en GPS si hay permiso; si no, queda en Loja, Ecuador
+    // Al abrir la pantalla: si no venimos editando un punto específico, centrar en GPS si hay permiso
     LaunchedEffect(Unit) {
-        if (hasLocationPermission) {
+        if (initialLat == null && initialLng == null && hasLocationPermission) {
             moveToCurrentGps()
         }
     }
