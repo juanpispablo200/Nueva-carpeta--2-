@@ -67,6 +67,7 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.jagoo.driver.ui.theme.JagooYellow
 import com.jagoo.driver.ui.theme.PoppinsFontFamily
+import com.jagoo.driver.ui.theme.HelveticaFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -253,7 +254,7 @@ fun DriverBaseZonePickerModal(
                         }
                         Text(
                             text = zoneLabel,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.5.sp,
                             color = Color(0xFF1C211E),
@@ -262,7 +263,7 @@ fun DriverBaseZonePickerModal(
                         )
                         Text(
                             text = "Mueve el mapa para fijar el punto central donde sueles operar.",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             color = Color(0xFF5A5A5A)
                         )

@@ -70,6 +70,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import java.util.Locale
 
 @Composable
@@ -202,7 +203,7 @@ fun RestaurantCard(
                     ) {
                         Text(
                             text = "Cerrado",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             color = Color.White
@@ -227,7 +228,7 @@ fun RestaurantCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = restaurant.offerText,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             color = JagooTextPrimary
@@ -317,7 +318,7 @@ fun RestaurantCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
                             text = "${restaurant.rating}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             color = JagooTextPrimary
@@ -329,7 +330,7 @@ fun RestaurantCard(
 
                 Text(
                     text = "${restaurant.category} · Pedido mín. $${String.format(Locale.US, "%.2f", restaurant.minOrder).replace('.', ',')}",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary,
                     maxLines = 1,
@@ -352,7 +353,7 @@ fun RestaurantCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = restaurant.deliveryTime,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
                             color = JagooTextPrimary
@@ -369,7 +370,7 @@ fun RestaurantCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 11.sp,
                             color = if (restaurant.deliveryFee == 0.0) Color(0xFF2E7D32) else JagooTextPrimary

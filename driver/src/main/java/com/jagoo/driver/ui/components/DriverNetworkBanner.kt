@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.driver.ui.theme.PoppinsFontFamily
+import com.jagoo.driver.ui.theme.HelveticaFontFamily
 
 @Composable
 fun DriverNetworkBanner(
@@ -95,7 +96,7 @@ fun DriverNetworkBanner(
                     !isOnline -> "Sin señal · Reconectando automáticamente..."
                     else -> "Sincronizando $pendingSyncCount cambio(s) pendiente(s)..."
                 },
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.5.sp,
                 color = if (!isOnline) Color(0xFF082A1A) else Color.White

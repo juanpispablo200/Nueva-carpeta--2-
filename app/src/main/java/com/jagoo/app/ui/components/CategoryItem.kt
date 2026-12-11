@@ -50,6 +50,7 @@ import com.jagoo.app.data.Category
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private fun categoryVisual(category: Category): Pair<ImageVector, String> {
     val key = category.iconName.ifBlank { category.name.lowercase() }
@@ -117,7 +118,7 @@ fun CategoryItem(
         ) {
             Text(
                 text = category.name,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 color = Color.White,

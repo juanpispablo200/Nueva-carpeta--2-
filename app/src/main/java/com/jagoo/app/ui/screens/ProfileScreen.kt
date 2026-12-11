@@ -64,6 +64,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthViewModel
 import com.jagoo.app.viewmodel.DeleteAccountState
 import androidx.compose.foundation.layout.defaultMinSize
@@ -122,11 +123,11 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "¿Seguro que deseas eliminar tu cuenta? Esta acción es permanente.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp
                     )
                     (deleteState as? DeleteAccountState.Error)?.let {
-                        Text(it.message, color = JagooRed, fontFamily = PoppinsFontFamily, fontSize = 13.sp)
+                        Text(it.message, color = JagooRed, fontFamily = HelveticaFontFamily, fontSize = 13.sp)
                     }
                 }
             },
@@ -139,7 +140,7 @@ fun ProfileScreen(
                     if (loading) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = JagooRed)
                     } else {
-                        Text("Eliminar", color = JagooRed, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                        Text("Eliminar", color = JagooRed, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -151,7 +152,7 @@ fun ProfileScreen(
                     },
                     enabled = !loading,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) { Text("Cancelar", fontFamily = PoppinsFontFamily) }
+                ) { Text("Cancelar", fontFamily = HelveticaFontFamily) }
             }
         )
     }
@@ -207,7 +208,7 @@ fun ProfileScreen(
                 if (favList.isEmpty()) {
                     Text(
                         "Aún no tienes negocios favoritos. Toca el corazón en cualquier restaurante, tienda, farmacia o licorería para guardarlo aquí.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = JagooTextSecondary
                     )
@@ -221,7 +222,7 @@ fun ProfileScreen(
                             ) {
                                 Text(
                                     r.name,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,
                                     color = JagooTextPrimary,
@@ -251,11 +252,11 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "• Efectivo al recibir: indica con qué billete pagas y el repartidor lleva tu cambio.",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextPrimary
+                        fontFamily = HelveticaFontFamily, fontSize = 13.sp, color = JagooTextPrimary
                     )
                     Text(
                         "• Transferencia bancaria: subes tu comprobante al confirmar el pedido y lo validamos en minutos.",
-                        fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextPrimary
+                        fontFamily = HelveticaFontFamily, fontSize = 13.sp, color = JagooTextPrimary
                     )
                 }
             },
@@ -273,9 +274,9 @@ fun ProfileScreen(
             title = { Text("Centro de Ayuda Jagoo", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("• ¿Cómo cambio mi dirección? Toca tu dirección en la parte superior o entra a Mis Direcciones y pulsa GPS.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
-                    Text("• ¿Dónde veo mis pedidos? En la pestaña Pedidos o en Historial de Pedidos.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
-                    Text("• Productos +18 (Licorería): requieren mayoría de edad y validación de cédula al entregar.", fontFamily = PoppinsFontFamily, fontSize = 13.sp)
+                    Text("• ¿Cómo cambio mi dirección? Toca tu dirección en la parte superior o entra a Mis Direcciones y pulsa GPS.", fontFamily = HelveticaFontFamily, fontSize = 13.sp)
+                    Text("• ¿Dónde veo mis pedidos? En la pestaña Pedidos o en Historial de Pedidos.", fontFamily = HelveticaFontFamily, fontSize = 13.sp)
+                    Text("• Productos +18 (Licorería): requieren mayoría de edad y validación de cédula al entregar.", fontFamily = HelveticaFontFamily, fontSize = 13.sp)
                 }
             },
             confirmButton = {
@@ -397,7 +398,7 @@ fun ProfileScreen(
                                 )
                                 Text(
                                     text = displayPhone,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 13.sp,
                                     color = Color.White.copy(alpha = 0.85f)
                                 )
@@ -427,7 +428,7 @@ fun ProfileScreen(
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
                                         text = if (editing) "Cerrar" else "Editar perfil",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 11.sp,
                                         color = Color.White
@@ -457,7 +458,7 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (completionPct >= 100) "Perfil completo (100%)" else "Completa tu perfil ($completionPct%)",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.sp,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -502,7 +503,7 @@ fun ProfileScreen(
                             Text(
                                 text = if (avatarVersion > 0L) "Cambiar foto de perfil" else "Subir foto de perfil",
                                 color = JagooGreen,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
@@ -532,7 +533,7 @@ fun ProfileScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEEEEE)),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Text("Cancelar", color = JagooTextPrimary, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold)
+                                Text("Cancelar", color = JagooTextPrimary, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = {
@@ -560,7 +561,7 @@ fun ProfileScreen(
                                 } else {
                                     Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Guardar", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                                    Text("Guardar", color = Color.White, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -571,7 +572,7 @@ fun ProfileScreen(
             if (saveMsg != null) {
                 Text(
                     text = saveMsg!!,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = if (saveMsg == "Guardado") JagooGreen else JagooRed,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -657,7 +658,7 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Text(
                             text = "Cerrar sesión",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             color = JagooRed
@@ -674,7 +675,7 @@ fun ProfileScreen(
             ) {
                 Text(
                     text       = "Eliminar mi cuenta",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize   = 13.sp,
                     color      = JagooRed.copy(alpha = 0.85f)
@@ -713,8 +714,8 @@ private fun ProfileMenuItem(
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title,    fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = JagooTextPrimary)
-                Text(text = subtitle, fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextSecondary)
+                Text(text = title,    fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = JagooTextPrimary)
+                Text(text = subtitle, fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooTextSecondary)
             }
         }
         Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF5A5A5A), modifier = Modifier.size(20.dp))

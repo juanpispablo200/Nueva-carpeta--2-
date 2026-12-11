@@ -83,6 +83,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.ProductViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -205,7 +206,7 @@ fun AddressesScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Agregar Nueva Dirección",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = JagooGreen
@@ -268,7 +269,7 @@ fun AddressesScreen(
 
                                 Text(
                                     text = addr.fullAddress,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 13.sp,
                                     color = Color(0xFF5A5A5A)
                                 )
@@ -277,7 +278,7 @@ fun AddressesScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "Ref: ${addr.reference}",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 12.sp,
                                         color = JagooGreen,
                                         fontWeight = FontWeight.Medium
@@ -288,7 +289,7 @@ fun AddressesScreen(
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "📍 Punto exacto en mapa",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 11.sp,
                                         color = Color(0xFF2E7D32),
                                         fontWeight = FontWeight.SemiBold
@@ -346,7 +347,7 @@ fun AddressesScreen(
                     )
                     Text(
                         text = "Elige cómo deseas registrar tu punto de entrega:",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = Color(0xFF5A5A5A)
                     )
@@ -363,7 +364,7 @@ fun AddressesScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Elegir en el mapa",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             color = Color.White
@@ -381,7 +382,7 @@ fun AddressesScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Usar mi ubicación actual (GPS)",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             color = JagooGreen
@@ -507,17 +508,17 @@ private fun AddAddressModal(
                     if (locating) {
                         CircularProgressIndicator(color = JagooGreen, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Detectando ubicación GPS...", fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooGreen)
+                        Text("Detectando ubicación GPS...", fontFamily = HelveticaFontFamily, fontSize = 13.sp, color = JagooGreen)
                     } else {
                         Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Usar mi ubicación actual (GPS)", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooGreen)
+                        Text("Usar mi ubicación actual (GPS)", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooGreen)
                     }
                 }
 
                 if (gpsError != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(gpsError!!, fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooRed)
+                    Text(gpsError!!, fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooRed)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

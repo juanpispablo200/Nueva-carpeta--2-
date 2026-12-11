@@ -183,7 +183,7 @@ fun DriverRepartidorScreen(
         AlertDialog(
             onDismissRequest = { errorDialog = null },
             title = { Text("Aviso de Entrega", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold) },
-            text  = { Text(msg, fontFamily = PoppinsFontFamily) },
+            text  = { Text(msg, fontFamily = HelveticaFontFamily) },
             confirmButton = { TextButton(onClick = { errorDialog = null }) { Text("OK", color = JagooGreen) } }
         )
     }
@@ -415,7 +415,7 @@ private fun DriverBottomNavBar(
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = label,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                                 color = if (selected) Color(0xFF0B4624) else Color(0xFF6B7771)
@@ -543,7 +543,7 @@ private fun DriverMapHomeContent(
             ) {
                 Text(
                     text = "Restaurante",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = Color(0xFF0B4624),
@@ -561,7 +561,7 @@ private fun DriverMapHomeContent(
             ) {
                 Text(
                     text = "Cliente",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = Color(0xFF0B4624),
@@ -583,14 +583,14 @@ private fun DriverMapHomeContent(
                 ) {
                     Text(
                         text = "8 min",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
                         color = JagooTextPrimary
                     )
                     Text(
                         text = " · 2,1 km",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp,
                         color = JagooTextSecondary
                     )
@@ -634,7 +634,7 @@ private fun DriverMapHomeContent(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (isAvailable) "En línea" else "Desconectado",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
                         color = if (isAvailable) Color(0xFF0B4624) else JagooTextPrimary
@@ -714,7 +714,7 @@ private fun DriverMapHomeContent(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "hoy",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             color = JagooYellow
@@ -773,7 +773,7 @@ private fun DriverMapHomeContent(
                                     ) {
                                         Text(
                                             text = "${idx + 1}. ${stop.restaurantName}",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             color = if (selected) JagooYellow else JagooTextPrimary,
@@ -821,7 +821,7 @@ private fun DriverMapHomeContent(
                                     ) {
                                         Text(
                                             text = "Envío $${String.format(Locale.US, "%.2f", feeAmt)}",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
                                             color = JagooYellow,
@@ -835,7 +835,7 @@ private fun DriverMapHomeContent(
                                 ) {
                                     Text(
                                         text = if (isCash) "Efectivo" else "Transferencia",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = Color(0xFF0B4624),
@@ -872,7 +872,7 @@ private fun DriverMapHomeContent(
                                 ) {
                                     Text(
                                         text = stepLabel,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = if (isCurrent || isDone) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 11.sp,
                                         color = when {
@@ -918,10 +918,10 @@ private fun DriverMapHomeContent(
                                     )
                                     Spacer(Modifier.width(10.dp))
                                     Column {
-                                        Text("1. Recoger en", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
+                                        Text("1. Recoger en", fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
                                         Text(
                                             activeOrder.restaurantName,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = JagooTextPrimary,
@@ -941,10 +941,10 @@ private fun DriverMapHomeContent(
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Column {
-                                        Text("2. Entregar a", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
+                                        Text("2. Entregar a", fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
                                         Text(
                                             clienteNombre,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = JagooTextPrimary,
@@ -953,7 +953,7 @@ private fun DriverMapHomeContent(
                                         )
                                         Text(
                                             direccionCliente,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 12.sp,
                                             color = JagooTextSecondary,
                                             maxLines = 2,
@@ -1019,7 +1019,7 @@ private fun DriverMapHomeContent(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = "Ref: ${activeOrder.deliveryReference}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 color = Color(0xFF0B4624)
@@ -1053,7 +1053,7 @@ private fun DriverMapHomeContent(
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     "Ir al negocio",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp,
                                     color = Color(0xFF0B4624),
@@ -1080,7 +1080,7 @@ private fun DriverMapHomeContent(
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     "Ir al usuario",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = Color.White,
@@ -1112,7 +1112,7 @@ private fun DriverMapHomeContent(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 "Rechazar envío",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = JagooRed
@@ -1176,7 +1176,7 @@ private fun DriverMapHomeContent(
                                     ) {
                                         Text(
                                             text = if (isAvailable) "● ACTIVO EN TU ZONA" else "○ FUERA DE SERVICIO",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 10.sp,
                                             color = if (isAvailable) Color(0xFF0B4624) else Color(0xFF555F5A),
@@ -1194,7 +1194,7 @@ private fun DriverMapHomeContent(
                                     Text(
                                         text = if (isAvailable) "Te avisaremos con sonido apenas llegue una oferta."
                                         else "Activa tu estado para empezar a generar ganancias hoy.",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 12.sp,
                                         color = JagooTextSecondary
                                     )
@@ -1242,7 +1242,7 @@ private fun DriverMapHomeContent(
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             "Buscar ofertas ahora",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = Color(0xFF0B4624)
@@ -1271,7 +1271,7 @@ private fun DriverMapHomeContent(
             text = {
                 Text(
                     "El pedido de ${orderToRelease.restaurantName} volverá a estar disponible para otro repartidor.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.5.sp,
                     color = JagooTextSecondary
                 )
@@ -1285,12 +1285,12 @@ private fun DriverMapHomeContent(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = JagooRed)
                 ) {
-                    Text("Sí, rechazar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Sí, rechazar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReleaseOrder = null }) {
-                    Text("Seguir con el envío", fontFamily = PoppinsFontFamily, color = JagooGreen)
+                    Text("Seguir con el envío", fontFamily = HelveticaFontFamily, color = JagooGreen)
                 }
             }
         )
@@ -1335,7 +1335,7 @@ private fun DriverOfferBottomSheetBody(
         ) {
             Text(
                 "NUEVA OFERTA · $offerIndex DE $totalOffers",
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 0.6.sp,
@@ -1343,7 +1343,7 @@ private fun DriverOfferBottomSheetBody(
             )
             Text(
                 "Expira en ${timeLeft} s",
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 color = if (timeLeft <= 8) Color(0xFFD32F2F) else JagooTextPrimary
@@ -1380,7 +1380,7 @@ private fun DriverOfferBottomSheetBody(
                 Text(
                     if (itemCount != null) "$businessLabel · pedido de $itemCount ${if (itemCount == 1) "producto" else "productos"}"
                     else "$businessLabel · entrega lista",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary
                 )
@@ -1396,7 +1396,7 @@ private fun DriverOfferBottomSheetBody(
                 )
                 Text(
                     "Tu ganancia",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 11.sp,
                     color = JagooTextSecondary
                 )
@@ -1472,14 +1472,14 @@ private fun DriverOfferBottomSheetBody(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("RECOGER", fontFamily = PoppinsFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                Text("RECOGER", fontFamily = HelveticaFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
                 Text(
                     if (otherRestaurants.isNotEmpty()) {
                         "${oferta.restaurantName} + ${otherRestaurants.joinToString(", ")}"
                     } else {
                         oferta.restaurantName
                     },
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooTextPrimary,
@@ -1487,12 +1487,12 @@ private fun DriverOfferBottomSheetBody(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("ENTREGAR", fontFamily = PoppinsFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                Text("ENTREGAR", fontFamily = HelveticaFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
                 Text(
                     oferta.deliveryAddress?.takeIf { it.isNotBlank() }
                         ?: oferta.zoneName?.takeIf { it.isNotBlank() }
                         ?: "Dirección exacta visible al aceptar",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooTextPrimary,
@@ -1524,7 +1524,7 @@ private fun DriverOfferBottomSheetBody(
                 Spacer(Modifier.width(4.dp))
                 Text(
                     "Rechazar",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -1570,7 +1570,7 @@ private fun OfferMetricCell(top: String, bottom: String, modifier: Modifier = Mo
     ) {
         Text(
             top,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
             color = JagooTextPrimary,
@@ -1579,7 +1579,7 @@ private fun OfferMetricCell(top: String, bottom: String, modifier: Modifier = Mo
         )
         Text(
             bottom,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontSize = 10.sp,
             color = JagooTextSecondary,
             maxLines = 1,
@@ -1635,7 +1635,7 @@ private fun DriverSlideToConfirmButton(
     ) {
         Text(
             text = label,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 13.5.sp,
             color = Color.White.copy(alpha = (1f - progress * 0.7f).coerceIn(0.3f, 1f)),
@@ -1839,7 +1839,7 @@ private fun DriverProfileTabContent(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 if (isAvailable) "Conectado" else "Desconectado",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 color = Color.White.copy(alpha = 0.85f)
                             )
@@ -1870,10 +1870,10 @@ private fun DriverProfileTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Estado de conexión", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
+                        Text("Estado de conexión", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
                         Text(
                             if (isAvailable) "Recibiendo ofertas" else "Actívate para recibir ofertas",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             color = JagooTextSecondary
                         )
@@ -1914,14 +1914,14 @@ private fun DriverProfileTabContent(
                         Column {
                             Text(
                                 "Zona base en el mapa",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = JagooTextPrimary
                             )
                             Text(
                                 text = baseZoneLabel.ifBlank { "Toca para elegir tu zona base en Loja" },
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = Color(0xFF5A5A5A),
                                 maxLines = 1,
@@ -1931,7 +1931,7 @@ private fun DriverProfileTabContent(
                     }
                     Text(
                         "Elegir",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = Color(0xFF0B4624)
@@ -1958,10 +1958,10 @@ private fun DriverProfileTabContent(
                         Icon(Icons.Rounded.Payments, null, tint = Color(0xFF0B4624))
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("Resumen de hoy", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
+                            Text("Resumen de hoy", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooTextPrimary)
                             Text(
                                 "$hoyEntregas entregas · $activasCount activas",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooTextSecondary
                             )
@@ -2041,7 +2041,7 @@ private fun DriverProfileTabContent(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     "Cambiar foto",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = Color(0xFF0B4624)
@@ -2069,7 +2069,7 @@ private fun DriverProfileTabContent(
                             )
                             Text(
                                 "Moto · $vehicleModel · $vehicleColor",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooTextSecondary,
                                 maxLines = 2,
@@ -2080,7 +2080,7 @@ private fun DriverProfileTabContent(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 "PLACA",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp,
                                 letterSpacing = 0.8.sp,
@@ -2125,7 +2125,7 @@ private fun DriverProfileTabContent(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Cerrar sesión",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -2262,13 +2262,13 @@ private fun NuevaOfertaModal(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("Nuevo pedido listo", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
-                            Text("Toca aceptar para tomarlo", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextOnDark.copy(alpha = 0.8f))
+                            Text("Toca aceptar para tomarlo", fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextOnDark.copy(alpha = 0.8f))
                         }
                     }
                     Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
                         Text(
                             "${timeLeft}s",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             color = JagooGreen,
@@ -2284,13 +2284,13 @@ private fun NuevaOfertaModal(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Recoger en", fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
+                            Text("Recoger en", fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextSecondary)
                             Text(pedido.restaurantName, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = JagooTextPrimary)
                         }
                         Surface(shape = CircleShape, color = JagooGreenLight) {
                             Text(
                                 gananciaTexto(pedido),
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = JagooGreen,
@@ -2303,13 +2303,13 @@ private fun NuevaOfertaModal(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.LocationOn, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Zona: $it", fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextSecondary)
+                            Text("Zona: $it", fontFamily = HelveticaFontFamily, fontSize = 13.sp, color = JagooTextSecondary)
                         }
                     }
 
                     Text(
                         "La dirección exacta y el contacto se muestran al aceptar.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 11.sp,
                         color = JagooTextMuted
                     )
@@ -2330,7 +2330,7 @@ private fun NuevaOfertaModal(
                             shape = CircleShape,
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Text("Ignorar", fontFamily = PoppinsFontFamily, color = JagooTextMuted, fontWeight = FontWeight.SemiBold)
+                            Text("Ignorar", fontFamily = HelveticaFontFamily, color = JagooTextMuted, fontWeight = FontWeight.SemiBold)
                         }
                         Button(
                             onClick = onAceptar,
@@ -2342,11 +2342,11 @@ private fun NuevaOfertaModal(
                             if (isAccepting) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Aceptando...", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
                             } else {
                                 Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Aceptar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Aceptar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
@@ -2399,7 +2399,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 )
                 Text(
                     businessTypeLabel(pedido.businessType),
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 11.sp,
                     color = JagooTextMuted,
                     maxLines = 1,
@@ -2410,7 +2410,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.LocationOn, null, tint = JagooTextSecondary, modifier = Modifier.size(13.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text(it, fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(it, fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -2422,7 +2422,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 ) {
                     Text(
                         text = if (isMyOrder) statusLabel(pedido.status) else "Listo para recoger",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
                         color = if (isMyOrder) JagooGreen else JagooTextPrimary
@@ -2436,7 +2436,7 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 Surface(shape = CircleShape, color = JagooGreenLight) {
                     Text(
                         if (isMyOrder) "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido).removePrefix("Ganas "),
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = JagooGreen,
@@ -2527,7 +2527,7 @@ private fun DriverDetalleScreen(
                 )
                 Text(
                     statusLabel(pedido.status),
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 11.sp,
                     color = JagooTextOnDark.copy(alpha = 0.8f)
                 )
@@ -2535,7 +2535,7 @@ private fun DriverDetalleScreen(
             Surface(shape = CircleShape, color = JagooGreen) {
                 Text(
                     if (isMyOrder) "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido).removePrefix("Ganas "),
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = JagooYellow,
@@ -2578,7 +2578,7 @@ private fun DriverDetalleScreen(
                                 ) {
                                     Icon(Icons.Rounded.Navigation, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Ir", fontFamily = PoppinsFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = JagooGreen)
+                                    Text("Ir", fontFamily = HelveticaFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = JagooGreen)
                                 }
                                 PhoneRules.dialable(pedido.restaurantPhone)?.let { phone ->
                                     IconButton(onClick = { llamarTelefono(phone) }, modifier = Modifier.size(48.dp).clip(CircleShape).background(JagooGreenLight)) {
@@ -2626,7 +2626,7 @@ private fun DriverDetalleScreen(
                                 ) {
                                     Icon(Icons.Rounded.Navigation, null, tint = Color.White, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Ir", fontFamily = PoppinsFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("Ir", fontFamily = HelveticaFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 }
                             }
                         } ?: pedido.zoneName?.let { zone ->
@@ -2636,13 +2636,13 @@ private fun DriverDetalleScreen(
 
                         if (pedido.items.isNotEmpty()) {
                             HorizontalDivider(color = Color(0xFFECEEF2))
-                            Text("Productos (${pedido.items.sumOf { it.quantity }})", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = JagooTextSecondary)
+                            Text("Productos (${pedido.items.sumOf { it.quantity }})", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = JagooTextSecondary)
                             pedido.items.forEach { it2 ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(shape = RoundedCornerShape(6.dp), color = JagooYellow.copy(alpha = 0.45f)) {
                                         Text(
                                             "${it2.quantity}x",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             color = JagooGreen,
@@ -2650,7 +2650,7 @@ private fun DriverDetalleScreen(
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Text(it2.dishName, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = JagooTextPrimary)
+                                    Text(it2.dishName, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = JagooTextPrimary)
                                 }
                             }
                         }
@@ -2674,7 +2674,7 @@ private fun DriverDetalleScreen(
                         ) {
                             Icon(Icons.Rounded.Close, null, tint = Color(0xFFC62828), modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Rechazar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFC62828))
+                            Text("Rechazar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFC62828))
                         }
                         Button(
                             onClick = onAceptar,
@@ -2686,7 +2686,7 @@ private fun DriverDetalleScreen(
                             if (isAccepting) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Aceptando...", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+                                Text("Aceptando...", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
                             } else {
                                 Icon(Icons.Rounded.CheckCircle, null, tint = JagooYellow, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -2724,7 +2724,7 @@ private fun DriverDetalleScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         if (verified) "Entrega +18 confirmada ✓" else "Entrega de licorería (+18)",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = JagooTextPrimary
@@ -2732,7 +2732,7 @@ private fun DriverDetalleScreen(
                                 }
                                 Text(
                                     "No pidas ni fotografíes la cédula. Solo confirma visualmente que quien recibe es mayor de edad.",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooTextSecondary
                                 )
@@ -2762,7 +2762,7 @@ private fun DriverDetalleScreen(
                                     )
                                     Text(
                                         text = "Verifiqué que quien recibe es mayor de edad",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = JagooTextPrimary,
@@ -2786,12 +2786,12 @@ private fun DriverDetalleScreen(
                                 Column {
                                     Text(
                                         "Cobrar en efectivo: $${String.format(Locale.US, "%.2f", pedido.total)}",
-                                        fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooGreen
+                                        fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooGreen
                                     )
                                     pedido.changeDue?.let {
                                         Text(
                                             "Cambio a devolver: $${String.format(Locale.US, "%.2f", it)}",
-                                            fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextPrimary
+                                            fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooTextPrimary
                                         )
                                     }
                                 }
@@ -2822,7 +2822,7 @@ private fun DriverDetalleScreen(
                         ) {
                             Icon(Icons.Rounded.Close, null, tint = JagooRed, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Rechazar envío", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooRed)
+                            Text("Rechazar envío", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooRed)
                         }
                     }
                 }

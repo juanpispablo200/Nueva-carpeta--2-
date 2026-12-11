@@ -68,6 +68,7 @@ import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.realtime.PostgresAction
@@ -274,7 +275,7 @@ fun MapaTrackingScreen(
                         )
                         Text(
                             text = movementLabel,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.sp,
                             color = Color.White.copy(alpha = 0.9f)
                         )
@@ -299,7 +300,7 @@ fun MapaTrackingScreen(
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = if (signalAgeSeconds < 45) "EN VIVO" else "PAUSADO",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             color = Color.White
@@ -337,7 +338,7 @@ fun MapaTrackingScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             "Esperando que el repartidor\nactive su GPS",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextMuted,
                             textAlign = TextAlign.Center
@@ -397,7 +398,7 @@ fun MapaTrackingScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Centrar",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 color = JagooTextPrimary

@@ -52,6 +52,7 @@ import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 data class BottomNavItem(
     val route: String,
@@ -151,7 +152,7 @@ fun JagooBottomBar(
                                     ) {
                                         Text(
                                             text = if (cartItemCount > 9) "9+" else "$cartItemCount",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 9.sp,
                                             color = Color.White
@@ -163,7 +164,7 @@ fun JagooBottomBar(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = item.title,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 10.sp,
                             color = tint

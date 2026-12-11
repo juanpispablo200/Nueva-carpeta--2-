@@ -40,6 +40,7 @@ import com.jagoo.driver.ui.theme.JagooTextPrimary
 import com.jagoo.driver.ui.theme.JagooTextSecondary
 import com.jagoo.driver.ui.theme.JagooYellow
 import com.jagoo.driver.ui.theme.PoppinsFontFamily
+import com.jagoo.driver.ui.theme.HelveticaFontFamily
 import java.util.Locale
 
 @Composable
@@ -87,7 +88,7 @@ internal fun DeliveryStepper(status: String) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         label,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = if (done) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 12.sp,
                         color = if (done) JagooGreen else JagooTextMuted
@@ -112,8 +113,8 @@ internal fun InfoRow(icon: ImageVector, label: String, value: String, modifier: 
         }
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(label, fontFamily = PoppinsFontFamily, fontSize = 10.sp, color = JagooTextSecondary)
-            Text(value, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooTextPrimary)
+            Text(label, fontFamily = HelveticaFontFamily, fontSize = 10.sp, color = JagooTextSecondary)
+            Text(value, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooTextPrimary)
         }
     }
 }

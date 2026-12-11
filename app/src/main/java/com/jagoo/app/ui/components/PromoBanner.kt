@@ -56,6 +56,7 @@ import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -131,7 +132,7 @@ fun PromoBanner(
             ) {
                 Text(
                     text = countdownText,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     color = Color.White,
@@ -236,7 +237,7 @@ fun PromoBanner(
                             )
                             Text(
                                 text = "en ${promo.restaurantName}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp,
                                 color = textColor.copy(alpha = 0.92f),
@@ -255,7 +256,7 @@ fun PromoBanner(
                                     } else {
                                         "¡Solo hoy!"
                                     },
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
                                     color = Color(0xFF1F1611),
@@ -281,7 +282,7 @@ fun PromoBanner(
                                 )
                                 Text(
                                     text = "15-25 min ·",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = textColor.copy(alpha = 0.9f)
                                 )
@@ -293,7 +294,7 @@ fun PromoBanner(
                                 )
                                 Text(
                                     text = "Envío rápido",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = textColor.copy(alpha = 0.9f)
                                 )
@@ -310,7 +311,7 @@ fun PromoBanner(
                                 ) {
                                     Text(
                                         text = "Pedir ya",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                         color = Color(0xFF111827)

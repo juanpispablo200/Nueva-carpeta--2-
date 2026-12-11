@@ -33,6 +33,7 @@ import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 
 /**
@@ -58,7 +59,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                 Text(
                     text = "Tu carrito tiene productos de '${c.currentRestaurantName}'. Cada pedido es de un solo negocio. " +
                         "¿Quieres vaciar el carrito y empezar uno nuevo con '${c.newRestaurantName}'?",
-                    fontFamily = PoppinsFontFamily, fontSize = 14.sp, color = JagooTextPrimary,
+                    fontFamily = HelveticaFontFamily, fontSize = 14.sp, color = JagooTextPrimary,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             },
@@ -68,13 +69,13 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = JagooRed),
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) { Text("Vaciar y empezar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White) }
+                ) { Text("Vaciar y empezar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { cartViewModel.dismissConflictDialog() },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) { Text("Conservar mi carrito", fontFamily = PoppinsFontFamily, color = JagooGreen) }
+                ) { Text("Conservar mi carrito", fontFamily = HelveticaFontFamily, color = JagooGreen) }
             }
         )
     }
@@ -87,7 +88,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                 text = {
                     Text(
                         "No puedes pedir este producto porque la fecha registrada indica que eres menor de 18 años.",
-                        fontFamily = PoppinsFontFamily, fontSize = 14.sp,
+                        fontFamily = HelveticaFontFamily, fontSize = 14.sp,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                     )
                 },
@@ -95,7 +96,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                     TextButton(
                         onClick = { cartViewModel.dismissAgeGate() },
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) { Text("Entendido", fontFamily = PoppinsFontFamily, color = JagooGreen) }
+                    ) { Text("Entendido", fontFamily = HelveticaFontFamily, color = JagooGreen) }
                 }
             )
         } else {
@@ -111,7 +112,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                         Text(
                             "'${gate.dish.name}' es solo para mayores de 18 años. Escribe tu fecha de nacimiento. " +
                                 "Se guarda una sola vez en tu perfil y el repartidor verificará tu cédula al entregar.",
-                            fontFamily = PoppinsFontFamily, fontSize = 13.sp
+                            fontFamily = HelveticaFontFamily, fontSize = 13.sp
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
@@ -145,7 +146,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         if (ageSaving) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp))
-                        else Text("Confirmar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
+                        else Text("Confirmar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 },
                 dismissButton = {
@@ -153,7 +154,7 @@ fun CartDialogs(cartViewModel: CartViewModel) {
                         onClick = { cartViewModel.dismissAgeGate() },
                         enabled = !ageSaving,
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) { Text("Cancelar", fontFamily = PoppinsFontFamily, color = JagooGreen) }
+                    ) { Text("Cancelar", fontFamily = HelveticaFontFamily, color = JagooGreen) }
                 }
             )
         }

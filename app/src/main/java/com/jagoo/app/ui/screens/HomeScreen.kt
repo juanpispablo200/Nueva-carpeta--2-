@@ -58,6 +58,7 @@ import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
 
@@ -180,7 +181,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = label,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = if (active) JagooGreen else JagooTextPrimary
@@ -224,7 +225,7 @@ fun HomeScreen(
             ) {
                 Text(
                     text = "Sin conexión · Mostrando catálogo guardado",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
                     color = androidx.compose.ui.graphics.Color(0xFF795548)
@@ -248,7 +249,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = loadError ?: "",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp,
                         color = androidx.compose.ui.graphics.Color(0xFF795548)
                     )
@@ -315,7 +316,7 @@ fun HomeScreen(
                         )
                         Text(
                             text = "Ver todo >",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = JagooGreen,
@@ -375,7 +376,7 @@ fun HomeScreen(
 
                 Text(
                     text = if (isSearching) "Limpiar" else "Ver todos",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooGreen,
@@ -399,7 +400,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = "No encontramos resultados para \"$searchQuery\"",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         color = JagooTextPrimary
@@ -407,7 +408,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Prueba con otro plato, categoría o nombre de negocio.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = com.jagoo.app.ui.theme.JagooTextMuted
                     )
@@ -415,7 +416,7 @@ fun HomeScreen(
                     TextButton(onClick = { productViewModel.updateSearchQuery("") }) {
                         Text(
                             text = "Ver todos los negocios",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             color = JagooGreen
                         )

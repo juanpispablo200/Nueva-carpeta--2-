@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.jagoo.app.BuildConfig
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 /**
  * Enlaces a Términos y Política de privacidad (páginas públicas del panel web).
@@ -42,7 +43,7 @@ fun LegalLinks(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         LegalLink("Términos y condiciones") { open("/terms") }
-        Text(text = "·", fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooGreen)
+        Text(text = "·", fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooGreen)
         LegalLink("Política de privacidad") { open("/privacy") }
     }
 }
@@ -52,7 +53,7 @@ private fun LegalLink(label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
         Text(
             text = label,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontSize = 12.sp,
             color = JagooGreen,
             textDecoration = TextDecoration.Underline

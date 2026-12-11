@@ -41,6 +41,7 @@ import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
 fun QuantitySelector(
@@ -128,7 +129,7 @@ fun QuantitySelector(
 
         Text(
             text = "$quantity",
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = if (isCompact) 12.sp else 14.sp,
             color = JagooTextPrimary,

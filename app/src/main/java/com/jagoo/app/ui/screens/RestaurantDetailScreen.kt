@@ -78,6 +78,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
 import java.util.Locale
@@ -148,7 +149,7 @@ fun RestaurantDetailScreen(
                 Spacer(Modifier.height(14.dp))
                 Text(
                     "Cargando negocio…",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 14.sp,
                     color = JagooTextMuted
                 )
@@ -170,7 +171,7 @@ fun RestaurantDetailScreen(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Verifica tu conexión a internet e intenta de nuevo.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     color = JagooTextMuted
                 )
@@ -181,7 +182,7 @@ fun RestaurantDetailScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                         shape = PillShape
                     ) {
-                        Text("Volver", color = JagooGreen, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                        Text("Volver", color = JagooGreen, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = {
@@ -191,7 +192,7 @@ fun RestaurantDetailScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                         shape = PillShape
                     ) {
-                        Text("Reintentar", color = Color.White, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                        Text("Reintentar", color = Color.White, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -372,7 +373,7 @@ fun RestaurantDetailScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "${restaurant.rating} (${restaurant.reviewCount})",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
                             color = JagooTextPrimary
@@ -384,7 +385,7 @@ fun RestaurantDetailScreen(
 
                 Text(
                     text = restaurant.description,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary,
                     maxLines = 2,
@@ -420,7 +421,7 @@ fun RestaurantDetailScreen(
                                     } else {
                                         "${activePromo.title} (-${activePromo.discountPercent}%)"
                                     },
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp,
                                     color = JagooGreen
@@ -431,7 +432,7 @@ fun RestaurantDetailScreen(
                                     } else {
                                         "Se aplica automáticamente en el total de tu pedido."
                                     },
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = JagooTextSecondary
                                 )
@@ -452,7 +453,7 @@ fun RestaurantDetailScreen(
                     ) {
                         Text(
                             text = "Pedir por chat con esta farmacia",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp,
                             color = JagooYellow
@@ -476,7 +477,7 @@ fun RestaurantDetailScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = restaurant.deliveryTime,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             color = JagooTextPrimary
@@ -493,7 +494,7 @@ fun RestaurantDetailScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             color = if (restaurant.deliveryFee == 0.0) Color(0xFF2E7D32) else JagooTextPrimary
@@ -518,7 +519,7 @@ fun RestaurantDetailScreen(
                     placeholder = {
                         Text(
                             "Buscar en ${restaurant.name}...",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextMuted
                         )
@@ -577,7 +578,7 @@ fun RestaurantDetailScreen(
                     Text(
                         text = if (dishQuery.isNotBlank()) "No encontramos productos con \"$dishQuery\""
                         else "Este negocio aún no tiene productos disponibles",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp,
                         color = JagooTextMuted
                     )
@@ -649,7 +650,7 @@ fun RestaurantDetailScreen(
                             ) {
                                 Text(
                                     text = "$cartItemCount",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = Color.White
@@ -713,7 +714,7 @@ fun RestaurantDetailScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Chatear",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = Color.White

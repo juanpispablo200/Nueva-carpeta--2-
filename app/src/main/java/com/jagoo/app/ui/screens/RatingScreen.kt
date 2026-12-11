@@ -56,6 +56,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.RatingViewModel
 
 @Composable
@@ -147,7 +148,7 @@ fun RatingScreen(
                             contentDescription = "Error: ${error!!}"
                         }
                 ) {
-                    Text(error!!, fontFamily = PoppinsFontFamily, fontSize = 13.sp,
+                    Text(error!!, fontFamily = HelveticaFontFamily, fontSize = 13.sp,
                         color = Color(0xFFB71C1C), modifier = Modifier.padding(12.dp))
                 }
             }
@@ -171,7 +172,7 @@ fun RatingScreen(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text("Omitir por ahora", fontFamily = PoppinsFontFamily,
+                Text("Omitir por ahora", fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp, color = JagooTextMuted)
             }
         }
@@ -203,7 +204,7 @@ private fun RatingCard(
                     Text(title, fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold, fontSize = 15.sp, color = JagooTextPrimary,
                         modifier = Modifier.semantics { heading() })
-                    Text(subtitle, fontFamily = PoppinsFontFamily,
+                    Text(subtitle, fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp, color = JagooTextMuted)
                 }
             }
@@ -244,7 +245,7 @@ private fun RatingCard(
                         5 -> "¡Excelente! 🎉"
                         else -> ""
                     },
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     color = JagooGreen,
                     modifier = Modifier.padding(top = 4.dp)

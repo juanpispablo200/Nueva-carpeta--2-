@@ -87,6 +87,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
@@ -273,7 +274,7 @@ fun RegisterScreen(
 
             Text(
                 text = "Valida tu identidad con tu cédula una sola vez",
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontSize = 13.5.sp,
                 color = JagooTextMuted,
                 modifier = Modifier.fillMaxWidth()
@@ -285,8 +286,8 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { authViewModel.onFullNameChange(it) },
-                label = { Text("Nombres y apellidos", fontFamily = PoppinsFontFamily) },
-                placeholder = { Text("Ej. María Fernanda López", fontFamily = PoppinsFontFamily) },
+                label = { Text("Nombres y apellidos", fontFamily = HelveticaFontFamily) },
+                placeholder = { Text("Ej. María Fernanda López", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = JagooGreen) },
                 isError = nameError != null,
                 supportingText = nameError?.let { msg -> { FieldErrorText(msg) } },
@@ -301,8 +302,8 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = phone,
                 onValueChange = { authViewModel.onPhoneChange(it.filter { ch -> ch.isDigit() || ch == '+' }.take(13)) },
-                label = { Text("Teléfono celular", fontFamily = PoppinsFontFamily) },
-                placeholder = { Text("Ej. 0991234567", fontFamily = PoppinsFontFamily) },
+                label = { Text("Teléfono celular", fontFamily = HelveticaFontFamily) },
+                placeholder = { Text("Ej. 0991234567", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = JagooGreen) },
                 isError = phoneError != null,
                 supportingText = phoneError?.let { msg -> { FieldErrorText(msg) } },
@@ -318,8 +319,8 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = cedula,
                 onValueChange = { authViewModel.onCedulaChange(it) },
-                label = { Text("Número de cédula ecuatoriana", fontFamily = PoppinsFontFamily) },
-                placeholder = { Text("10 dígitos (ej. 1104567890)", fontFamily = PoppinsFontFamily) },
+                label = { Text("Número de cédula ecuatoriana", fontFamily = HelveticaFontFamily) },
+                placeholder = { Text("10 dígitos (ej. 1104567890)", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = JagooGreen) },
                 isError = cedulaError != null,
                 supportingText = cedulaError?.let { msg -> { FieldErrorText(msg) } },
@@ -344,8 +345,8 @@ fun RegisterScreen(
                     }
                     authViewModel.onBirthDateChange(formatted)
                 },
-                label = { Text("Fecha de nacimiento (DD/MM/AAAA)", fontFamily = PoppinsFontFamily) },
-                placeholder = { Text("Ej. 15/08/2000", fontFamily = PoppinsFontFamily) },
+                label = { Text("Fecha de nacimiento (DD/MM/AAAA)", fontFamily = HelveticaFontFamily) },
+                placeholder = { Text("Ej. 15/08/2000", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = JagooGreen) },
                 isError = birthError != null,
                 supportingText = birthError?.let { msg -> { FieldErrorText(msg) } },
@@ -381,7 +382,7 @@ fun RegisterScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (cedulaPhotoCaptured) "Foto de cédula capturada" else "Capturar foto de tu cédula",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
@@ -390,7 +391,7 @@ fun RegisterScreen(
                     Text(
                         text = cedulaScanNotice
                             ?: "Toma una foto o sube una imagen de tu cédula. Se guarda de forma privada y solo el administrador autorizado puede revisarla para verificar tu edad (+18) conforme a la Ley de Protección de Datos Personales.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 11.5.sp,
                         color = if (cedulaPhotoCaptured) JagooGreen else JagooTextMuted
                     )
@@ -406,7 +407,7 @@ fun RegisterScreen(
                             )
                             Text(
                                 text = "Analizando cédula…",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooGreen
                             )
@@ -426,7 +427,7 @@ fun RegisterScreen(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = if (cedulaPhotoCaptured) "Retomar foto" else "Tomar foto",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = Color.White
@@ -442,7 +443,7 @@ fun RegisterScreen(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "Galería",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                     color = JagooGreen
@@ -471,7 +472,7 @@ fun RegisterScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "Tienes $computedAge años. Puedes registrarte normalmente, pero los pedidos en licorerías estarán bloqueados hasta cumplir 18 años.",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             color = WarningText
                         )
@@ -485,8 +486,8 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { authViewModel.onEmailChange(it.trim()) },
-                label = { Text("Correo electrónico", fontFamily = PoppinsFontFamily) },
-                placeholder = { Text("tu@correo.com", fontFamily = PoppinsFontFamily) },
+                label = { Text("Correo electrónico", fontFamily = HelveticaFontFamily) },
+                placeholder = { Text("tu@correo.com", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = JagooGreen) },
                 isError = emailError != null,
                 supportingText = emailError?.let { msg -> { FieldErrorText(msg) } },
@@ -502,7 +503,7 @@ fun RegisterScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { authViewModel.onPasswordChange(it) },
-                label = { Text("Contraseña (mín. 8 caracteres, letras y números)", fontFamily = PoppinsFontFamily) },
+                label = { Text("Contraseña (mín. 8 caracteres, letras y números)", fontFamily = HelveticaFontFamily) },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = JagooGreen) },
                 trailingIcon = {
                     IconButton(
@@ -547,7 +548,7 @@ fun RegisterScreen(
                 )
                 Text(
                     text = "Acepto los términos y la política de privacidad (v${AuthViewModel.POLICY_VERSION})",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     color = JagooTextPrimary,
                     modifier = Modifier.weight(1f)
@@ -561,7 +562,7 @@ fun RegisterScreen(
             if (state is AuthState.Error) {
                 Text(
                     text = (state as AuthState.Error).message,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = ErrorRed,
@@ -621,7 +622,7 @@ fun RegisterScreen(
             ) {
                 Text(
                     text = "¿Ya tienes cuenta? Inicia sesión",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 14.sp,
                     color = JagooGreen
                 )
@@ -634,7 +635,7 @@ fun RegisterScreen(
 private fun FieldErrorText(message: String) {
     Text(
         text = message,
-        fontFamily = PoppinsFontFamily,
+        fontFamily = HelveticaFontFamily,
         fontSize = 12.sp,
         color = ErrorRed,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -667,7 +668,7 @@ private fun ConfirmEmailNotice(email: String, onGoToLogin: () -> Unit) {
             Spacer(modifier = Modifier.height(JagooSpacing.sm))
             Text(
                 text = "Enviamos un enlace de confirmación a $email.\nÁbrelo y luego vuelve aquí para iniciar sesión.",
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontSize = 14.sp,
                 color = JagooTextMuted,
                 textAlign = TextAlign.Center
@@ -681,7 +682,7 @@ private fun ConfirmEmailNotice(email: String, onGoToLogin: () -> Unit) {
             ) {
                 Text(
                     text = "Ir a iniciar sesión",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     color = JagooGreen
                 )

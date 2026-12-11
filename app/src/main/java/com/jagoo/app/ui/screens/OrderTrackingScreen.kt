@@ -70,6 +70,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -284,7 +285,7 @@ fun OrderTrackingScreen(
 
                 Text(
                     text = "Cuando realices un pedido, podrás seguir su estado en tiempo real aquí.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     color = JagooTextMuted,
                     textAlign = TextAlign.Center,
@@ -301,7 +302,7 @@ fun OrderTrackingScreen(
                 ) {
                     Text(
                         text = "Ver negocios",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         color = JagooGreen
                     )
@@ -390,7 +391,7 @@ fun OrderTrackingScreen(
                                     ) {
                                         Text(
                                             text = statusLabel,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             color = Color(0xFF0A4A23)
@@ -407,7 +408,7 @@ fun OrderTrackingScreen(
                                 )
                                 Text(
                                     text = "Llegada aprox. ~${order.estimatedMinutes} min",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = Color.White.copy(alpha = 0.82f)
                                 )
@@ -452,7 +453,7 @@ fun OrderTrackingScreen(
                                 }
                                 Text(
                                     text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · $itemCountText",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = Color.White.copy(alpha = 0.8f)
                                 )
@@ -528,7 +529,7 @@ fun OrderTrackingScreen(
                                 text = "$qtyLabel · $${
                                     String.format(Locale.US, "%.2f", order.total).replace('.', ',')
                                 } · ${if (order.paymentMethod == "transfer") "Transferencia" else "Efectivo"}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
                                 color = JagooTextPrimary
@@ -537,7 +538,7 @@ fun OrderTrackingScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "Ver detalle",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 color = JagooGreen
@@ -567,14 +568,14 @@ fun OrderTrackingScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     text = "${order.restaurantName} · ${com.jagoo.app.data.orderNumber(order.id)}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = JagooTextPrimary
                                 )
                                 Text(
                                     text = "Pago: ${if (order.paymentMethod == "transfer") "Transferencia bancaria" else "Efectivo"}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooTextMuted
                                 )
@@ -587,14 +588,14 @@ fun OrderTrackingScreen(
                                         ) {
                                             Text(
                                                 text = "${item.quantity}× ${item.dish.name}",
-                                                fontFamily = PoppinsFontFamily,
+                                                fontFamily = HelveticaFontFamily,
                                                 fontSize = 13.sp,
                                                 color = JagooTextPrimary,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Text(
                                                 text = "$${String.format(Locale.US, "%.2f", item.totalPrice)}",
-                                                fontFamily = PoppinsFontFamily,
+                                                fontFamily = HelveticaFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp,
                                                 color = JagooTextPrimary
@@ -609,14 +610,14 @@ fun OrderTrackingScreen(
                                 ) {
                                     Text(
                                         text = "Total",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = JagooGreen
                                     )
                                     Text(
                                         text = "$${String.format(Locale.US, "%.2f", order.total)}",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = JagooGreen
@@ -626,7 +627,7 @@ fun OrderTrackingScreen(
                         },
                         confirmButton = {
                             TextButton(onClick = { showOrderDetail = false }) {
-                                Text("Cerrar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen)
+                                Text("Cerrar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen)
                             }
                         }
                     )

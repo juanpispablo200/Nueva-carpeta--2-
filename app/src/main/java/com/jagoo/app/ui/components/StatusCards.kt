@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 /**
  * Tarjeta de error accesible: TalkBack la anuncia sola cuando aparece (liveRegion
@@ -50,7 +51,7 @@ fun ErrorCard(message: String, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             Text(
                 text = message,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
                 color = JagooRed
@@ -77,7 +78,7 @@ fun NoticeCard(message: String, modifier: Modifier = Modifier, label: String = "
             Spacer(Modifier.width(8.dp))
             Text(
                 text = message,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontSize = 13.sp,
                 color = Color(0xFF4E342E)
             )

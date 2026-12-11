@@ -50,6 +50,7 @@ import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import kotlin.math.roundToInt
 import java.util.Locale
 
@@ -120,7 +121,7 @@ fun SwipeToDeleteItem(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Eliminar",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 10.sp,
                     color = Color.White
@@ -159,7 +160,7 @@ fun SwipeToDeleteItem(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = cartItem.dish.name,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         color = JagooTextPrimary,
@@ -169,7 +170,7 @@ fun SwipeToDeleteItem(
                     if (cartItem.selectedOptions.isNotEmpty()) {
                         Text(
                             text = cartItem.selectedOptions.joinToString { it.optionName },
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 10.sp,
                             color = JagooTextSecondary,
                             maxLines = 1,
@@ -178,7 +179,7 @@ fun SwipeToDeleteItem(
                     } else {
                         Text(
                             text = cartItem.restaurantName,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 10.sp,
                             color = JagooTextSecondary,
                             maxLines = 1,
@@ -188,7 +189,7 @@ fun SwipeToDeleteItem(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "$${String.format(Locale.US, "%.2f", cartItem.totalPrice).replace('.', ',')}",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = JagooGreen

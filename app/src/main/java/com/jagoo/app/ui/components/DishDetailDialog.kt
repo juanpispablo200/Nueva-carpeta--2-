@@ -68,6 +68,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import java.util.Locale
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
 fun DishDetailDialog(
@@ -172,7 +173,7 @@ fun DishDetailDialog(
 
                     Text(
                         text = dish.description,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = JagooTextSecondary,
                         lineHeight = 18.sp
@@ -192,7 +193,7 @@ fun DishDetailDialog(
                         )
                         Text(
                             text = if (group.isRequired) "Obligatorio" else "Opcional",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.sp,
                             color = if (group.isRequired) JagooGreen else JagooTextMuted
                         )
@@ -245,7 +246,7 @@ fun DishDetailDialog(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = option.name,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 13.sp,
                                         color = JagooTextPrimary
                                     )
@@ -254,7 +255,7 @@ fun DishDetailDialog(
                                 if (option.price > 0) {
                                     Text(
                                         text = "+$${String.format(Locale.US, "%.2f", option.price).replace('.', ',')}",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = JagooGreen
@@ -268,7 +269,7 @@ fun DishDetailDialog(
 
                     Text(
                         text = "Instrucciones especiales",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = JagooTextPrimary
@@ -281,7 +282,7 @@ fun DishDetailDialog(
                         placeholder = {
                             Text(
                                 text = "Ej. Sin cebolla, extra salsa, mayonesa aparte...",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooTextMuted
                             )

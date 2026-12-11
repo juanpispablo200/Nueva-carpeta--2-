@@ -5,9 +5,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Plus Jakarta Sans"', 'sans-serif'],
-        body:    ['"DM Sans"', 'sans-serif'],
-        sans:    ['"DM Sans"', 'sans-serif'],
+        display: ['"Poppins"', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        body:    ['"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        sans:    ['"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
       },
       colors: {
         brand: {

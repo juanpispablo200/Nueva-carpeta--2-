@@ -81,6 +81,7 @@ import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
@@ -231,7 +232,7 @@ fun LoginScreen(
 
                 Text(
                     text = "Los restaurantes de tu ciudad, a un toque.\nSigue tu pedido en vivo.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                     color = Color.White.copy(alpha = 0.85f)
@@ -277,7 +278,7 @@ fun LoginScreen(
                     )
                     Text(
                         text = "Bienvenido de vuelta",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp,
                         color = JagooTextSecondary
                     )
@@ -286,7 +287,7 @@ fun LoginScreen(
 
                     Text(
                         text = "CORREO ELECTRÓNICO",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 0.7.sp,
@@ -299,7 +300,7 @@ fun LoginScreen(
                         placeholder = {
                             Text(
                                 "tucorreo@ejemplo.com",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 14.sp,
                                 color = Color(0xFF8C9690)
                             )
@@ -323,7 +324,7 @@ fun LoginScreen(
 
                     Text(
                         text = "CONTRASEÑA",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 0.7.sp,
@@ -336,7 +337,7 @@ fun LoginScreen(
                         placeholder = {
                             Text(
                                 "Tu contraseña",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 14.sp,
                                 color = Color(0xFF8C9690)
                             )
@@ -379,7 +380,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "¿Olvidaste tu contraseña?",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = Color(0xFF121A15),
@@ -402,7 +403,7 @@ fun LoginScreen(
                         ) {
                             Text(
                                 text = (state as AuthState.Error).message,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooRed,
                                 textAlign = TextAlign.Center,
@@ -426,7 +427,7 @@ fun LoginScreen(
                         ) {
                             Text(
                                 text = "Tu cuenta tiene el rol \"$role\".\nEste rol solo puede acceder desde la página web.",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = Color(0xFFBF360C),
                                 textAlign = TextAlign.Center,
@@ -555,7 +556,7 @@ private fun ResetPasswordDialog(
                 if (sent) {
                     Text(
                         text = "Revisa tu correo — te enviamos un enlace para restablecer tu contraseña.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp,
                         color = JagooTextPrimary,
                         lineHeight = 20.sp,
@@ -573,7 +574,7 @@ private fun ResetPasswordDialog(
                 } else {
                     Text(
                         text = "Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = JagooTextMuted,
                         lineHeight = 18.sp

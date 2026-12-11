@@ -169,7 +169,7 @@ fun DriverGananciasScreen(
                             ) {
                                 Text(
                                     text = label,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) Color.White else JagooTextPrimary
@@ -195,7 +195,7 @@ fun DriverGananciasScreen(
                     ) {
                         Text(
                             periodTitle,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
                             letterSpacing = 1.sp,
@@ -211,7 +211,7 @@ fun DriverGananciasScreen(
                         )
                         Text(
                             if (totalEntregas == 1L) "1 entrega completada" else "$totalEntregas entregas completadas",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = Color.White.copy(alpha = 0.78f)
                         )
@@ -264,7 +264,7 @@ fun DriverGananciasScreen(
                     )
                     Text(
                         "${entregas.size} ${if (entregas.size == 1) "entrega" else "entregas"}",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = GananciasGreenDark
@@ -295,7 +295,7 @@ fun DriverGananciasScreen(
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 "Aún no tienes entregas completadas",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = JagooTextSecondary
@@ -328,7 +328,7 @@ fun DriverGananciasScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     "${pedido.restaurantName} → $clienteLabel",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = JagooTextPrimary,
@@ -338,7 +338,7 @@ fun DriverGananciasScreen(
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     if (isCash) "Efectivo" else "Transferencia",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooTextSecondary
                                 )
@@ -376,7 +376,7 @@ private fun HeroMetricCol(value: String, label: String, modifier: Modifier = Mod
         Spacer(Modifier.height(2.dp))
         Text(
             label,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.7f),
             maxLines = 1
@@ -446,7 +446,7 @@ private fun Last7DaysBarChartCard(days: List<DayBarStat>) {
                 )
                 Text(
                     "USD",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary
                 )
@@ -486,7 +486,7 @@ private fun Last7DaysBarChartCard(days: List<DayBarStat>) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             stat.label,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.sp,
                             fontWeight = if (stat.isToday) FontWeight.Bold else FontWeight.Normal,
                             color = if (stat.isToday) GananciasGreenDark else JagooTextSecondary

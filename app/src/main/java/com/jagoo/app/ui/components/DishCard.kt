@@ -64,6 +64,7 @@ import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import java.util.Locale
 
 @Composable
@@ -122,7 +123,7 @@ fun DishCard(
                     ) {
                         Text(
                             text = dish.offerBadge ?: "Popular",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.sp,
                             color = JagooTextPrimary
@@ -133,7 +134,7 @@ fun DishCard(
 
                 Text(
                     text = dish.name,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     color = JagooTextPrimary,
@@ -145,7 +146,7 @@ fun DishCard(
 
                 Text(
                     text = dish.description,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 11.sp,
                     color = JagooTextSecondary,
                     maxLines = 2,

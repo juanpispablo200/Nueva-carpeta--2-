@@ -63,6 +63,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import java.util.Locale
 
@@ -133,7 +134,7 @@ fun OrderHistoryScreen(
             ) {
                 Text("⚠️", fontSize = 40.sp, modifier = Modifier.clearAndSetSemantics {})
                 Spacer(Modifier.height(12.dp))
-                Text(historyError!!, fontFamily = PoppinsFontFamily,
+                Text(historyError!!, fontFamily = HelveticaFontFamily,
                     fontSize = 15.sp, color = JagooTextMuted, textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                 Spacer(Modifier.height(16.dp))
@@ -144,7 +145,7 @@ fun OrderHistoryScreen(
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Reintentar", color = Color.White,
-                        fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold)
+                        fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold)
                 }
             }
             return@Column
@@ -171,7 +172,7 @@ fun OrderHistoryScreen(
                     fontSize = 18.sp, color = JagooTextPrimary, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text("Los pedidos realizados aparecerán aquí.",
-                    fontFamily = PoppinsFontFamily, fontSize = 13.sp,
+                    fontFamily = HelveticaFontFamily, fontSize = 13.sp,
                     color = JagooTextMuted, textAlign = TextAlign.Center)
             }
             return@Column
@@ -210,7 +211,7 @@ fun OrderHistoryScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp, color = JagooTextPrimary)
                                     Text("Pedido ${com.jagoo.app.data.orderNumber(order.id)}",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 11.sp, color = JagooTextSecondary)
                                 }
                             }
@@ -234,7 +235,7 @@ fun OrderHistoryScreen(
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(badgeText,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp, color = badgeColor)
                             }
@@ -250,13 +251,13 @@ fun OrderHistoryScreen(
                             Column {
                                 Text(
                                     "Total: $${String.format(Locale.US, "%.2f", order.total).replace('.', ',')}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp, color = JagooGreen
                                 )
                                 Text(
                                     "${order.items.size} plato${if (order.items.size != 1) "s" else ""}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp, color = JagooTextMuted
                                 )
                             }
@@ -277,7 +278,7 @@ fun OrderHistoryScreen(
                                             modifier = Modifier.height(48.dp)
                                         ) {
                                             Text("Calificar",
-                                                fontFamily = PoppinsFontFamily,
+                                                fontFamily = HelveticaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.sp, color = Color.White)
                                         }
@@ -290,7 +291,7 @@ fun OrderHistoryScreen(
                                         modifier = Modifier.height(48.dp)
                                     ) {
                                         Text("Volver a Pedir",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp, color = JagooGreen)
                                     }

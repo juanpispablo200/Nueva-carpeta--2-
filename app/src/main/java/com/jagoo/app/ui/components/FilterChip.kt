@@ -24,6 +24,7 @@ import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
 fun FilterChip(
@@ -48,7 +49,7 @@ fun FilterChip(
     ) {
         Text(
             text = text,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             fontSize = 12.sp,
             color = if (isSelected) JagooTextPrimary else JagooGreen

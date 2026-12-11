@@ -51,6 +51,7 @@ import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private val HeaderBrush = Brush.linearGradient(
     colors = listOf(Color(0xFF0A4A23), Color(0xFF0E6431))
@@ -167,7 +168,7 @@ fun JagooHeader(
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 text = deliveryAddress,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.sp,
                                 color = Color.White,
@@ -191,7 +192,7 @@ fun JagooHeader(
             if (showSearchBar && !showBackButton && showGreeting && categoryTitle == null) {
                 Text(
                     text = fullGreeting,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.92f)
@@ -219,7 +220,7 @@ fun JagooHeader(
                         if (searchQuery.isEmpty()) {
                             Text(
                                 text = placeholderText,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 color = JagooTextMuted,
                                 maxLines = 1,
@@ -231,7 +232,7 @@ fun JagooHeader(
                             onValueChange = onSearchQueryChange,
                             singleLine = true,
                             textStyle = TextStyle(
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 color = JagooTextPrimary
                             ),

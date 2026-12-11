@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.driver.ui.theme.JagooYellow
 import com.jagoo.driver.ui.theme.PoppinsFontFamily
+import com.jagoo.driver.ui.theme.HelveticaFontFamily
 import com.jagoo.driver.viewmodel.DriverDocumentDto
 import com.jagoo.driver.viewmodel.VerificationMessageDto
 import kotlinx.coroutines.Dispatchers
@@ -214,7 +215,7 @@ fun DriverVerificationScreen(
                     )
                     Text(
                         text = "Hola, $driverName",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = Color.White.copy(alpha = 0.88f)
                     )
@@ -281,7 +282,7 @@ fun DriverVerificationScreen(
                     Column {
                         Text(
                             text = bannerTitle,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp,
                             color = bannerFg
@@ -289,7 +290,7 @@ fun DriverVerificationScreen(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = bannerBody,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.5.sp,
                             color = Color(0xFF3E4842)
                         )
@@ -300,7 +301,7 @@ fun DriverVerificationScreen(
             if (statusMessage != null) {
                 Text(
                     text = "✓ $statusMessage",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = JagooDriverGreen
@@ -309,7 +310,7 @@ fun DriverVerificationScreen(
             if (errorMessage != null) {
                 Text(
                     text = errorMessage!!,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     color = Color(0xFFB71C1C)
@@ -353,14 +354,14 @@ fun DriverVerificationScreen(
                                     Column {
                                         Text(
                                             text = spec.titulo,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.5.sp,
                                             color = Color(0xFF1C211E)
                                         )
                                         Text(
                                             text = spec.subtitulo,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 11.5.sp,
                                             color = Color(0xFF5A5A5A)
                                         )
@@ -369,7 +370,7 @@ fun DriverVerificationScreen(
                                 Surface(shape = CircleShape, color = pillBg) {
                                     Text(
                                         text = pillText,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                         color = pillFg,
@@ -386,7 +387,7 @@ fun DriverVerificationScreen(
                                 ) {
                                     Text(
                                         text = "Mensaje del admin: ${doc!!.mensajeAdmin}",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = Color(0xFFBF360C),
@@ -401,7 +402,7 @@ fun DriverVerificationScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         "Documento verificado y aprobado",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF2E7D32)
@@ -411,7 +412,7 @@ fun DriverVerificationScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp), color = JagooDriverGreen, strokeWidth = 2.dp)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Comprimiendo y subiendo...", fontFamily = PoppinsFontFamily, fontSize = 12.5.sp, color = JagooDriverGreen)
+                                    Text("Comprimiendo y subiendo...", fontFamily = HelveticaFontFamily, fontSize = 12.5.sp, color = JagooDriverGreen)
                                 }
                             } else {
                                 Row(
@@ -431,7 +432,7 @@ fun DriverVerificationScreen(
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = if (doc != null) "Repetir foto" else "Cámara",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.5.sp,
                                             color = Color.White
@@ -450,7 +451,7 @@ fun DriverVerificationScreen(
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = "Galería",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.5.sp,
                                             color = JagooDriverGreen
@@ -510,7 +511,7 @@ fun DriverVerificationScreen(
             if (mensajes.isEmpty()) {
                 Text(
                     text = "Aquí aparecerán los mensajes del administrador. También puedes escribirle si tienes alguna duda.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = Color(0xFF5A5A5A)
                 )
@@ -530,7 +531,7 @@ fun DriverVerificationScreen(
                                 } else {
                                     "Tú"
                                 },
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.5.sp,
                                 color = if (isAdmin) JagooDriverGreen else Color(0xFF2E7D32)
@@ -538,7 +539,7 @@ fun DriverVerificationScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = msg.contenido,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 color = Color(0xFF1C211E)
                             )
@@ -599,7 +600,7 @@ fun DriverVerificationScreen(
             ) {
                 Icon(Icons.Rounded.Logout, contentDescription = null, tint = Color(0xFFB71C1C), modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Cerrar sesión", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = Color(0xFFB71C1C))
+                Text("Cerrar sesión", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = Color(0xFFB71C1C))
             }
         }
     }

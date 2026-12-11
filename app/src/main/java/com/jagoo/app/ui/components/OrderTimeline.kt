@@ -45,6 +45,7 @@ import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private data class TimelineStep(
     val icon: ImageVector,
@@ -128,7 +129,7 @@ fun OrderTimeline(
                         Row {
                             Text(
                                 text = item.title,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = if (item.isCurrent) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = when {
@@ -139,7 +140,7 @@ fun OrderTimeline(
                             )
                             Text(
                                 text = " · ${item.time}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = if (item.isCurrent) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 14.sp,
                                 color = if (item.isCurrent) JagooTextPrimary else JagooTextMuted
@@ -205,7 +206,7 @@ private fun TimelineNode(step: TimelineStep) {
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = step.label,
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = if (step.active || step.done) FontWeight.Bold else FontWeight.Normal,
             fontSize = 10.sp,
             color = if (step.active || step.done) JagooGreen else JagooTextMuted

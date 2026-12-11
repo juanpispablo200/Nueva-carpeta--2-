@@ -65,6 +65,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.SettingsViewModel
 import java.util.Locale
@@ -165,7 +166,7 @@ fun PaymentInstructionsScreen(
                 ) {
                     Text(
                         text = "Total a transferir",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.9f)
                     )
@@ -180,7 +181,7 @@ fun PaymentInstructionsScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Pedido ${com.jagoo.app.data.orderNumber(orderId)}",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.8f)
                     )
@@ -234,7 +235,7 @@ fun PaymentInstructionsScreen(
                     ).forEach { step ->
                         Text(
                             text = step,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextMuted,
                             modifier = Modifier.padding(vertical = 3.dp)
@@ -329,7 +330,7 @@ fun PaymentInstructionsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Comprobante listo para subir",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 color = JagooGreen,
                                 modifier = Modifier.weight(1f)
@@ -357,7 +358,7 @@ fun PaymentInstructionsScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (selectedImageUri == null) "Seleccionar Comprobante" else "Cambiar Comprobante",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             color = JagooGreen
                         )
@@ -367,7 +368,7 @@ fun PaymentInstructionsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = uploadError!!,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             color = JagooRed,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
@@ -456,13 +457,13 @@ private fun DataRow(label: String, value: String, clipboard: androidx.compose.ui
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontSize = 11.sp,
                 color = JagooTextMuted
             )
             Text(
                 text = value,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = JagooTextPrimary

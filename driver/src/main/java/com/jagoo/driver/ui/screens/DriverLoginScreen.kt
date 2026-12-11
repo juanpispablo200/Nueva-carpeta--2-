@@ -194,7 +194,7 @@ fun DriverLoginScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Conéctate en tu ciudad y recibe entregas al instante.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
                         color = Color.White.copy(alpha = 0.85f)
@@ -255,7 +255,7 @@ fun DriverLoginScreen(
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
                                     Text(
                                         text = label,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (selected) DriverAccentGold else Color(0xFF4B5563)
@@ -278,7 +278,7 @@ fun DriverLoginScreen(
                     Text(
                         text = if (isRegisterMode) "Crea tu cuenta y sube tus documentos para empezar"
                         else "Bienvenido de vuelta",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = JagooTextSecondary
                     )
@@ -288,7 +288,7 @@ fun DriverLoginScreen(
                     if (isRegisterMode) {
                         Text(
                             text = "NOMBRE COMPLETO",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             letterSpacing = 0.7.sp,
@@ -299,7 +299,7 @@ fun DriverLoginScreen(
                             value = fullName,
                             onValueChange = { fullName = it },
                             placeholder = {
-                                Text("Ej. Carlos Mendoza", fontFamily = PoppinsFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
+                                Text("Ej. Carlos Mendoza", fontFamily = HelveticaFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
                             },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Person, contentDescription = null, tint = Color(0xFF3E4842), modifier = Modifier.size(20.dp))
@@ -314,7 +314,7 @@ fun DriverLoginScreen(
 
                         Text(
                             text = "CELULAR",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             letterSpacing = 0.7.sp,
@@ -325,7 +325,7 @@ fun DriverLoginScreen(
                             value = phone,
                             onValueChange = { phone = it },
                             placeholder = {
-                                Text("0991234567", fontFamily = PoppinsFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
+                                Text("0991234567", fontFamily = HelveticaFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
                             },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Phone, contentDescription = null, tint = Color(0xFF3E4842), modifier = Modifier.size(20.dp))
@@ -341,7 +341,7 @@ fun DriverLoginScreen(
 
                         Text(
                             text = "VEHÍCULO Y PLACA",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             letterSpacing = 0.7.sp,
@@ -375,7 +375,7 @@ fun DriverLoginScreen(
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = label,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
                                             color = if (active) Color.White else Color(0xFF121A15)
@@ -391,7 +391,7 @@ fun DriverLoginScreen(
                             value = plate,
                             onValueChange = { plate = it.uppercase().take(10) },
                             placeholder = {
-                                Text("Placa (ej. LBA-1234, opcional)", fontFamily = PoppinsFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
+                                Text("Placa (ej. LBA-1234, opcional)", fontFamily = HelveticaFontFamily, fontSize = 14.sp, color = Color(0xFF8C9690))
                             },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Badge, contentDescription = null, tint = Color(0xFF3E4842), modifier = Modifier.size(20.dp))
@@ -407,7 +407,7 @@ fun DriverLoginScreen(
 
                     Text(
                         text = "CORREO ELECTRÓNICO",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 0.7.sp,
@@ -420,7 +420,7 @@ fun DriverLoginScreen(
                         placeholder = {
                             Text(
                                 "tucorreo@ejemplo.com",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 14.sp,
                                 color = Color(0xFF8C9690)
                             )
@@ -444,7 +444,7 @@ fun DriverLoginScreen(
 
                     Text(
                         text = "CONTRASEÑA",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 0.7.sp,
@@ -457,7 +457,7 @@ fun DriverLoginScreen(
                         placeholder = {
                             Text(
                                 if (isRegisterMode) "Mínimo 6 caracteres" else "Tu contraseña",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 14.sp,
                                 color = Color(0xFF8C9690)
                             )
@@ -498,7 +498,7 @@ fun DriverLoginScreen(
                         ) {
                             Text(
                                 text = "¿Olvidaste tu contraseña?",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 color = Color(0xFF121A15),
@@ -522,7 +522,7 @@ fun DriverLoginScreen(
                         ) {
                             Text(
                                 text = (state as DriverAuthState.Error).message,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = Color(0xFF7F1D1D),
                                 textAlign = TextAlign.Center,
@@ -592,7 +592,7 @@ fun DriverLoginScreen(
                         Text(
                             text = if (isRegisterMode) "¿Ya tienes cuenta? Inicia sesión"
                             else "¿Aún no tienes cuenta? Regístrate como repartidor",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = DriverHeroDark,
@@ -651,7 +651,7 @@ private fun DriverResetPasswordDialog(
                 if (sent) {
                     Text(
                         text = "Revisa tu correo — te enviamos un enlace para restablecer tu contraseña.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 14.sp,
                         color = JagooTextPrimary
                     )
@@ -667,7 +667,7 @@ private fun DriverResetPasswordDialog(
                 } else {
                     Text(
                         text = "Ingresa tu correo y te enviaremos un enlace de recuperación.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = JagooTextSecondary
                     )

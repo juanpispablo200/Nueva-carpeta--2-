@@ -35,6 +35,7 @@ import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private fun categoryVisual(key: String): Pair<String, String> = when (key) {
     "restaurante" -> "Comida"   to "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=240&q=80"
@@ -100,7 +101,7 @@ fun BusinessTypeTiles(
                     Spacer(modifier = Modifier.height(7.dp))
                     Text(
                         text = label,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         fontSize = 11.sp,
                         color = if (selected) JagooGreen else JagooTextPrimary,

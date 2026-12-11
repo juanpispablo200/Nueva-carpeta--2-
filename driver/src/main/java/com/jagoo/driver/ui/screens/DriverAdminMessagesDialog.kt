@@ -42,6 +42,7 @@ import com.jagoo.driver.ui.theme.JagooTextPrimary
 import com.jagoo.driver.ui.theme.JagooTextSecondary
 import com.jagoo.driver.ui.theme.JagooYellow
 import com.jagoo.driver.ui.theme.PoppinsFontFamily
+import com.jagoo.driver.ui.theme.HelveticaFontFamily
 import com.jagoo.driver.viewmodel.VerificationMessageDto
 
 @Composable
@@ -94,7 +95,7 @@ internal fun DriverAdminMessagesDialog(
                     if (mensajes.isEmpty()) {
                         Text(
                             "Aún no tienes mensajes del administrador. Puedes escribirle aquí y te responderá en el panel.",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.5.sp,
                             color = JagooTextSecondary
                         )
@@ -109,14 +110,14 @@ internal fun DriverAdminMessagesDialog(
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
                                         text = if (isAdmin) "Administrador" else "Tú",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                         color = if (isAdmin) JagooGreen else Color(0xFF2E7D32)
                                     )
                                     Text(
                                         text = msg.contenido,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontSize = 13.sp,
                                         color = JagooTextPrimary
                                     )
@@ -129,7 +130,7 @@ internal fun DriverAdminMessagesDialog(
                 if (feedback != null) {
                     Text(
                         text = feedback!!,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 11.5.sp,
                         color = JagooGreen
                     )
@@ -180,7 +181,7 @@ internal fun DriverAdminMessagesDialog(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("Cerrar", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
+                    Text("Cerrar", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = JagooTextSecondary)
                 }
             }
         }

@@ -34,6 +34,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
 fun CourierCard(
@@ -78,14 +79,14 @@ fun CourierCard(
                 Column {
                     Text(
                         text = name,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = JagooTextPrimary
                     )
                     Text(
                         text = vehicleInfo,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 12.sp,
                         color = JagooTextSecondary  // Mejor contraste que Gray

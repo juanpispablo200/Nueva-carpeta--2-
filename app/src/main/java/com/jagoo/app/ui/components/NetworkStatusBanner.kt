@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
 fun NetworkStatusBanner(modifier: Modifier = Modifier) {
@@ -80,7 +81,7 @@ fun NetworkStatusBanner(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "Sin conexión · Reintentando automáticamente...",
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 color = Color(0xFF082A1A)

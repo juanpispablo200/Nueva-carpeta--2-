@@ -54,6 +54,7 @@ import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
 import kotlinx.coroutines.delay
@@ -147,7 +148,7 @@ fun SearchScreen(
                         ) {
                             Text(
                                 text = f,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = if (active) JagooGreen else JagooTextPrimary
@@ -241,14 +242,14 @@ fun SearchScreen(
                     Text(
                         text = if (debouncedQuery.isNotBlank()) "Sin resultados para \"$debouncedQuery\""
                         else "No hay resultados con el filtro \"$selectedFilter\"",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         color = JagooTextPrimary
                     )
                     Text(
                         text       = "Intenta con otro término o limpia el filtro",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize   = 13.sp,
                         color      = JagooTextMuted
                     )

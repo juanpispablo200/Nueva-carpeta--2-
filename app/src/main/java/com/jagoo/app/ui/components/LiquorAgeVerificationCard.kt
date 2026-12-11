@@ -196,7 +196,7 @@ fun LiquorAgeVerificationCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), color = JagooGreen, strokeWidth = 2.dp)
-                Text("Verificando elegibilidad +18…", fontFamily = PoppinsFontFamily, fontSize = 13.sp, color = JagooTextSecondary)
+                Text("Verificando elegibilidad +18…", fontFamily = HelveticaFontFamily, fontSize = 13.sp, color = JagooTextSecondary)
             }
         }
         return
@@ -221,14 +221,14 @@ fun LiquorAgeVerificationCard(
                 Column {
                     Text(
                         "Compra bloqueada — Menor de 18 años",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = Color(0xFFB71C1C)
                     )
                     Text(
                         "La venta de bebidas alcohólicas está prohibida para menores de edad.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp,
                         color = Color(0xFF7F1D1D)
                     )
@@ -252,14 +252,14 @@ fun LiquorAgeVerificationCard(
                 Column {
                     Text(
                         if (profile?.status == "aprobado") "Edad verificada (+18) ✓" else "Verificación de edad enviada (+18)",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
                         color = JagooGreen
                     )
                     Text(
                         "El repartidor solo confirmará visualmente que quien recibe es mayor de edad, sin pedirte ni fotografiar tu cédula.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 11.5.sp,
                         color = JagooTextSecondary
                     )
@@ -295,7 +295,7 @@ fun LiquorAgeVerificationCard(
                 Surface(color = Color(0xFFFFEBEE), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = "Tu verificación anterior fue rechazada${profile?.reason?.let { ": $it" } ?: ""}. Vuelve a subir una foto clara de tu cédula.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 12.sp,
                         color = Color(0xFFB71C1C),
                         modifier = Modifier.padding(10.dp)
@@ -304,7 +304,7 @@ fun LiquorAgeVerificationCard(
             } else {
                 Text(
                     "Solo se solicita una vez para comprar en licorerías. Tu foto se guarda de forma privada y solo el administrador la revisa.",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = JagooTextSecondary
                 )
@@ -313,7 +313,7 @@ fun LiquorAgeVerificationCard(
             OutlinedTextField(
                 value = cedula,
                 onValueChange = { cedula = it.filter { c -> c.isDigit() }.take(10) },
-                label = { Text("Número de cédula (10 dígitos)", fontFamily = PoppinsFontFamily) },
+                label = { Text("Número de cédula (10 dígitos)", fontFamily = HelveticaFontFamily) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -330,7 +330,7 @@ fun LiquorAgeVerificationCard(
                         }
                     }
                 },
-                label = { Text("Fecha de nacimiento (DD/MM/AAAA)", fontFamily = PoppinsFontFamily) },
+                label = { Text("Fecha de nacimiento (DD/MM/AAAA)", fontFamily = HelveticaFontFamily) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -347,7 +347,7 @@ fun LiquorAgeVerificationCard(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         if (photoBytes != null) "Retomar" else "Foto cédula",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
                         color = Color.White
@@ -361,7 +361,7 @@ fun LiquorAgeVerificationCard(
                 ) {
                     Icon(Icons.Default.PhotoLibrary, null, tint = JagooGreen, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Galería", fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = JagooGreen)
+                    Text("Galería", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = JagooGreen)
                 }
             }
 
@@ -371,7 +371,7 @@ fun LiquorAgeVerificationCard(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         scanHint ?: "Foto de cédula lista para subir.",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 11.5.sp,
                         color = JagooGreen
                     )
@@ -387,7 +387,7 @@ fun LiquorAgeVerificationCard(
                 )
                 Text(
                     "Autorizo a Jagoo a almacenar y verificar mi cédula de forma confidencial únicamente para confirmar que soy mayor de 18 años (Ley Orgánica de Protección de Datos Personales).",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 11.5.sp,
                     color = JagooTextPrimary,
                     modifier = Modifier.weight(1f).padding(top = 8.dp)
@@ -395,7 +395,7 @@ fun LiquorAgeVerificationCard(
             }
 
             if (errorMsg != null) {
-                Text(errorMsg!!, fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = Color(0xFFC62828), fontWeight = FontWeight.Medium)
+                Text(errorMsg!!, fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = Color(0xFFC62828), fontWeight = FontWeight.Medium)
             }
 
             Button(
@@ -463,7 +463,7 @@ fun LiquorAgeVerificationCard(
                 } else {
                     Text(
                         "Enviar verificación (+18)",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         color = JagooGreen
                     )

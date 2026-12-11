@@ -57,6 +57,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -138,7 +139,7 @@ fun CartScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = restaurantName,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 color = JagooGreen
@@ -185,14 +186,14 @@ fun CartScreen(
                         ) {
                             Text(
                                 text = "Subtotal",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = JagooTextPrimary
                             )
                             Text(
                                 text = "$${String.format(Locale.US, "%.2f", subtotal).replace('.', ',')}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = JagooTextPrimary
@@ -207,14 +208,14 @@ fun CartScreen(
                             ) {
                                 Text(
                                     text = "Promoción$pctText",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
                                     color = JagooGreen
                                 )
                                 Text(
                                     text = "-$${String.format(Locale.US, "%.2f", promoDiscount).replace('.', ',')}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,
                                     color = JagooGreen
@@ -224,7 +225,7 @@ fun CartScreen(
                         if (promoMissing != null) {
                             Text(
                                 text = "Agrega $${String.format(Locale.US, "%.2f", promoMissing.second)} más para activar ${promoMissing.first}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 color = JagooGreen
@@ -236,14 +237,14 @@ fun CartScreen(
                         ) {
                             Text(
                                 text = if (isFreeDelivery) "Envío del negocio (Promoción)" else "Envío del negocio",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp,
                                 color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
                             )
                             Text(
                                 text = if (isFreeDelivery) "GRATIS" else "$${String.format(Locale.US, "%.2f", deliveryFee).replace('.', ',')}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
@@ -366,7 +367,7 @@ private fun EmptyCartState(
 
         Text(
             text = "¿Qué tal si agregamos algo delicioso?\nExplora tus negocios favoritos y encuentra tus productos preferidos",
-            fontFamily = PoppinsFontFamily,
+            fontFamily = HelveticaFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 13.sp,
             color = JagooTextMuted,
@@ -435,7 +436,7 @@ private fun EmptyCartState(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = label,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = JagooTextPrimary

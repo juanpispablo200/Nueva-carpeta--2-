@@ -90,6 +90,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -347,7 +348,7 @@ fun MapLocationPickerScreen(
                             onValueChange = { searchQuery = it },
                             singleLine = true,
                             textStyle = androidx.compose.ui.text.TextStyle(
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.5.sp,
                                 color = JagooTextPrimary
                             ),
@@ -356,7 +357,7 @@ fun MapLocationPickerScreen(
                                     if (searchQuery.isEmpty()) {
                                         Text(
                                             text = "Buscar calle o sector en Ecuador...",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 13.sp,
                                             color = JagooTextMuted,
                                             maxLines = 1,
@@ -440,7 +441,7 @@ fun MapLocationPickerScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.title,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = JagooTextPrimary,
@@ -450,7 +451,7 @@ fun MapLocationPickerScreen(
                                     if (item.subtitle.isNotBlank()) {
                                         Text(
                                             text = item.subtitle,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 11.5.sp,
                                             color = JagooTextMuted,
                                             maxLines = 1,
@@ -522,7 +523,7 @@ fun MapLocationPickerScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Mi ubicación",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.5.sp,
                             color = JagooGreen
@@ -596,7 +597,7 @@ fun MapLocationPickerScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (reverseLoading) "Obteniendo dirección del punto..." else addressText,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
                                     color = JagooTextPrimary,
@@ -605,7 +606,7 @@ fun MapLocationPickerScreen(
                                 )
                                 Text(
                                     text = "Mueve el mapa para ajustar el pin exacto",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = JagooTextMuted
                                 )
@@ -616,7 +617,7 @@ fun MapLocationPickerScreen(
                     if (reverseError != null) {
                         Text(
                             text = reverseError!!,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.5.sp,
                             color = JagooRed
                         )
@@ -642,7 +643,7 @@ fun MapLocationPickerScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = option,
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 13.sp,
                                             color = if (selected) Color.White else JagooTextPrimary

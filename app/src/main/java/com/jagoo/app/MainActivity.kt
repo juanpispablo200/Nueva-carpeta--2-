@@ -212,7 +212,7 @@ class MainActivity : ComponentActivity() {
                             text = {
                                 androidx.compose.material3.Text(
                                     text = "Lo sentimos, esta vez no pudimos atender su pedido. El restaurante canceló o no pudo prepararlo. ¡Para la próxima será! Gracias por confiar en nosotros.",
-                                    fontFamily = com.jagoo.app.ui.theme.PoppinsFontFamily,
+                                    fontFamily = com.jagoo.app.ui.theme.HelveticaFontFamily,
                                     color = com.jagoo.app.ui.theme.JagooTextPrimary
                                 )
                             },
@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     androidx.compose.material3.Text(
                                         text = "Entendido",
-                                        fontFamily = com.jagoo.app.ui.theme.PoppinsFontFamily,
+                                        fontFamily = com.jagoo.app.ui.theme.HelveticaFontFamily,
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                         color = androidx.compose.ui.graphics.Color.White
                                     )

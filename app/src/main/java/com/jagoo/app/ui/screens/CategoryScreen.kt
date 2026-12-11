@@ -31,6 +31,7 @@ import com.jagoo.app.ui.components.RestaurantCard
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.CartViewModel
 import com.jagoo.app.viewmodel.ProductViewModel
 
@@ -91,7 +92,7 @@ fun CategoryScreen(
             ) {
                 Text(
                     text = "No hay negocios en esta categoría",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 14.sp,
                     color = JagooTextMuted,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

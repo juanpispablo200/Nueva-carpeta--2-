@@ -46,6 +46,7 @@ import com.jagoo.app.data.OrderStatusStep
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import kotlinx.coroutines.delay
 
 private data class BannerContent(
@@ -127,7 +128,7 @@ fun OrderStatusBanner(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text       = c.text,
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize   = 14.sp,
                     color      = Color.White

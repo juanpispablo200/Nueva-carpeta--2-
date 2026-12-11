@@ -77,6 +77,7 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.JagooHeaderBrush
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.heightIn
@@ -337,14 +338,14 @@ fun CheckoutScreen(
                             } else {
                                 "$itemCount ${if (itemCount == 1) "producto" else "productos"} · envío $${String.format(Locale.US, "%.2f", fee)}"
                             },
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.5.sp,
                             color = Color.White.copy(alpha = 0.9f)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Total a pagar",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             color = Color.White
@@ -415,7 +416,7 @@ fun CheckoutScreen(
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = if (primaryAddress != null) "Modificar ubicación" else "Elegir ubicación",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = JagooGreen
@@ -429,14 +430,14 @@ fun CheckoutScreen(
                     if (primaryAddress != null) {
                         Text(
                             text = primaryAddress.label,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                             color = JagooTextPrimary
                         )
                         Text(
                             text = primaryAddress.fullAddress,
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.5.sp,
                             color = JagooTextMuted
                         )
@@ -445,7 +446,7 @@ fun CheckoutScreen(
 
                         Text(
                             text = "Referencia (obligatoria)",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
@@ -471,7 +472,7 @@ fun CheckoutScreen(
                                 ) {
                                     Text(
                                         text = chipText,
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp,
                                         color = if (isChosen) Color.White else JagooGreen,
@@ -489,7 +490,7 @@ fun CheckoutScreen(
                             placeholder = {
                                 Text(
                                     "O escribe: frente al parque",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 13.sp,
                                     color = JagooTextMuted
                                 )
@@ -502,14 +503,14 @@ fun CheckoutScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (referenceMissing) "Escribe una referencia corta (mín. 4 caracteres)." else "Se guarda para esta dirección.",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 11.sp,
                             color = if (referenceMissing) JagooRed else JagooTextMuted
                         )
                     } else {
                         Text(
                             text = "No tienes una dirección configurada. Ve a Perfil → Mis Direcciones.",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = JagooRed
                         )
@@ -545,7 +546,7 @@ fun CheckoutScreen(
                         if (zoneMissing) {
                             Text(
                                 text = "Elige tu zona para ver el costo de envío.",
-                                fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooRed
+                                fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooRed
                             )
                         }
                     }
@@ -610,14 +611,14 @@ fun CheckoutScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Efectivo",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = JagooGreen
                                 )
                                 Text(
                                     text = "Pagas al repartidor",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = JagooTextMuted
                                 )
@@ -650,14 +651,14 @@ fun CheckoutScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Transferencia",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = JagooGreen
                                 )
                                 Text(
                                     text = "Subes el comprobante",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     color = JagooTextMuted
                                 )
@@ -677,7 +678,7 @@ fun CheckoutScreen(
                         ) {
                             Text(
                                 text = "Deposita $${String.format(Locale.US, "%.2f", total)} y sube tu comprobante aquí",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
                                 color = JagooGreen
@@ -691,8 +692,8 @@ fun CheckoutScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(label, fontFamily = PoppinsFontFamily, fontSize = 11.sp, color = JagooTextMuted)
-                                        Text(value, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooTextPrimary)
+                                        Text(label, fontFamily = HelveticaFontFamily, fontSize = 11.sp, color = JagooTextMuted)
+                                        Text(value, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = JagooTextPrimary)
                                     }
                                     IconButton(
                                         onClick = {
@@ -714,7 +715,7 @@ fun CheckoutScreen(
                             if (copiedNotice != null) {
                                 Text(
                                     text = "✓ $copiedNotice",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = JagooGreen
@@ -747,7 +748,7 @@ fun CheckoutScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = if (transferProofUri != null) "Comprobante listo (cambiar)" else "Subir comprobante de transferencia",
-                                        fontFamily = PoppinsFontFamily,
+                                        fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (transferProofUri != null) Color.White else JagooGreen
@@ -760,7 +761,7 @@ fun CheckoutScreen(
                                     "Al confirmar, tu comprobante se enviará al administrador para validación inmediata."
                                 else
                                     "Adjunta la captura de tu transferencia para habilitar el botón Confirmar.",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 11.sp,
                                 color = if (transferProofUri != null) JagooGreen else JagooTextMuted
                             )
@@ -768,7 +769,7 @@ fun CheckoutScreen(
                             if (transferUploadError != null) {
                                 Text(
                                     text = transferUploadError!!,
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooRed,
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
@@ -812,13 +813,13 @@ fun CheckoutScreen(
                         ) {
                             Text(
                                 text = if (prescriptionUri == null) "Subir foto de la receta" else "Cambiar foto de la receta",
-                                fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen
+                                fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen
                             )
                         }
                         Text(
                             text = if (prescriptionUri == null) "Falta la foto de la receta."
                                    else "Receta seleccionada.",
-                            fontFamily = PoppinsFontFamily, fontSize = 12.sp,
+                            fontFamily = HelveticaFontFamily, fontSize = 12.sp,
                             color = if (prescriptionUri == null) JagooRed else JagooGreen,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
@@ -889,14 +890,14 @@ fun CheckoutScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Cupón aplicado: $couponCode",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = JagooGreen
                                 )
                                 Text(
                                     text = "Descuento: -$${String.format(Locale.US, "%.2f", couponDiscount)}",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooGreen
                                 )
@@ -947,7 +948,7 @@ fun CheckoutScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = couponError!!,
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 12.sp,
                                 color = JagooRed,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
@@ -984,7 +985,7 @@ fun CheckoutScreen(
                         Text("Subtotal", fontSize = 13.sp, color = JagooTextMuted)
                         Text(
                             "$${String.format(Locale.US, "%.2f", subtotal)}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 13.sp,
                             color = JagooTextPrimary
                         )
@@ -1016,7 +1017,7 @@ fun CheckoutScreen(
                         }
                         Text(
                             text = if (isFreeDelivery) "GRATIS ($0.00)" else "$${String.format(Locale.US, "%.2f", fee)}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
@@ -1033,7 +1034,7 @@ fun CheckoutScreen(
                             Text("Promoción$pctBadge", fontSize = 13.sp, color = JagooGreen, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "-$${String.format(Locale.US, "%.2f", promoDiscount)}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = JagooGreen
@@ -1044,7 +1045,7 @@ fun CheckoutScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "Agrega $${String.format(Locale.US, "%.2f", promoMissing.second)} más para activar ${promoMissing.first}",
-                            fontFamily = PoppinsFontFamily,
+                            fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = JagooGreen
@@ -1059,7 +1060,7 @@ fun CheckoutScreen(
                             Text("Descuento ($couponCode)", fontSize = 13.sp, color = JagooGreen)
                             Text(
                                 "-$${String.format(Locale.US, "%.2f", couponDiscount)}",
-                                fontFamily = PoppinsFontFamily,
+                                fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = JagooGreen
@@ -1147,7 +1148,7 @@ fun CheckoutScreen(
                     Text(
                         if (uploadingTransferProof) "Enviando comprobante…" else "Creando pedido…",
                         color = JagooGreen,
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold
                     )
                 } else {
@@ -1188,8 +1189,8 @@ private fun ChoiceRow(title: String, subtitle: String, selected: Boolean, onSele
         RadioButton(selected = selected, onClick = null)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = JagooTextPrimary)
-            Text(subtitle, fontFamily = PoppinsFontFamily, fontSize = 12.sp, color = JagooTextMuted)
+            Text(title, fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = JagooTextPrimary)
+            Text(subtitle, fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooTextMuted)
         }
     }
 }

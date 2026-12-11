@@ -70,6 +70,7 @@ import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
+import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.ProductViewModel
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -288,7 +289,7 @@ fun PharmacyChatScreen(
                 )
                 Text(
                     text = "Chat de pedido personalizado",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.88f)
                 )
@@ -324,7 +325,7 @@ fun PharmacyChatScreen(
                             ) {
                                 Text(
                                     text = msg.contenido["texto"]?.jsonPrimitive?.contentOrNull ?: "",
-                                    fontFamily = PoppinsFontFamily,
+                                    fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
                                     color = JagooGreen,
                                     modifier = Modifier.padding(10.dp)
@@ -388,7 +389,7 @@ fun PharmacyChatScreen(
                                                         expired -> "Expirada"
                                                         else -> "Expira en ${remSec / 60}:${String.format(Locale.US, "%02d", remSec % 60)}"
                                                     },
-                                                    fontFamily = PoppinsFontFamily,
+                                                    fontFamily = HelveticaFontFamily,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 11.sp,
                                                     color = when {
@@ -415,14 +416,14 @@ fun PharmacyChatScreen(
                                             ) {
                                                 Text(
                                                     text = "${cant}x $nombre" + if (!disp) " (No disponible)" else "",
-                                                    fontFamily = PoppinsFontFamily,
+                                                    fontFamily = HelveticaFontFamily,
                                                     fontSize = 12.5.sp,
                                                     color = if (disp) JagooTextPrimary else JagooRed,
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 Text(
                                                     text = if (disp) "$${String.format(Locale.US, "%.2f", precio * cant)}" else "—",
-                                                    fontFamily = PoppinsFontFamily,
+                                                    fontFamily = HelveticaFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
                                                     fontSize = 12.5.sp,
                                                     color = JagooTextPrimary
@@ -432,7 +433,7 @@ fun PharmacyChatScreen(
 
                                         Text(
                                             text = "Subtotal: $${String.format(Locale.US, "%.2f", prop.subtotal)} · Envío: $${String.format(Locale.US, "%.2f", prop.envio)}",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 12.sp,
                                             color = JagooTextMuted
                                         )
@@ -445,7 +446,7 @@ fun PharmacyChatScreen(
                                         )
                                         Text(
                                             text = "Farmacia: ${if (prop.aceptaNegocio) "De acuerdo ✓" else "Pendiente"} · Tú: ${if (prop.aceptaCliente) "De acuerdo ✓" else "Pendiente"}",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 11.5.sp,
                                             color = Color(0xFF5A5A5A)
                                         )
@@ -497,7 +498,7 @@ fun PharmacyChatScreen(
                                         if (msg.tipo == "lista_cliente") {
                                             Text(
                                                 text = "Lista solicitada",
-                                                fontFamily = PoppinsFontFamily,
+                                                fontFamily = HelveticaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 11.sp,
                                                 color = if (isMine) JagooYellow else JagooGreen
@@ -505,7 +506,7 @@ fun PharmacyChatScreen(
                                         }
                                         Text(
                                             text = msg.contenido["texto"]?.jsonPrimitive?.contentOrNull ?: "",
-                                            fontFamily = PoppinsFontFamily,
+                                            fontFamily = HelveticaFontFamily,
                                             fontSize = 13.sp,
                                             color = if (isMine) Color.White else JagooTextPrimary
                                         )
@@ -521,7 +522,7 @@ fun PharmacyChatScreen(
         if (errorMsg != null) {
             Text(
                 text = errorMsg!!,
-                fontFamily = PoppinsFontFamily,
+                fontFamily = HelveticaFontFamily,
                 fontSize = 12.sp,
                 color = JagooRed,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
@@ -566,7 +567,7 @@ fun PharmacyChatScreen(
             title = {
                 Text(
                     "Confirmar pedido ($${String.format(Locale.US, "%.2f", prop.total)})",
-                    fontFamily = PoppinsFontFamily,
+                    fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     color = JagooGreen
                 )
@@ -575,7 +576,7 @@ fun PharmacyChatScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         "Elige tu método de pago para despachar a Jagoo Rider:",
-                        fontFamily = PoppinsFontFamily,
+                        fontFamily = HelveticaFontFamily,
                         fontSize = 13.sp,
                         color = Color(0xFF5A5A5A)
                     )
