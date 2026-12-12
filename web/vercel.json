@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
+    { "source": "/socios", "destination": "/jagoo-socios/index.html" },
+    { "source": "/socios/", "destination": "/jagoo-socios/index.html" },
+    { "source": "/jagoo-socios", "destination": "/jagoo-socios/index.html" },
+    { "source": "/jagoo-socios/", "destination": "/jagoo-socios/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

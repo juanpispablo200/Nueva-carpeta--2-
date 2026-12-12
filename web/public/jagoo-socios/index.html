@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ====================================================
+       SEO & Open Graph
+       ==================================================== -->
+  <title>Registra tu negocio en el Oriente | Súmate a Jagoo</title>
+  <meta name="description" content="Únete a Jagoo y llega a miles de clientes en Loja y el Oriente ecuatoriano. Registra tu negocio hoy y empieza a vender más." />
+  <meta name="robots" content="index, follow" />
+
+  <meta property="og:type"        content="website" />
+  <meta property="og:title"       content="Registra tu negocio en el Oriente | Súmate a Jagoo" />
+  <meta property="og:description" content="Únete a Jagoo y llega a miles de clientes en Loja y el Oriente ecuatoriano." />
+  <meta property="og:image"       content="/jagoo-logo.png" />
+  <meta property="og:url"         content="https://jagoo-app.vercel.app/socios" />
+
+  <link rel="icon" type="image/png" href="/jagoo-icon.png" />
+  <link rel="apple-touch-icon" href="/jagoo-icon.png" />
+
+  <link rel="stylesheet" href="/jagoo-socios/styles.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER FIJO
+     ============================================================ -->
+<header class="header" id="header">
+  <div class="container header__inner">
+
+    <!-- Logo oficial negro Jagoo -->
+    <a href="/socios" class="header__logo" aria-label="Jagoo inicio">
+      <img src="/jagoo-logo-black.png" alt="Jagoo" class="header__logo-img" />
+    </a>
+
+    <!-- Nav desktop -->
+    <nav class="header__nav" id="main-nav" aria-label="Navegación principal">
+      <a href="#working" class="header__link">¿Cómo funcionamos?</a>
+      <a href="#faq"     class="header__link">Preguntas frecuentes</a>
+      <a href="/negocio/login" class="btn btn--outline header__portal">
+        Portal de Negocios Jagoo
+      </a>
+    </nav>
+
+    <!-- Hamburguesa (móvil) -->
+    <button class="header__burger" id="burger-btn" aria-label="Abrir menú" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+
+  </div>
+
+  <!-- Drawer móvil -->
+  <div class="header__drawer" id="nav-drawer" aria-hidden="true">
+    <a href="#working" class="header__link">¿Cómo funcionamos?</a>
+    <a href="#faq"     class="header__link">Preguntas frecuentes</a>
+    <a href="/negocio/login" class="btn btn--primary">
+      Portal de Negocios Jagoo
+    </a>
+  </div>
+</header>
+
+
+<!-- ============================================================
+     SECCIÓN 1 — HERO
+     ============================================================ -->
+<section class="hero" id="hero">
+  <!--
+    REEMPLAZAR: fondo hero
+    Coloca una foto de alta resolución del Oriente o de Loja como:
+    background-image: url('assets/hero-bg.jpg') en styles.css → .hero
+  -->
+  <div class="hero__overlay"></div>
+
+  <div class="container hero__inner">
+
+    <div class="hero__text">
+      <p class="hero__badge">
+        <!-- DATO EDITABLE → see var --users arriba en styles.css -->
+        Más de <strong id="stat-users"><!-- JS rellena --></strong> usuarios en Ecuador y el Oriente
+      </p>
+      <h1 class="hero__title">
+        ¡Un nuevo canal para vender más<br>y despegar tu negocio!
+      </h1>
+    </div>
+
+    <!-- Tarjeta de registro -->
+    <div class="hero__card">
+      <h2 class="hero__card-title">¡Registra tu negocio ahora mismo!</h2>
+      <ul class="hero__benefits">
+        <li>
+          <!-- DATO EDITABLE → JS_DATA.commission -->
+          <strong id="stat-commission"><!-- JS rellena --></strong> de comisión
+        </li>
+        <li>Publicidad gratuita por <strong id="stat-promo-months"><!-- JS rellena --></strong> meses</li>
+        <li>Jagoo Plus gratis por <strong id="stat-plus-days"><!-- JS rellena --></strong> días</li>
+      </ul>
+      <a href="mailto:jagoopedidos@gmail.com?subject=Quiero%20registrar%20mi%20negocio%20en%20Jagoo" class="btn btn--primary btn--lg btn--full">
+        Registrarme
+      </a>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 2 — CÓMO FUNCIONA
+     ============================================================ -->
+<section class="steps" id="working">
+  <div class="container">
+    <h2 class="section-title">Comenzar a vender es así de simple</h2>
+
+    <ol class="steps__grid">
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <!-- Ícono paso 1 -->
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M16 24h16M24 16v16" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 1</span>
+        <p class="steps__label">Registra y carga tus datos</p>
+      </li>
+
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M15 24l6 6 12-12" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 2</span>
+        <p class="steps__label">Confirma el contrato</p>
+      </li>
+
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M24 14v10l6 6" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 3</span>
+        <p class="steps__label">Valida la información</p>
+      </li>
+
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M14 32V20a2 2 0 012-2h16a2 2 0 012 2v12" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/><path d="M20 18v-4" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/><path d="M28 18v-4" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 4</span>
+        <p class="steps__label">Carga tu menú, horario y logo</p>
+      </li>
+
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M14 28h20M22 20l4 4-4 4" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 5</span>
+        <p class="steps__label">Configura tu sistema de recepción</p>
+      </li>
+
+      <li class="steps__item">
+        <div class="steps__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#FFDA00"/><path d="M24 14l2.5 7.5H34l-6.5 4.7 2.5 7.5L24 29.2l-6 4.5 2.5-7.5L14 21.5h7.5z" stroke="#0A0A0A" stroke-width="2.5" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="steps__num">Paso 6</span>
+        <p class="steps__label">¡Ya estás listo para vender!</p>
+      </li>
+    </ol>
+
+    <!-- Acordeón documentos -->
+    <div class="accordion" id="docs-accordion">
+      <button class="accordion__trigger" aria-expanded="false" aria-controls="docs-panel" id="docs-trigger">
+        Documentos requeridos
+        <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="accordion__panel" id="docs-panel" role="region" aria-labelledby="docs-trigger" hidden>
+        <div class="accordion__cols">
+          <div>
+            <h3>Para personas naturales</h3>
+            <ul>
+              <li>Imagen clara del menú o catálogo del negocio.</li>
+              <li>Certificado bancario o captura de estado de cuenta.</li>
+              <li>Contrato con Jagoo (se firma durante el registro).</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Para personas jurídicas</h3>
+            <ul>
+              <li>Imagen del menú o catálogo del negocio.</li>
+              <li>RUC activo de la empresa.</li>
+              <li>Escritura de constitución de la empresa.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 3 — ÚNETE A JAGOO (video)
+     ============================================================ -->
+<section class="join" id="join">
+  <div class="container join__inner">
+    <h2 class="section-title join__title">¡Únete a Jagoo!</h2>
+    <p class="join__sub">Aquí está la clave para llevar tu negocio al próximo nivel</p>
+
+    <div class="join__video-wrap">
+      <!--
+        REEMPLAZAR: embed de tu propio video.
+        Ejemplo YouTube:
+        <iframe src="https://www.youtube.com/embed/TU_ID_VIDEO" ...></iframe>
+
+        Mientras tanto se muestra un placeholder:
+      -->
+      <div class="video-placeholder" aria-label="Espacio para video de Jagoo">
+        <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="40" cy="40" r="40" fill="#FFDA00"/>
+          <path d="M32 26l24 14-24 14V26z" fill="#0A0A0A"/>
+        </svg>
+        <p>Video de Jagoo</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 4 — ARTÍCULOS / +INFO
+     ============================================================ -->
+<section class="articles" id="articles">
+  <div class="container">
+    <div class="articles__grid">
+
+      <!-- Tarjeta 1 -->
+      <article class="article-card">
+        <!--
+          REEMPLAZAR: imagen propia de Loja/Oriente
+          <img src="assets/article-1.jpg" alt="Documentación Jagoo Ecuador" class="article-card__img" />
+        -->
+        <div class="article-card__img-placeholder">
+          <!-- REEMPLAZAR con imagen real -->
+          <span>📄</span>
+        </div>
+        <div class="article-card__body">
+          <h3 class="article-card__title">Documentación necesaria para vender en Jagoo en Ecuador</h3>
+          <p class="article-card__desc">
+            Si tienes un negocio de alimentos o productos en Ecuador, vender a través de Jagoo puede ayudarte a aumentar tus ventas y llegar a más clientes. Conoce la documentación que debes presentar.
+          </p>
+          <a href="#docs-panel" class="article-card__link">+info</a>
+        </div>
+      </article>
+
+      <!-- Tarjeta 2 -->
+      <article class="article-card">
+        <div class="article-card__img-placeholder">
+          <!-- REEMPLAZAR con imagen real -->
+          <span>🏪</span>
+        </div>
+        <div class="article-card__body">
+          <h3 class="article-card__title">¿Para qué sirve Jagoo en negocios?</h3>
+          <p class="article-card__desc">
+            Jagoo es una plataforma digital que conecta tu negocio con miles de personas en Loja y el Oriente que realizan pedidos de comida y otros productos a través de una aplicación.
+          </p>
+          <a href="#working" class="article-card__link">+info</a>
+        </div>
+      </article>
+
+      <!-- Tarjeta 3 -->
+      <article class="article-card">
+        <div class="article-card__img-placeholder">
+          <!-- REEMPLAZAR con imagen real -->
+          <span>📊</span>
+        </div>
+        <div class="article-card__body">
+          <h3 class="article-card__title">Impulsa tu negocio con el Portal de autogestión de Jagoo</h3>
+          <p class="article-card__desc">
+            El Portal de Negocios Jagoo es un centro de control con todas las funcionalidades necesarias para tu operación y para maximizar tus ventas.
+          </p>
+          <a href="/negocio/login" class="article-card__link">+info</a>
+        </div>
+      </article>
+
+      <!-- Tarjeta 4 -->
+      <article class="article-card">
+        <div class="article-card__img-placeholder">
+          <!-- REEMPLAZAR con imagen real -->
+          <span>🚀</span>
+        </div>
+        <div class="article-card__body">
+          <h3 class="article-card__title">Multiplica tus ventas con Jagoo en el Oriente</h3>
+          <p class="article-card__desc">
+            Con miles de usuarios activos y cientos de negocios asociados en Loja, Zamora, Macas y más, Jagoo conecta tu negocio con clientes de forma rápida, sencilla y rentable.
+          </p>
+          <a href="mailto:jagoopedidos@gmail.com?subject=Quiero%20registrar%20mi%20negocio%20en%20Jagoo" class="article-card__link">+info</a>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 5 — TESTIMONIOS
+     ============================================================ -->
+<section class="testimonials" id="testimonials">
+  <div class="container">
+    <h2 class="section-title">Las formas en que Jagoo impulsa tu negocio</h2>
+
+    <div class="testimonials__grid">
+
+      <!-- Testimonio 1 -->
+      <div class="testimonial-card">
+        <blockquote>
+          <p>"En el delivery la rapidez es todo. Preparamos los pedidos en 8 minutos. En la app, la foto de tu plato es tu mejor carta de presentación. La imagen es clave. Somos socios: aprovechar la app y potenciar el negocio es un win-win."</p>
+        </blockquote>
+        <footer class="testimonial-card__footer">
+          <!--
+            REEMPLAZAR: foto real del propietario o avatar neutro
+            <img src="assets/testimonial-1.jpg" alt="Propietario La Orquídea" class="testimonial-card__avatar" />
+          -->
+          <div class="testimonial-card__avatar-placeholder">LO</div>
+          <div>
+            <strong class="testimonial-card__name">— La Orquídea</strong>
+            <span class="testimonial-card__biz">Restaurante · Loja</span>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Testimonio 2 -->
+      <div class="testimonial-card">
+        <blockquote>
+          <p>"Jagoo ha sido mucho más que un canal de ventas. Su plataforma nos permitió llegar a nuevo público y mantenernos competitivos. Esta relación fue clave para convertir nuestras metas en resultados. Estamos emocionados de seguir creciendo juntos."</p>
+        </blockquote>
+        <footer class="testimonial-card__footer">
+          <div class="testimonial-card__avatar-placeholder">SC</div>
+          <div>
+            <strong class="testimonial-card__name">— Sabor del Cóndor</strong>
+            <span class="testimonial-card__biz">Comida típica · Zamora</span>
+          </div>
+        </footer>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 6 — LA FLOTA MÁS GRANDE
+     ============================================================ -->
+<section class="fleet" id="fleet">
+  <div class="container fleet__inner">
+
+    <div class="fleet__text">
+      <h2 class="fleet__title">La flota más grande del Oriente</h2>
+      <p class="fleet__sub">
+        Sólo tendrás que ocuparte de preparar el mejor pedido.<br>
+        <strong>¡De entregarlo nos encargamos nosotros!</strong>
+      </p>
+      <p class="fleet__desc">
+        La tecnología más avanzada y la mayor flota para que tus productos lleguen de la manera más eficiente.
+      </p>
+      <a href="mailto:jagoopedidos@gmail.com?subject=Quiero%20registrar%20mi%20negocio%20en%20Jagoo" class="btn btn--primary btn--lg">
+        Quiero empezar a vender
+      </a>
+    </div>
+
+    <div class="fleet__images">
+      <!--
+        REEMPLAZAR: fotos propias de repartidores Jagoo
+        Ejemplo:
+        <img src="assets/courier-1.jpg" alt="Repartidor Jagoo en moto" class="fleet__img fleet__img--main" />
+        <img src="assets/courier-2.jpg" alt="Repartidor Jagoo en bici" class="fleet__img fleet__img--secondary" />
+      -->
+      <div class="fleet__img-placeholder fleet__img--main">
+        <!-- REEMPLAZAR con foto de repartidor -->
+        <span>🛵</span>
+        <p>Foto repartidor principal</p>
+      </div>
+      <div class="fleet__img-placeholder fleet__img--secondary">
+        <!-- REEMPLAZAR con segunda foto -->
+        <span>🚲</span>
+        <p>Foto repartidor secundario</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 7 — SOLUCIONES A LA MEDIDA
+     ============================================================ -->
+<section class="solutions" id="solutions">
+  <div class="container">
+    <h2 class="section-title">
+      Soluciones<br><span class="text-yellow">a la medida de tu negocio</span>
+    </h2>
+
+    <div class="solutions__grid">
+
+      <div class="solution-card">
+        <div class="solution-card__icon" aria-hidden="true">🏆</div>
+        <h3 class="solution-card__title">Programa de beneficios</h3>
+        <p class="solution-card__desc">
+          Destacados es un programa gratuito que premia tu buen desempeño operativo con beneficios exclusivos para ayudarte a vender hasta un 20% más.
+        </p>
+      </div>
+
+      <div class="solution-card">
+        <div class="solution-card__icon" aria-hidden="true">💰</div>
+        <h3 class="solution-card__title">Préstamos para tu negocio</h3>
+        <p class="solution-card__desc">
+          Te ofrecemos préstamos a una tasa preferencial para hacer crecer tu negocio. La gestión es 100% online, segura y súper fácil.
+        </p>
+      </div>
+
+      <div class="solution-card">
+        <div class="solution-card__icon" aria-hidden="true">❤️</div>
+        <h3 class="solution-card__title">Fidelización para usuarios</h3>
+        <p class="solution-card__desc">
+          Los negocios Plus reciben un 85% más de pedidos de clientes suscritos, destacándose frente a la competencia.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 8 — MARCAS QUE NOS ELIGEN (carrusel infinito)
+     ============================================================ -->
+<section class="brands" id="brands">
+  <div class="container">
+    <h2 class="section-title">Marcas que<br><span class="text-yellow">nos eligen</span></h2>
+  </div>
+
+  <div class="brands__track-wrap" aria-label="Marcas aliadas a Jagoo">
+    <div class="brands__track" id="brands-track">
+      <!--
+        REEMPLAZAR: logos propios de negocios ficticios de Loja y el Oriente.
+        Cada <div class="brands__logo"> contiene un <img> con el logo del negocio.
+        Los ítems se duplican automáticamente vía JS para el bucle infinito.
+      -->
+      <div class="brands__logo"><span class="logo-pill">La Orquídea</span></div>
+      <div class="brands__logo"><span class="logo-pill">Sabor del Cóndor</span></div>
+      <div class="brands__logo"><span class="logo-pill">El Rincón Lojano</span></div>
+      <div class="brands__logo"><span class="logo-pill">Amazonas Grill</span></div>
+      <div class="brands__logo"><span class="logo-pill">Heladería Zamora</span></div>
+      <div class="brands__logo"><span class="logo-pill">Panadería El Dorado</span></div>
+      <div class="brands__logo"><span class="logo-pill">Sushi Oriente</span></div>
+      <div class="brands__logo"><span class="logo-pill">Pizza Loja Center</span></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     SECCIÓN 9 — PREGUNTAS FRECUENTES
+     ============================================================ -->
+<section class="faq" id="faq">
+  <div class="container">
+    <h2 class="section-title">Preguntas frecuentes</h2>
+
+    <div class="faq__list" id="faq-list">
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Qué requisitos debo cumplir para sumarme a Jagoo y empezar a vender?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Para registrar tu negocio en Jagoo necesitas: imagen clara de tu menú o catálogo, certificado bancario o captura de estado de cuenta, y firmar el contrato con Jagoo durante el proceso de registro. Las personas jurídicas deben presentar además el RUC activo y la escritura de constitución.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Cómo y cuándo son los pagos?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Los pagos se liquidan semanalmente directamente en tu cuenta bancaria registrada. Podrás ver el detalle de tus ventas, comisiones y descuentos en el Portal de Negocios Jagoo en tiempo real.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Cómo gestiono la información y datos de mi negocio?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Desde el <a href="/negocio/login">Portal de Negocios Jagoo</a> puedes actualizar tu menú, horarios, precios, fotos e información de tu establecimiento en cualquier momento, de forma 100% autónoma.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Con quién me contacto si tengo algún problema?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Contamos con un equipo de soporte dedicado a negocios. Puedes contactarnos por correo a <a href="mailto:jagoopedidos@gmail.com">jagoopedidos@gmail.com</a> o desde el chat del Portal de Negocios Jagoo.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Cómo debo operar en el día a día?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Cuando un cliente realiza un pedido, recibirás una notificación en tu sistema de recepción. Debes confirmar el pedido, prepararlo en el tiempo acordado y entregarlo al repartidor Jagoo que llegará a tu local.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Qué debo tener en cuenta a la hora de recibir un pedido?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Es importante preparar el pedido en el tiempo prometido al cliente, embalarlo correctamente para que llegue en perfectas condiciones y verificar que todos los ítems estén completos antes de entregarlo al repartidor.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Cómo funcionan las áreas de entrega?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Al registrarte defines el radio de cobertura de tu negocio. Jagoo calcula automáticamente las áreas de entrega basándose en la disponibilidad de repartidores y la distancia. Puedes ajustar el radio desde el Portal de Negocios.</p>
+        </div>
+      </div>
+
+      <div class="faq__item">
+        <button class="faq__trigger" aria-expanded="false">
+          ¿Puedo contratar publicidad en la app de Jagoo?
+          <svg class="accordion__arrow" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="faq__panel" hidden>
+          <p>Sí. A través del Portal de Negocios Jagoo puedes contratar espacios publicitarios como banners destacados, promociones especiales y posicionamiento preferencial dentro de la app para aumentar tu visibilidad ante los usuarios.</p>
+        </div>
+      </div>
+
+    </div><!-- /faq__list -->
+  </div>
+</section>
+
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="footer" id="footer">
+  <div class="container footer__inner">
+
+    <div class="footer__brand">
+      <a href="/socios" aria-label="Jagoo inicio">
+        <img src="/jagoo-logo-white.png" alt="Jagoo" class="footer__logo-img" />
+      </a>
+      <p class="footer__tagline">Crezcamos juntos</p>
+    </div>
+
+    <nav class="footer__links" aria-label="Links del footer">
+      <a href="#working">¿Cómo funcionamos?</a>
+      <a href="#faq">Preguntas frecuentes</a>
+      <a href="mailto:jagoopedidos@gmail.com?subject=Quiero%20registrar%20mi%20negocio%20en%20Jagoo">Registrarme</a>
+      <a href="/negocio/login">Portal de Negocios</a>
+      <a href="/terms">Términos y condiciones</a>
+      <a href="/privacy">Política de privacidad</a>
+    </nav>
+
+    <p class="footer__copy">
+      © <span id="copy-year"></span> Jagoo. Todos los derechos reservados.
+    </p>
+
+  </div>
+</footer>
+
+<script src="/jagoo-socios/scripts.js"></script>
+</body>
+</html>

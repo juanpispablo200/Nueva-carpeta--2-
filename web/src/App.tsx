@@ -95,6 +95,7 @@ export default function App() {
           <Route path="/login" element={<Navigate to="/negocio/login" replace />} />
           <Route path="/negocio/login" element={<LoginPage portal="negocio" />} />
           <Route path="/locales/login" element={<LoginPage portal="negocio" />} />
+          <Route path="/portal-negocios/login" element={<Navigate to="/negocio/login" replace />} />
           <Route path="/admin/login" element={<LoginPage portal="admin" />} />
 
           <Route
@@ -165,8 +166,10 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/email-confirmado" element={<EmailConfirmedPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/privacidad" element={<Navigate to="/privacy" replace />} />
           <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/terminos" element={<Navigate to="/terms" replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </Suspense>
