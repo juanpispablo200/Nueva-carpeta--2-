@@ -1,6 +1,8 @@
 package com.jagoo.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,8 @@ import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooDivider
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
@@ -100,7 +103,7 @@ fun CartScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = JagooSpacing.md, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
@@ -116,34 +119,37 @@ fun CartScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
-                        color = JagooGreen,
+                        color = JagooInkBlack,
                         modifier = Modifier
                             .padding(vertical = JagooSpacing.sm)
                             .semantics { heading() }
                     )
 
                     if (cartItems.isNotEmpty()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(JagooGreen.copy(alpha = 0.1f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Restaurant,
-                                contentDescription = "Negocio",
-                                tint = JagooGreen,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = restaurantName,
-                                fontFamily = HelveticaFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = JagooGreen
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Restaurant,
+                                    contentDescription = "Negocio",
+                                    tint = JagooGreen,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = restaurantName,
+                                    fontFamily = HelveticaFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = JagooInkBlack
+                                )
+                            }
                         }
                     }
                 }
@@ -155,7 +161,7 @@ fun CartScreen(
                     )
                 } else {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(JagooSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         itemsIndexed(cartItems) { index, cartItem ->
@@ -268,14 +274,14 @@ fun CartScreen(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
                             Text(
                                 text = "$${String.format(Locale.US, "%.2f", total).replace('.', ',')}",
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 22.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
                         }
                     }
@@ -291,18 +297,18 @@ fun CartScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onContinueClick()
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(54.dp)
                 ) {
                     Text(
                         text = "Continuar al Pago",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = Color.White
+                        color = JagooInkBlack
                     )
                 }
             }
@@ -334,19 +340,21 @@ private fun EmptyCartState(
             modifier = Modifier
                 .size(118.dp)
                 .clip(CircleShape)
-                .background(JagooGreen.copy(alpha = 0.10f))
+                .background(JagooGreenLight)
+                .border(1.2.dp, JagooInkBlack, CircleShape)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(84.dp)
                     .clip(CircleShape)
-                    .background(JagooYellow.copy(alpha = 0.28f))
+                    .background(JagooYellow)
+                    .border(1.dp, JagooInkBlack, CircleShape)
             ) {
                 Icon(
                     imageVector = Icons.Default.ShoppingCart,
                     contentDescription = "Carrito vacío",
-                    tint = JagooGreen,
+                    tint = JagooInkBlack,
                     modifier = Modifier.size(44.dp)
                 )
             }
@@ -379,18 +387,18 @@ private fun EmptyCartState(
 
         Button(
             onClick = onStartShopping,
-            shape = PillShape,
-            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(54.dp)
         ) {
             Text(
                 text = "Explorar tiendas y restaurantes ↗",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = Color.White
+                color = JagooInkBlack
             )
         }
 
@@ -414,15 +422,14 @@ private fun EmptyCartState(
             items(quickCats.size) { idx ->
                 val (key, label, icon) = quickCats[idx]
                 androidx.compose.material3.Surface(
-                    shape = PillShape,
+                    shape = RoundedCornerShape(999.dp),
                     color = Color.White,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(1.dp, Color(0xFFECEEF2)),
+                    shadowElevation = 3.dp,
                     modifier = Modifier.clickable { onSelectCategory(key) }
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -437,9 +444,9 @@ private fun EmptyCartState(
                         Text(
                             text = label,
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
                 }

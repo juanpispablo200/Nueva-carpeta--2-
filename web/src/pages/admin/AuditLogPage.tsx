@@ -24,6 +24,9 @@ const ACTION_LABEL: Record<string, string> = {
   status_change: 'Cambio de estado',
   assign_courier: 'Asignar repartidor',
   create_courier: 'Crear repartidor',
+  pin_verification: 'Validación de PIN',
+  pin_locked: 'PIN bloqueado (3 intentos)',
+  pin_unlocked: 'PIN desbloqueado',
 }
 
 const PAGE_SIZE = 20

@@ -53,11 +53,12 @@ import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.viewmodel.DriverAuthState
 import com.jagoo.driver.viewmodel.DriverAuthViewModel
 
-private val DriverHeroGreen  = Color(0xFF00AF57)
-private val DriverHeroDark   = Color(0xFF009A4C)
-private val DriverInkBlack   = Color(0xFF111815)
-private val DriverAccentGold = Color(0xFFFFD600)
-private val DriverFieldBg    = Color(0xFFF2F4F3)
+private val DriverHeroDarkTop = Color(0xFF0F1A14)
+private val DriverHeroDarkEnd = Color(0xFF0D2619)
+private val DriverInkBlack    = Color(0xFF0F1A14)
+private val DriverAccentGreen = Color(0xFF00B05A)
+private val DriverAccentGold  = Color(0xFFFFD600)
+private val DriverFieldBg     = Color(0xFFF7F7F5)
 
 @Composable
 fun DriverLoginScreen(
@@ -85,12 +86,12 @@ fun DriverLoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(DriverHeroGreen, DriverHeroGreen, DriverHeroDark)
+                    colors = listOf(DriverHeroDarkTop, DriverHeroDarkTop, DriverHeroDarkEnd)
                 )
             )
     ) {
         val viewportHeight = maxHeight
-        // Cuadrícula tenue + ruta curva punteada en la cabecera verde
+        // Cuadrícula tenue + ruta curva punteada en la cabecera oscura
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -99,7 +100,7 @@ fun DriverLoginScreen(
             val w = size.width
             val h = size.height
 
-            val gridColor = DriverInkBlack.copy(alpha = 0.05f)
+            val gridColor = Color.White.copy(alpha = 0.05f)
             for (i in 1..4) {
                 val x = w * (i / 5f)
                 drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
@@ -140,7 +141,7 @@ fun DriverLoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Cabecera Hero verde oficial #00AF57 con identidad negra nítida (Opción A)
+            // Cabecera Hero oscura #0F1A14 -> verde muy oscuro con logo blanco centrado y >=24dp aire
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -148,23 +149,29 @@ fun DriverLoginScreen(
                     .padding(
                         start = 24.dp,
                         end = 24.dp,
-                        top = if (isRegisterMode) 12.dp else 22.dp,
-                        bottom = if (isRegisterMode) 14.dp else 28.dp
+                        top = if (isRegisterMode) 16.dp else 24.dp,
+                        bottom = if (isRegisterMode) 16.dp else 32.dp
                     )
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                ) {
                     Image(
-                        painter = painterResource(id = R.drawable.jagoo_logo_black),
+                        painter = painterResource(id = R.drawable.jagoo_logo_white),
                         contentDescription = "Jagoo Rider",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .height(36.dp)
+                            .height(42.dp)
                             .semantics { heading() }
                     )
                     Spacer(Modifier.width(10.dp))
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = DriverInkBlack
+                        color = DriverAccentGreen
                     ) {
                         Text(
                             text = "RIDER",
@@ -172,13 +179,13 @@ fun DriverLoginScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
                             letterSpacing = 0.8.sp,
-                            color = DriverAccentGold,
+                            color = Color.White,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(if (isRegisterMode) 14.dp else 28.dp))
+                Spacer(Modifier.height(if (isRegisterMode) 16.dp else 24.dp))
 
                 Text(
                     text = if (isRegisterMode) "Únete al equipo." else "Reparte fácil.",
@@ -187,7 +194,7 @@ fun DriverLoginScreen(
                     fontSize = if (isRegisterMode) 26.sp else 32.sp,
                     lineHeight = if (isRegisterMode) 30.sp else 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = DriverInkBlack
+                    color = Color.White
                 )
                 Text(
                     text = if (isRegisterMode) "Gana a tu ritmo." else "Gana rápido.",
@@ -196,7 +203,7 @@ fun DriverLoginScreen(
                     fontSize = if (isRegisterMode) 26.sp else 32.sp,
                     lineHeight = if (isRegisterMode) 30.sp else 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = Color.White
+                    color = DriverAccentGreen
                 )
 
                 if (!isRegisterMode) {
@@ -207,7 +214,7 @@ fun DriverLoginScreen(
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.5.sp,
                         lineHeight = 19.sp,
-                        color = Color(0xFF0C2317)
+                        color = Color.White.copy(alpha = 0.82f)
                     )
                 }
             }
@@ -641,9 +648,9 @@ fun DriverLoginScreen(
 private fun driverSoftFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor   = DriverFieldBg,
     unfocusedContainerColor = DriverFieldBg,
-    focusedBorderColor      = DriverHeroDark,
+    focusedBorderColor      = DriverHeroDarkTop,
     unfocusedBorderColor    = Color.Transparent,
-    cursorColor             = DriverHeroDark
+    cursorColor             = DriverHeroDarkTop
 )
 
 @Composable
@@ -663,7 +670,7 @@ private fun DriverResetPasswordDialog(
                     fontFamily = PoppinsFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = DriverHeroDark
+                    color = DriverHeroDarkTop
                 )
                 Spacer(Modifier.height(12.dp))
                 if (sent) {
@@ -677,7 +684,7 @@ private fun DriverResetPasswordDialog(
                     Button(
                         onClick = onDismiss,
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DriverHeroDark),
+                        colors = ButtonDefaults.buttonColors(containerColor = DriverHeroDarkTop),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
                         Text("Entendido", color = Color.White, fontWeight = FontWeight.Bold)
@@ -711,7 +718,7 @@ private fun DriverResetPasswordDialog(
                             },
                             enabled = emailInput.isNotBlank(),
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = DriverHeroDark)
+                            colors = ButtonDefaults.buttonColors(containerColor = DriverHeroDarkTop)
                         ) {
                             Text("Enviar", color = Color.White, fontWeight = FontWeight.Bold)
                         }

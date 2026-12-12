@@ -1,6 +1,8 @@
 package com.jagoo.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
@@ -43,15 +46,15 @@ fun CourierCard(
     onCallClick: () -> Unit = {}
 ) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -64,17 +67,17 @@ fun CourierCard(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(JagooGreen.copy(alpha = 0.15f))
+                        .background(JagooInkBlack)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = "Repartidor",
                         tint = JagooGreen,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(JagooSpacing.sm + JagooSpacing.xs))  // 12dp total
+                Spacer(modifier = Modifier.width(12.dp))
 
                 Column {
                     Text(
@@ -82,14 +85,14 @@ fun CourierCard(
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = JagooTextPrimary
+                        color = JagooInkBlack
                     )
                     Text(
                         text = vehicleInfo,
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 12.sp,
-                        color = JagooTextSecondary  // Mejor contraste que Gray
+                        color = JagooTextSecondary
                     )
                 }
             }
@@ -106,7 +109,7 @@ fun CourierCard(
                 Icon(
                     imageVector = Icons.Default.Call,
                     contentDescription = "Llamar repartidor",
-                    tint = JagooGreen,
+                    tint = JagooInkBlack,
                     modifier = Modifier.size(20.dp)
                 )
             }

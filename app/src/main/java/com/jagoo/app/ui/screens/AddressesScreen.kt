@@ -8,7 +8,9 @@ import android.location.Geocoder
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,9 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
 import com.jagoo.app.ui.theme.JagooHeaderBrush
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
@@ -139,26 +143,26 @@ fun AddressesScreen(
             .background(JagooBackground)
             .navigationBarsPadding()
     ) {
-        // Header
+        // Header oscuro (#0F1A14 -> #0D2619)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(JagooHeaderBrush)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = onBackClick,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(Color.White.copy(alpha = 0.14f))
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Regresar",
-                    tint = JagooGreen,
+                    tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -179,7 +183,7 @@ fun AddressesScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen,
+                color = Color.White,
                 modifier = Modifier.semantics { heading() }
             )
         }
@@ -187,20 +191,20 @@ fun AddressesScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Button(
                 onClick = { showModeChooser = true },
-                shape = PillShape,
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Agregar",
-                    tint = JagooGreen,
+                    tint = JagooInkBlack,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -209,23 +213,24 @@ fun AddressesScreen(
                     fontFamily = HelveticaFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = JagooGreen
+                    color = JagooInkBlack
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(addresses) { addr ->
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (addr.isPrimary) JagooYellow.copy(alpha = 0.2f) else JagooCardWhite
+                            containerColor = JagooCardWhite
                         ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        border = if (addr.isPrimary) BorderStroke(1.5.dp, JagooInkBlack) else null,
+                        elevation = CardDefaults.cardElevation(defaultElevation = if (addr.isPrimary) 5.dp else 2.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClickLabel = "Usar como dirección principal") { productViewModel.setPrimaryAddress(addr.id) }

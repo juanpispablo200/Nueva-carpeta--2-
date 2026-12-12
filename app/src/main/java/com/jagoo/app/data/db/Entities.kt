@@ -81,7 +81,13 @@ data class OrderEntity(
     val deliveryFee: Double,
     val total: Double,
     val status: String,
-    val createdAt: String
+    val createdAt: String,
+    val pickupPin: String? = null,
+    val deliveryPin: String? = null,
+    val pickupPinVerifiedAt: String? = null,
+    val deliveryPinVerifiedAt: String? = null,
+    val pickupPinLocked: Boolean = false,
+    val deliveryPinLocked: Boolean = false
 )
 
 data class OrderItemEntity(

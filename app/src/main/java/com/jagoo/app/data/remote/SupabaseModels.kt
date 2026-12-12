@@ -98,7 +98,19 @@ data class OrderDto(
     @SerialName("cancel_reason")      val cancelReason: String? = null,
     @SerialName("age_check_required") val ageCheckRequired: Boolean = false,
     @SerialName("prescription_required") val prescriptionRequired: Boolean = false,
-    @SerialName("prescription_status")   val prescriptionStatus: String? = null
+    @SerialName("prescription_status")   val prescriptionStatus: String? = null,
+    @SerialName("pickup_pin_verified_at")   val pickupPinVerifiedAt: String? = null,
+    @SerialName("delivery_pin_verified_at") val deliveryPinVerifiedAt: String? = null,
+    @SerialName("pickup_pin_locked")        val pickupPinLocked: Boolean = false,
+    @SerialName("delivery_pin_locked")      val deliveryPinLocked: Boolean = false
+)
+
+@Serializable
+data class CustomerDeliveryPinResponse(
+    @SerialName("delivery_pin") val deliveryPin: String? = null,
+    val locked: Boolean = false,
+    val verified: Boolean = false,
+    val attempts: Int = 0
 )
 
 /** Zona de envío (tabla delivery_zones). */

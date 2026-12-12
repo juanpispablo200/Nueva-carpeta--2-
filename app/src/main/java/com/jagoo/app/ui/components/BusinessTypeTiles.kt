@@ -31,10 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.jagoo.app.data.BusinessType
-import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextPrimary
-import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 private fun categoryVisual(key: String): Pair<String, String> = when (key) {
@@ -47,7 +46,7 @@ private fun categoryVisual(key: String): Pair<String, String> = when (key) {
 
 /**
  * 4 tarjetas blancas limpias y elevadas (Comida, Tiendas, Farmacia, Licores)
- * con foto real arriba y etiqueta centrada abajo.
+ * con estado seleccionado en negro #0F1A14 y texto blanco.
  */
 @Composable
 fun BusinessTypeTiles(
@@ -58,8 +57,8 @@ fun BusinessTypeTiles(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = JagooSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = JagooSpacing.screenHorizontal),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         BusinessType.entries.forEach { type ->
             val selected = selectedType == type.key
@@ -67,12 +66,8 @@ fun BusinessTypeTiles(
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                shadowElevation = if (selected) 5.dp else 2.dp,
-                border = BorderStroke(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) JagooGreen else Color(0xFFF0F2F5)
-                ),
+                color = if (selected) JagooInkBlack else Color.White,
+                shadowElevation = if (selected) 6.dp else 3.dp,
                 modifier = Modifier
                     .weight(1f)
                     .selectable(
@@ -87,24 +82,24 @@ fun BusinessTypeTiles(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
                 ) {
                     AsyncImage(
                         model = photoUrl,
                         contentDescription = label,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(52.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF5F6F8))
+                            .background(Color(0xFFF2F2EF))
                     )
-                    Spacer(modifier = Modifier.height(7.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = label,
                         fontFamily = HelveticaFontFamily,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = if (selected) JagooGreen else JagooTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp,
+                        color = if (selected) Color.White else JagooTextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center

@@ -61,9 +61,9 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 private val FlashGradients = listOf(
+    listOf(Color(0xFF0F1A14), Color(0xFF0D2619), Color(0xFF123624)),
     listOf(Color(0xFFC81E1E), Color(0xFFEA580C), Color(0xFFF97316)),
-    listOf(Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFACC15)),
-    listOf(Color(0xFF00AF57), Color(0xFF00AF57), Color(0xFF10B981))
+    listOf(Color(0xFFD97706), Color(0xFFF59E0B), Color(0xFFFACC15))
 )
 
 /**
@@ -105,7 +105,7 @@ fun PromoBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = JagooSpacing.md),
+                .padding(horizontal = JagooSpacing.screenHorizontal),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -145,14 +145,14 @@ fun PromoBanner(
 
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(start = JagooSpacing.md, end = 40.dp),
+            contentPadding = PaddingValues(start = JagooSpacing.screenHorizontal, end = 40.dp),
             pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
             val promo = promotions[page]
             val gradient = FlashGradients[page % FlashGradients.size]
-            val isLightBg = page % FlashGradients.size == 1
-            val textColor = if (isLightBg) Color(0xFF1F1611) else Color.White
+            val isLightBg = page % FlashGradients.size == 2
+            val textColor = if (isLightBg) Color(0xFF0F1A14) else Color.White
 
             val imageUrl = promo.coverUrl?.takeIf { it.isNotBlank() }
                 ?: promo.logoUrl?.takeIf { it.isNotBlank() }

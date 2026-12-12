@@ -1,5 +1,6 @@
 package com.jagoo.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
@@ -84,22 +86,22 @@ fun RatingScreen(
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        // Header
+        // Header oscuro (#0F1A14 -> #0D2619)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(JagooHeaderBrush)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(24.dp))
+            Icon(Icons.Default.Star, contentDescription = null, tint = JagooYellow, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
             Text(
                 "¿Cómo estuvo tu pedido?",
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen,
+                color = Color.White,
                 modifier = Modifier.semantics { heading() }
             )
         }
@@ -108,7 +110,7 @@ fun RatingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Calificación restaurante
@@ -155,16 +157,16 @@ fun RatingScreen(
 
             Button(
                 onClick = { ratingViewModel.submit(orderId) },
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow, contentColor = JagooInkBlack),
                 enabled = !loading && restaurantStars > 0,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().height(54.dp)
             ) {
                 if (loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = JagooInkBlack, strokeWidth = 2.dp)
                 } else {
                     Text("Enviar calificación", fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp, color = JagooInkBlack)
                 }
             }
 
@@ -193,7 +195,7 @@ private fun RatingCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(2.dp),
+        elevation = CardDefaults.cardElevation(3.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

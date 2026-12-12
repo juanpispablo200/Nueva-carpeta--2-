@@ -1,5 +1,6 @@
 package com.jagoo.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,8 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
+import com.jagoo.app.ui.theme.JagooSurface2
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
@@ -64,8 +66,9 @@ fun ErrorCard(message: String, modifier: Modifier = Modifier) {
 @Composable
 fun NoticeCard(message: String, modifier: Modifier = Modifier, label: String = "Aviso") {
     Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
             .fillMaxWidth()
             .semantics {
@@ -73,14 +76,15 @@ fun NoticeCard(message: String, modifier: Modifier = Modifier, label: String = "
                 contentDescription = "$label: $message"
             }
     ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Info, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Info, contentDescription = null, tint = com.jagoo.app.ui.theme.JagooGreen, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = message,
                 fontFamily = HelveticaFontFamily,
+                fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
-                color = Color(0xFF4E342E)
+                color = JagooInkBlack
             )
         }
     }

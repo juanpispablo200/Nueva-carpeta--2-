@@ -45,6 +45,7 @@ import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -220,15 +221,15 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(androidx.compose.ui.graphics.Color(0xFFFFF8E1))
+                    .background(Color(0xFFF3F5F4))
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = "Sin conexión · Mostrando catálogo guardado",
                     fontFamily = HelveticaFontFamily,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp,
-                    color = androidx.compose.ui.graphics.Color(0xFF795548)
+                    color = com.jagoo.app.ui.theme.JagooInkBlack
                 )
             }
         }
@@ -286,7 +287,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp, bottom = 12.dp)
+                .padding(top = 24.dp, bottom = 24.dp)
         ) {
             if (!isSearching) {
                 // 1. 4 tarjetas blancas limpias (Comida, Tiendas, Farmacia, Licores)
@@ -295,14 +296,14 @@ fun HomeScreen(
                     onSelect = { productViewModel.selectType(it) }
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // 2. Categorías con "Ver todo >"
                 if (selectedType == null || selectedType == "restaurante") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = JagooSpacing.md),
+                            .padding(horizontal = JagooSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -317,18 +318,18 @@ fun HomeScreen(
                         Text(
                             text = "Ver todo >",
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = JagooGreen,
                             modifier = Modifier.clickable { onNavigateToCategory("Todos") }
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = JagooSpacing.md),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = JagooSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(categories) { category ->
@@ -357,7 +358,7 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = JagooSpacing.md),
+                    .padding(horizontal = JagooSpacing.screenHorizontal),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -426,8 +427,8 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = JagooSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = JagooSpacing.screenHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     val promoByRest = androidx.compose.runtime.remember(promotions) {
                         promotions.associateBy { it.restaurantId }

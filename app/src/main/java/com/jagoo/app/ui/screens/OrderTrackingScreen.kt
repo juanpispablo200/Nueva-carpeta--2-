@@ -1,6 +1,8 @@
 package com.jagoo.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,6 +56,7 @@ import coil.compose.AsyncImage
 import com.jagoo.app.data.ActiveOrder
 import com.jagoo.app.data.OrderStatusStep
 import com.jagoo.app.data.OrderTimelineItem
+import com.jagoo.app.data.remote.CustomerDeliveryPinResponse
 import com.jagoo.app.data.remote.OrderDto
 import com.jagoo.app.data.remote.SupabaseClient
 import com.jagoo.app.data.remote.buildTimeline
@@ -63,11 +68,13 @@ import com.jagoo.app.ui.screens.MapaTrackingScreen
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
+import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
@@ -116,7 +123,11 @@ fun OrderTrackingScreen(
             hasCourier: Boolean,
             paymentStatus: String?,
             prescriptionStatus: String?,
-            cancelReason: String?
+            cancelReason: String?,
+            pickupPinVerifiedAt: String? = null,
+            deliveryPinVerifiedAt: String? = null,
+            pickupPinLocked: Boolean? = null,
+            deliveryPinLocked: Boolean? = null
         ) {
             val current = liveOrder ?: activeOrder ?: return
             val newStep = when (newStatus) {
@@ -155,6 +166,22 @@ fun OrderTrackingScreen(
                 }
             }
 
+            var deliveryPin = current.deliveryPin
+            var pinLocked = deliveryPinLocked ?: current.deliveryPinLocked
+            if (newStatus !in setOf("delivered", "cancelled", "rejected") && (deliveryPin.isNullOrBlank() || !pinLocked)) {
+                try {
+                    val pinRes = supabase.postgrest
+                        .rpc("get_customer_delivery_pin", kotlinx.serialization.json.buildJsonObject {
+                            put("p_order_id", kotlinx.serialization.json.JsonPrimitive(orderId))
+                        })
+                        .decodeAs<CustomerDeliveryPinResponse>()
+                    if (!pinRes.deliveryPin.isNullOrBlank()) {
+                        deliveryPin = pinRes.deliveryPin
+                    }
+                    pinLocked = pinRes.locked
+                } catch (_: Exception) {}
+            }
+
             val updatedOrder = current.copy(
                 statusStep         = newStep,
                 timelineItems      = buildTimeline(newStatus),
@@ -162,7 +189,12 @@ fun OrderTrackingScreen(
                 rawStatus          = newStatus,
                 paymentStatus      = paymentStatus ?: current.paymentStatus,
                 prescriptionStatus = prescriptionStatus ?: current.prescriptionStatus,
-                cancelReason       = cancelReason ?: current.cancelReason
+                cancelReason       = cancelReason ?: current.cancelReason,
+                deliveryPin        = deliveryPin,
+                pickupPinVerifiedAt   = pickupPinVerifiedAt ?: current.pickupPinVerifiedAt,
+                deliveryPinVerifiedAt = deliveryPinVerifiedAt ?: current.deliveryPinVerifiedAt,
+                pickupPinLocked    = pickupPinLocked ?: current.pickupPinLocked,
+                deliveryPinLocked  = pinLocked
             )
             liveOrder = updatedOrder
 
@@ -217,7 +249,11 @@ fun OrderTrackingScreen(
                             hasCourier = !row.courierId.isNullOrBlank(),
                             paymentStatus = row.paymentStatus,
                             prescriptionStatus = row.prescriptionStatus,
-                            cancelReason = row.cancelReason
+                            cancelReason = row.cancelReason,
+                            pickupPinVerifiedAt = row.pickupPinVerifiedAt,
+                            deliveryPinVerifiedAt = row.deliveryPinVerifiedAt,
+                            pickupPinLocked = row.pickupPinLocked,
+                            deliveryPinLocked = row.deliveryPinLocked
                         )
                         if (row.status == "delivered" || row.status == "cancelled") break
                     }
@@ -260,7 +296,7 @@ fun OrderTrackingScreen(
                     modifier = Modifier
                         .size(100.dp)
                         .clip(CircleShape)
-                        .background(JagooYellow.copy(alpha = 0.2f))
+                        .background(Color.White)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
@@ -296,15 +332,15 @@ fun OrderTrackingScreen(
 
                 Button(
                     onClick = onExploreRestaurants,
-                    shape = PillShape,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.height(50.dp)
                 ) {
                     Text(
                         text = "Ver negocios",
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
-                        color = JagooGreen
+                        color = JagooInkBlack
                     )
                 }
             }
@@ -315,18 +351,18 @@ fun OrderTrackingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = JagooSpacing.md, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // ── Tarjeta Hero Unificada (Tiempo 25 min + Estado + Negocio) ──
+                // ── Tarjeta Hero Unificada oscura (#0F1A14 -> #0D2619) ──
                 val statusLabel = com.jagoo.app.data.OrderStatusText.label(order)
                 val statusDesc  = com.jagoo.app.data.OrderStatusText.description(order)
                 val heroBrush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(Color(0xFF008A44), Color(0xFF00AF57))
+                    colors = listOf(Color(0xFF0F1A14), Color(0xFF0D2619))
                 )
 
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -336,11 +372,11 @@ fun OrderTrackingScreen(
                             .fillMaxWidth()
                             .background(heroBrush)
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // Bloque amarillo de tiempo estimado
@@ -348,7 +384,7 @@ fun OrderTrackingScreen(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(82.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(JagooYellow)
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -357,7 +393,7 @@ fun OrderTrackingScreen(
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 30.sp,
-                                        color = Color(0xFF008A44),
+                                        color = JagooInkBlack,
                                         lineHeight = 30.sp
                                     )
                                     Text(
@@ -365,7 +401,7 @@ fun OrderTrackingScreen(
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = Color(0xFF008A44)
+                                        color = JagooInkBlack
                                     )
                                 }
                             }
@@ -379,14 +415,14 @@ fun OrderTrackingScreen(
                                     Icon(
                                         imageVector = Icons.Default.TwoWheeler,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = JagooGreen,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Box(
                                         modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(JagooYellowBadge)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(JagooGreen)
                                             .padding(horizontal = 10.dp, vertical = 3.dp)
                                     ) {
                                         Text(
@@ -394,7 +430,7 @@ fun OrderTrackingScreen(
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
-                                            color = Color(0xFF008A44)
+                                            color = Color.White
                                         )
                                     }
                                 }
@@ -409,8 +445,9 @@ fun OrderTrackingScreen(
                                 Text(
                                     text = "Llegada aprox. ~${order.estimatedMinutes} min",
                                     fontFamily = HelveticaFontFamily,
-                                    fontSize = 11.sp,
-                                    color = Color.White.copy(alpha = 0.82f)
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.78f)
                                 )
                             }
                         }
@@ -425,7 +462,7 @@ fun OrderTrackingScreen(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .background(JagooYellow)
+                                    .background(JagooGreen)
                                     .padding(2.dp)
                             ) {
                                 AsyncImage(
@@ -454,22 +491,32 @@ fun OrderTrackingScreen(
                                 Text(
                                     text = "Pedido ${com.jagoo.app.data.orderNumber(order.id)} · $itemCountText",
                                     fontFamily = HelveticaFontFamily,
-                                    fontSize = 11.sp,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp,
+                                    color = Color.White.copy(alpha = 0.78f)
                                 )
                             }
                         }
                     }
                 }
 
+                // ── Tarjeta destacada de PIN de entrega (cliente → repartidor) ──
+                if (order.rawStatus !in setOf("delivered", "cancelled", "rejected")) {
+                    DeliveryPinHighlightCard(
+                        pin = order.deliveryPin,
+                        locked = order.deliveryPinLocked,
+                        isCashPayment = order.paymentMethod == "cash"
+                    )
+                }
+
                 // ── Timeline ──────────────────────────────────────────────────
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(modifier = Modifier.padding(12.dp)) {
+                    Box(modifier = Modifier.padding(16.dp)) {
                         OrderTimeline(items = order.timelineItems)
                     }
                 }
@@ -477,9 +524,9 @@ fun OrderTrackingScreen(
                 // ── Mapa en tiempo real (solo cuando está en camino) ──────────
                 if (order.statusStep == OrderStatusStep.IN_TRANSIT) {
                     Card(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         MapaTrackingScreen(
@@ -506,13 +553,13 @@ fun OrderTrackingScreen(
                     onClick = { showOrderDetail = true },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -532,7 +579,7 @@ fun OrderTrackingScreen(
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
-                                color = JagooTextPrimary
+                                color = JagooInkBlack
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -541,12 +588,12 @@ fun OrderTrackingScreen(
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = JagooGreen,
+                                tint = JagooInkBlack,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -643,21 +690,160 @@ fun OrderTrackingScreen(
                                 order.courier?.name
                             )
                         },
-                        shape = PillShape,
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(52.dp)
                     ) {
                         Text(
                             text = "Calificar pedido y repartidor",
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooGreen
+                            color = JagooInkBlack
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeliveryPinHighlightCard(
+    pin: String?,
+    locked: Boolean,
+    isCashPayment: Boolean
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        border = BorderStroke(
+            1.dp,
+            if (locked) JagooRed.copy(alpha = 0.45f) else Color(0xFFE5E5E0)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (locked) JagooRed else JagooInkBlack)
+                ) {
+                    Icon(
+                        imageVector = if (locked) Icons.Rounded.Lock else Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = if (locked) Color.White else JagooYellow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (locked) "PIN de entrega bloqueado" else "Tu PIN de entrega",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = if (locked) JagooRed else JagooTextPrimary
+                    )
+                    Text(
+                        text = if (locked) {
+                            "3 intentos fallidos registrados"
+                        } else {
+                            "Código único de verificación"
+                        },
+                        fontFamily = HelveticaFontFamily,
+                        fontSize = 12.sp,
+                        color = JagooTextMuted
+                    )
+                }
+                if (!locked) {
+                    Box(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .background(JagooInkBlack)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "4 dígitos",
+                            fontFamily = HelveticaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = JagooYellow
+                        )
+                    }
+                }
+            }
+
+            if (locked) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(JagooRed.copy(alpha = 0.08f))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = "La entrega fue bloqueada por seguridad tras 3 intentos fallidos. Notificamos al administrador para desbloquear tu pedido.",
+                        fontFamily = HelveticaFontFamily,
+                        fontSize = 12.5.sp,
+                        color = JagooRed
+                    )
+                }
+            } else {
+                val digits = if (!pin.isNullOrBlank() && pin.length == 4) {
+                    pin.map { it.toString() }
+                } else {
+                    listOf("•", "•", "•", "•")
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    digits.forEach { digit ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(width = 54.dp, height = 58.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(JagooInkBlack)
+                        ) {
+                            Text(
+                                text = digit,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 24.sp,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = if (isCashPayment) {
+                        "Indica este PIN al repartidor al recibir tu pedido, antes de entregar el efectivo."
+                    } else {
+                        "Indica este PIN al repartidor únicamente cuando tengas tu pedido en manos."
+                    },
+                    fontFamily = HelveticaFontFamily,
+                    fontSize = 12.sp,
+                    color = JagooTextMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

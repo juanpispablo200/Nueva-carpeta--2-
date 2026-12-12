@@ -83,7 +83,7 @@ data class Category(
     val name: String,
     val iconEmoji: String,
     val iconName: String = "",
-    val colorHex: String = "#FFF59D",
+    val colorHex: String = "#FFD600",
     val isSelected: Boolean = false
 )
 
@@ -130,15 +130,20 @@ data class ActiveOrder(
     val cancelReason: String? = null,
     val ageCheckRequired: Boolean = false,
     val prescriptionRequired: Boolean = false,
-    val prescriptionStatus: String = "none"
+    val prescriptionStatus: String = "none",
+    val deliveryPin: String? = null,
+    val pickupPinVerifiedAt: String? = null,
+    val deliveryPinVerifiedAt: String? = null,
+    val pickupPinLocked: Boolean = false,
+    val deliveryPinLocked: Boolean = false
 )
 
 /** Tipos de negocio (valores del enum business_type en la base de datos). */
 enum class BusinessType(val key: String, val label: String, val emoji: String, val colorHex: String) {
-    RESTAURANTE("restaurante", "Restaurantes", "🍽️", "#FFE082"),
-    TIENDA("tienda", "Tiendas", "🛒", "#C8E6C9"),
-    FARMACIA("farmacia", "Medicamentos", "💊", "#BBDEFB"),
-    LICORERIA("licoreria", "Licorerías", "🍷", "#E1BEE7");
+    RESTAURANTE("restaurante", "Restaurantes", "🍽️", "#FFD600"),
+    TIENDA("tienda", "Tiendas", "🛒", "#00AF57"),
+    FARMACIA("farmacia", "Medicamentos", "💊", "#00AF57"),
+    LICORERIA("licoreria", "Licorerías", "🍷", "#111815");
 
     companion object {
         fun fromKey(key: String?): BusinessType =

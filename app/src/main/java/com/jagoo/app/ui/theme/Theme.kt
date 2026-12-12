@@ -6,23 +6,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary = JagooYellow,
-    onPrimary = JagooTextPrimary,
-    primaryContainer = JagooYellowBadge,
-    onPrimaryContainer = JagooTextPrimary,
+    primary = JagooInkBlack,
+    onPrimary = JagooCardWhite,
+    primaryContainer = JagooGreenLight,
+    onPrimaryContainer = JagooInkBlack,
     secondary = JagooGreen,
-    onSecondary = JagooCardWhite,
+    onSecondary = JagooInkBlack,
     secondaryContainer = JagooGreenLight,
-    onSecondaryContainer = JagooGreen,
+    onSecondaryContainer = JagooInkBlack,
+    tertiary = JagooYellow,
+    onTertiary = JagooInkBlack,
     background = JagooBackground,
     onBackground = JagooTextPrimary,
     surface = JagooCardWhite,
     onSurface = JagooTextPrimary,
+    outline = JagooBorderBlack,
+    outlineVariant = JagooDivider,
     error = JagooRed,
     onError = JagooCardWhite
 )
@@ -39,7 +42,6 @@ fun JagooTheme(
             val window = (view.context as Activity).window
             @Suppress("DEPRECATION")
             window.statusBarColor = android.graphics.Color.TRANSPARENT
-            // Íconos oscuros sobre fondos claros (amarillo del header)
             WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = true
         }
     }

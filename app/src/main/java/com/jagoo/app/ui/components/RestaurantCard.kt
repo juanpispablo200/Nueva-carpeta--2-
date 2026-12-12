@@ -62,13 +62,13 @@ import com.jagoo.app.data.Restaurant
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 import java.util.Locale
@@ -90,8 +90,7 @@ fun RestaurantCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, Color(0xFFECEEF2)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
@@ -217,12 +216,13 @@ fun RestaurantCard(
                             .align(Alignment.TopStart)
                             .clip(CircleShape)
                             .background(JagooYellow)
+                            .border(1.dp, JagooInkBlack, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.LocalOffer,
                             contentDescription = null,
-                            tint = JagooGreen,
+                            tint = JagooInkBlack,
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -231,7 +231,7 @@ fun RestaurantCard(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
                 }
@@ -284,7 +284,7 @@ fun RestaurantCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -306,22 +306,23 @@ fun RestaurantCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(JagooYellowBadge.copy(alpha = 0.5f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .background(JagooYellow)
+                            .border(1.dp, JagooInkBlack, CircleShape)
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Star,
                             contentDescription = "Rating",
-                            tint = Color(0xFFF57F17),
-                            modifier = Modifier.size(14.dp)
+                            tint = JagooInkBlack,
+                            modifier = Modifier.size(13.dp)
                         )
-                        Spacer(modifier = Modifier.width(2.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "${restaurant.rating}",
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
                 }
@@ -371,9 +372,9 @@ fun RestaurantCard(
                         Text(
                             text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF00AF57) else JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
                 }

@@ -20,10 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.ui.theme.JagooCardWhite
-import com.jagoo.app.ui.theme.JagooGreen
-import com.jagoo.app.ui.theme.JagooTextPrimary
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
 @Composable
@@ -32,27 +30,22 @@ fun FilterChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    Box(
-        contentAlignment = Alignment.Center,
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+        color = if (isSelected) JagooInkBlack else JagooCardWhite,
+        shadowElevation = if (isSelected) 4.dp else 2.dp,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .clip(CircleShape)
-            .background(if (isSelected) JagooYellow else JagooCardWhite)
-            .border(
-                width = if (isSelected) 0.dp else 1.dp,
-                color = if (isSelected) Color.Transparent else JagooGreen.copy(alpha = 0.3f),
-                shape = CircleShape
-            )
-            .clickable(role = Role.Button) { onClick() }
             .semantics { selected = isSelected }
-            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Text(
             text = text,
             fontFamily = HelveticaFontFamily,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
-            color = if (isSelected) JagooTextPrimary else JagooGreen
+            color = if (isSelected) Color.White else JagooInkBlack,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
     }
 }

@@ -1,6 +1,8 @@
 package com.jagoo.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,8 @@ import com.jagoo.app.data.OrderStatusStep
 import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
@@ -89,20 +93,23 @@ fun OrderHistoryScreen(
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        // Header
+        // Header oscuro (#0F1A14 -> #0D2619)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(JagooHeaderBrush)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = onBackClick,
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White)
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f))
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Regresar",
-                    tint = JagooGreen, modifier = Modifier.size(20.dp))
+                    tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Icon(Icons.Default.History, contentDescription = null,
@@ -110,7 +117,7 @@ fun OrderHistoryScreen(
             Spacer(Modifier.width(8.dp))
             Text("Historial de Pedidos",
                 fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold,
-                fontSize = 18.sp, color = JagooGreen,
+                fontSize = 18.sp, color = Color.White,
                 modifier = Modifier.semantics { heading() })
         }
 
@@ -161,7 +168,7 @@ fun OrderHistoryScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(100.dp).clip(CircleShape)
-                        .background(JagooYellow.copy(alpha = 0.2f))
+                        .background(Color.White)
                 ) {
                     Icon(Icons.Default.Restaurant, contentDescription = null,
                         tint = JagooGreen, modifier = Modifier.size(50.dp))
@@ -180,18 +187,18 @@ fun OrderHistoryScreen(
 
         // Lista de pedidos
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             items(history, key = { it.id }) { order ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -272,8 +279,8 @@ fun OrderHistoryScreen(
                                                     onRateOrder(id, rest, courier)
                                                 }
                                             },
-                                            shape = PillShape,
-                                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                                            shape = RoundedCornerShape(14.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = JagooInkBlack),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                                             modifier = Modifier.height(48.dp)
                                         ) {
@@ -285,15 +292,15 @@ fun OrderHistoryScreen(
                                     }
                                     Button(
                                         onClick = { onReorder(order.restaurantId) },
-                                        shape = PillShape,
+                                        shape = RoundedCornerShape(16.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
-                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                                         modifier = Modifier.height(48.dp)
                                     ) {
                                         Text("Volver a Pedir",
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp, color = JagooGreen)
+                                            fontSize = 12.sp, color = JagooInkBlack)
                                     }
                                 }
                             }

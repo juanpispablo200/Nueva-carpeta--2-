@@ -96,8 +96,8 @@ import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
 private val ErrorRed = Color(0xFFB71C1C)
-private val WarningBg = Color(0xFFFFF8E1)
-private val WarningText = Color(0xFF795500)
+private val WarningBg = Color(0xFFF3F5F4)
+private val WarningText = Color(0xFF111815)
 private val VerifiedGreenBg = Color(0xFFE6F9EE)
 
 @Composable
@@ -249,12 +249,12 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = JagooSpacing.xl, vertical = JagooSpacing.lg),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            // ── Header con botón atrás (48 dp) + logo oficial ─────────────
-            Box(modifier = Modifier.fillMaxWidth()) {
+            // ── Header con botón atrás (48 dp) + logo oficial centrado con >=24dp aire ──
+            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 IconButton(
                     onClick = { authViewModel.clearError(); onNavigateToLogin() },
                     modifier = Modifier.align(Alignment.CenterStart).size(48.dp)
@@ -262,18 +262,20 @@ fun RegisterScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver a iniciar sesión",
-                        tint = JagooGreen
+                        tint = Color(0xFF0F1A14)
                     )
                 }
                 Image(
-                    painter = painterResource(id = R.drawable.jagoo_logo_green),
+                    painter = painterResource(id = R.drawable.jagoo_logo_black),
                     contentDescription = "Jagoo",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .height(28.dp)
+                        .padding(horizontal = 24.dp)
+                        .height(38.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "Crear cuenta en Jagoo",

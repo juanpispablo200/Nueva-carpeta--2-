@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jagoo.app.data.OrderStatusStep
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
@@ -57,11 +59,11 @@ private data class BannerContent(
 )
 
 private fun bannerForStep(step: OrderStatusStep): BannerContent = when (step) {
-    OrderStatusStep.CONFIRMED  -> BannerContent("¡Pedido confirmado!",        Icons.Default.CheckCircle,  Color(0xFF00AF57), Color.White)
-    OrderStatusStep.PREPARING  -> BannerContent("El negocio está preparando", Icons.Default.Restaurant,   Color(0xFF00AF57), Color.White)
-    OrderStatusStep.READY      -> BannerContent("¡Listo para recoger!",       Icons.Default.LocalShipping, Color(0xFF00AF57), JagooYellow)
-    OrderStatusStep.IN_TRANSIT -> BannerContent("Repartidor en camino 🛵",    Icons.Default.TwoWheeler,   JagooGreen,       JagooYellow)
-    OrderStatusStep.DELIVERED  -> BannerContent("¡Pedido entregado!",          Icons.Default.CheckCircle,  Color(0xFF00AF57), JagooYellow)
+    OrderStatusStep.CONFIRMED  -> BannerContent("¡Pedido confirmado!",        Icons.Default.CheckCircle,   JagooInkBlack, JagooGreen)
+    OrderStatusStep.PREPARING  -> BannerContent("El negocio está preparando", Icons.Default.Restaurant,    JagooInkBlack, JagooYellow)
+    OrderStatusStep.READY      -> BannerContent("¡Listo para recoger!",       Icons.Default.LocalShipping, JagooInkBlack, JagooYellow)
+    OrderStatusStep.IN_TRANSIT -> BannerContent("Repartidor en camino 🛵",    Icons.Default.TwoWheeler,    JagooInkBlack, JagooGreen)
+    OrderStatusStep.DELIVERED  -> BannerContent("¡Pedido entregado!",          Icons.Default.CheckCircle,   JagooInkBlack, JagooGreen)
 }
 
 /**
@@ -111,10 +113,10 @@ fun OrderStatusBanner(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(c.bgColor)
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(

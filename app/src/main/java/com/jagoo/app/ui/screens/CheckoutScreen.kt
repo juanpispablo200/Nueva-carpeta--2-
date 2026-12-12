@@ -51,8 +51,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.jagoo.app.ui.theme.JagooBorderBlack
+import com.jagoo.app.ui.theme.JagooGreenDark
+import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooHeaderBrush
+import com.jagoo.app.ui.theme.JagooInkBlack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -273,29 +279,31 @@ fun CheckoutScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF3F6F3))
+            .background(JagooBackground)
     ) {
-        // ── Header limpio estilo mockup ──────────────────────────────────────
+        // ── Header limpio con alto contraste ──────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
+            Surface(
                 onClick = onBackClick,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 3.dp,
+                modifier = Modifier.size(44.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Volver",
-                    tint = JagooGreen,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Volver",
+                        tint = JagooInkBlack,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -305,7 +313,7 @@ fun CheckoutScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
-                color = JagooGreen,
+                color = JagooInkBlack,
                 modifier = Modifier.semantics { heading() }
             )
         }
@@ -314,20 +322,21 @@ fun CheckoutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // ── Banner superior verde con total en píldora amarilla ──────────
+            // ── Tarjeta oscura (#0F1A14 -> #0D2619) de resumen superior con total en amarillo ──
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = JagooGreen,
-                shadowElevation = 2.dp,
+                color = Color.Transparent,
+                shadowElevation = 4.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .background(JagooHeaderBrush)
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -339,15 +348,16 @@ fun CheckoutScreen(
                                 "$itemCount ${if (itemCount == 1) "producto" else "productos"} · envío $${String.format(Locale.US, "%.2f", fee)}"
                             },
                             fontFamily = HelveticaFontFamily,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 12.5.sp,
-                            color = Color.White.copy(alpha = 0.9f)
+                            color = Color.White.copy(alpha = 0.85f)
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Total a pagar",
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
                             color = Color.White
                         )
                     }
@@ -360,7 +370,7 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 18.sp,
-                            color = JagooGreen,
+                            color = JagooInkBlack,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
@@ -371,7 +381,7 @@ fun CheckoutScreen(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -393,15 +403,16 @@ fun CheckoutScreen(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = JagooTextPrimary,
+                                color = JagooInkBlack,
                                 modifier = Modifier.semantics { heading() }
                             )
                         }
                         Surface(
                             onClick = onChangeLocation,
                             shape = PillShape,
-                            color = Color(0xFFFFF4B8),
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.heightIn(min = 44.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -410,7 +421,7 @@ fun CheckoutScreen(
                                 Icon(
                                     imageVector = Icons.Default.Edit,
                                     contentDescription = null,
-                                    tint = JagooGreen,
+                                    tint = JagooInkBlack,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
@@ -419,7 +430,7 @@ fun CheckoutScreen(
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = JagooGreen
+                                    color = JagooInkBlack
                                 )
                             }
                         }
@@ -452,19 +463,20 @@ fun CheckoutScreen(
                             color = JagooTextPrimary
                         )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         val quickRefs = listOf("Casa azul", "Junto a la tienda", "Portón negro")
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             quickRefs.forEach { chipText ->
                                 val isChosen = referenceInput.trim().equals(chipText, ignoreCase = true)
                                 Surface(
-                                    shape = PillShape,
-                                    color = if (isChosen) JagooGreen else Color(0xFFFFF4B8),
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (isChosen) JagooInkBlack else Color.White,
+                                    shadowElevation = if (isChosen) 4.dp else 2.dp,
                                     modifier = Modifier.clickable {
                                         referenceInput = chipText
                                         editingReference = true
@@ -473,10 +485,10 @@ fun CheckoutScreen(
                                     Text(
                                         text = chipText,
                                         fontFamily = HelveticaFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = if (isChosen) Color.White else JagooGreen,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        color = if (isChosen) Color.White else JagooInkBlack,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                     )
                                 }
                             }
@@ -498,6 +510,12 @@ fun CheckoutScreen(
                             singleLine = true,
                             isError = referenceMissing,
                             shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = JagooInkBlack,
+                                unfocusedBorderColor = JagooBorderBlack,
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -523,10 +541,10 @@ fun CheckoutScreen(
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp).selectableGroup()) {
+                    Column(modifier = Modifier.padding(16.dp).selectableGroup()) {
                         Text(
                             text = "Zona de entrega",
                             fontFamily = PoppinsFontFamily,
@@ -557,7 +575,7 @@ fun CheckoutScreen(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp).selectableGroup()) {
@@ -574,7 +592,7 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = JagooTextPrimary,
+                            color = JagooInkBlack,
                             modifier = Modifier.semantics { heading() }
                         )
                     }
@@ -583,16 +601,13 @@ fun CheckoutScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         val cashSelected = paymentMethod == "cash"
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (cashSelected) Color(0xFFFFF4B8) else Color.White,
-                            border = BorderStroke(
-                                width = if (cashSelected) 1.5.dp else 1.dp,
-                                color = if (cashSelected) JagooGreen else Color(0xFFDDE2DF)
-                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (cashSelected) JagooInkBlack else Color.White,
+                            shadowElevation = if (cashSelected) 5.dp else 2.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 84.dp)
@@ -601,38 +616,35 @@ fun CheckoutScreen(
                                     transferUploadError = null
                                 }
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Payments,
                                     contentDescription = null,
-                                    tint = JagooGreen,
+                                    tint = if (cashSelected) JagooGreen else JagooInkBlack,
                                     modifier = Modifier.size(22.dp)
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "Efectivo",
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = JagooGreen
+                                    color = if (cashSelected) Color.White else JagooInkBlack
                                 )
                                 Text(
                                     text = "Pagas al repartidor",
                                     fontFamily = HelveticaFontFamily,
-                                    fontSize = 11.sp,
-                                    color = JagooTextMuted
+                                    fontSize = 11.5.sp,
+                                    color = if (cashSelected) Color.White.copy(alpha = 0.78f) else JagooTextMuted
                                 )
                             }
                         }
 
                         val transferSelected = paymentMethod == "transfer"
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (transferSelected) Color(0xFFFFF4B8) else Color.White,
-                            border = BorderStroke(
-                                width = if (transferSelected) 1.5.dp else 1.dp,
-                                color = if (transferSelected) JagooGreen else Color(0xFFDDE2DF)
-                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (transferSelected) JagooInkBlack else Color.White,
+                            shadowElevation = if (transferSelected) 5.dp else 2.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 84.dp)
@@ -641,39 +653,43 @@ fun CheckoutScreen(
                                     cashText = ""
                                 }
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.AccountBalance,
                                     contentDescription = null,
-                                    tint = JagooGreen,
+                                    tint = if (transferSelected) JagooGreen else JagooInkBlack,
                                     modifier = Modifier.size(22.dp)
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "Transferencia",
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = JagooGreen
+                                    color = if (transferSelected) Color.White else JagooInkBlack
                                 )
                                 Text(
                                     text = "Subes el comprobante",
                                     fontFamily = HelveticaFontFamily,
-                                    fontSize = 11.sp,
-                                    color = JagooTextMuted
+                                    fontSize = 11.5.sp,
+                                    color = if (transferSelected) Color.White.copy(alpha = 0.78f) else JagooTextMuted
                                 )
                             }
                         }
                     }
 
                     if (paymentMethod == "transfer") {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color(0xFFEEF7E8))
-                                .padding(14.dp),
+                                .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
@@ -681,7 +697,7 @@ fun CheckoutScreen(
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
 
                             @Composable
@@ -727,8 +743,7 @@ fun CheckoutScreen(
                             Surface(
                                 shape = PillShape,
                                 color = if (transferProofUri != null) JagooGreen else Color.White,
-                                border = if (transferProofUri != null) null else BorderStroke(1.2.dp, JagooGreen),
-                                shadowElevation = 1.dp,
+                                shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -742,7 +757,7 @@ fun CheckoutScreen(
                                     Icon(
                                         imageVector = if (transferProofUri != null) Icons.Default.CheckCircle else Icons.Default.CameraAlt,
                                         contentDescription = null,
-                                        tint = if (transferProofUri != null) Color.White else JagooGreen,
+                                        tint = if (transferProofUri != null) Color.White else JagooInkBlack,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -751,7 +766,7 @@ fun CheckoutScreen(
                                         fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = if (transferProofUri != null) Color.White else JagooGreen
+                                        color = if (transferProofUri != null) Color.White else JagooInkBlack
                                     )
                                 }
                             }
@@ -776,6 +791,7 @@ fun CheckoutScreen(
                                 )
                             }
                         }
+                        }
                     }
                 }
             }
@@ -790,10 +806,10 @@ fun CheckoutScreen(
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = "Receta médica",
                             fontFamily = PoppinsFontFamily,
@@ -809,32 +825,34 @@ fun CheckoutScreen(
                         OutlinedButton(
                             onClick = { prescriptionPicker.launch("image/*") },
                             shape = PillShape,
+                            border = BorderStroke(1.2.dp, JagooInkBlack),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text(
                                 text = if (prescriptionUri == null) "Subir foto de la receta" else "Cambiar foto de la receta",
-                                fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = JagooGreen
+                                fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, color = JagooInkBlack
                             )
                         }
                         Text(
                             text = if (prescriptionUri == null) "Falta la foto de la receta."
                                    else "Receta seleccionada.",
                             fontFamily = HelveticaFontFamily, fontSize = 12.sp,
-                            color = if (prescriptionUri == null) JagooRed else JagooGreen,
+                            color = if (prescriptionUri == null) JagooRed else JagooGreenDark,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }
                 }
             }
 
-            // ── Cupón de descuento (colapsable como el mockup) ────────────────
+            // ── Cupón de descuento (colapsable) ───────────────────────────────
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -847,7 +865,7 @@ fun CheckoutScreen(
                             Icon(
                                 imageVector = Icons.Default.LocalOffer,
                                 contentDescription = null,
-                                tint = JagooGreen,
+                                tint = JagooInkBlack,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -856,14 +874,14 @@ fun CheckoutScreen(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
-                                color = JagooGreen,
+                                color = JagooInkBlack,
                                 modifier = Modifier.semantics { heading() }
                             )
                         }
                         Icon(
                             imageVector = if (couponExpanded || couponApplied) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
                             contentDescription = null,
-                            tint = JagooGreen,
+                            tint = JagooInkBlack,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -883,7 +901,7 @@ fun CheckoutScreen(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = JagooGreen,
+                                tint = JagooGreenDark,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -893,13 +911,13 @@ fun CheckoutScreen(
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
-                                    color = JagooGreen
+                                    color = JagooInkBlack
                                 )
                                 Text(
                                     text = "Descuento: -$${String.format(Locale.US, "%.2f", couponDiscount)}",
                                     fontFamily = HelveticaFontFamily,
                                     fontSize = 12.sp,
-                                    color = JagooGreen
+                                    color = JagooGreenDark
                                 )
                             }
                             TextButton(
@@ -926,20 +944,20 @@ fun CheckoutScreen(
                             Button(
                                 onClick = { cartViewModel.applyCoupon() },
                                 shape = PillShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
+                                colors = ButtonDefaults.buttonColors(containerColor = JagooInkBlack),
                                 enabled = !couponLoading && couponCode.isNotBlank(),
                                 modifier = Modifier
-                                    .height(56.dp)
+                                    .height(54.dp)
                                     .align(Alignment.CenterVertically)
                             ) {
                                 if (couponLoading) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
-                                        color = JagooGreen,
+                                        color = Color.White,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("Aplicar", color = JagooGreen, fontWeight = FontWeight.Bold)
+                                    Text("Aplicar", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -963,16 +981,16 @@ fun CheckoutScreen(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Resumen del pedido",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooTextPrimary,
+                        color = JagooInkBlack,
                         modifier = Modifier.semantics { heading() }
                     )
 
@@ -986,8 +1004,9 @@ fun CheckoutScreen(
                         Text(
                             "$${String.format(Locale.US, "%.2f", subtotal)}",
                             fontFamily = HelveticaFontFamily,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
 
@@ -1006,13 +1025,14 @@ fun CheckoutScreen(
                                     else -> "Envío"
                                 },
                                 fontSize = 13.sp,
-                                color = if (isFreeDelivery) JagooGreen else JagooTextMuted
+                                color = if (isFreeDelivery) JagooGreenDark else JagooTextMuted
                             )
                             Text(
                                 text = if (isFreeDelivery) "Envío gratis asumido por el negocio"
                                        else "Mismo valor que recibe tu Rider",
                                 fontSize = 10.5.sp,
-                                color = JagooGreen
+                                fontWeight = FontWeight.Medium,
+                                color = JagooTextPrimary
                             )
                         }
                         Text(
@@ -1020,7 +1040,7 @@ fun CheckoutScreen(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = if (isFreeDelivery) JagooGreen else JagooTextPrimary
+                            color = if (isFreeDelivery) JagooGreenDark else JagooInkBlack
                         )
                     }
 
@@ -1031,13 +1051,13 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Promoción$pctBadge", fontSize = 13.sp, color = JagooGreen, fontWeight = FontWeight.SemiBold)
+                            Text("Promoción$pctBadge", fontSize = 13.sp, color = JagooGreenDark, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "-$${String.format(Locale.US, "%.2f", promoDiscount)}",
                                 fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = JagooGreen
+                                color = JagooGreenDark
                             )
                         }
                     }
@@ -1048,7 +1068,7 @@ fun CheckoutScreen(
                             fontFamily = HelveticaFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = JagooGreen
+                            color = JagooGreenDark
                         )
                     }
                     if (couponApplied && couponDiscount > 0) {
@@ -1057,19 +1077,19 @@ fun CheckoutScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Descuento ($couponCode)", fontSize = 13.sp, color = JagooGreen)
+                            Text("Descuento ($couponCode)", fontSize = 13.sp, color = JagooGreenDark)
                             Text(
                                 "-$${String.format(Locale.US, "%.2f", couponDiscount)}",
                                 fontFamily = HelveticaFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = JagooGreen
+                                color = JagooGreenDark
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = Color.Gray.copy(alpha = 0.3f))
+                    HorizontalDivider(color = JagooBorderBlack.copy(alpha = 0.25f))
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
@@ -1081,14 +1101,14 @@ fun CheckoutScreen(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                         Text(
                             "$${String.format(Locale.US, "%.2f", total)}",
                             fontFamily = PoppinsFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = JagooGreen
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 17.sp,
+                            color = JagooInkBlack
                         )
                     }
                 }
@@ -1131,10 +1151,12 @@ fun CheckoutScreen(
                         deliveryReference = cleanRef.ifBlank { primaryAddress?.reference }
                     )
                 },
-                shape = PillShape,
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JagooYellow,
-                    disabledContainerColor = JagooYellow.copy(alpha = 0.45f)
+                    contentColor = JagooInkBlack,
+                    disabledContainerColor = JagooYellow.copy(alpha = 0.45f),
+                    disabledContentColor = JagooInkBlack.copy(alpha = 0.5f)
                 ),
                 enabled = canConfirm,
                 modifier = Modifier
@@ -1143,11 +1165,11 @@ fun CheckoutScreen(
                     .heightIn(min = 54.dp)
             ) {
                 if (loading || uploadingTransferProof) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = JagooGreen, strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = JagooInkBlack, strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         if (uploadingTransferProof) "Enviando comprobante…" else "Creando pedido…",
-                        color = JagooGreen,
+                        color = JagooInkBlack,
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold
                     )
@@ -1166,7 +1188,7 @@ fun CheckoutScreen(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.5.sp,
-                        color = JagooGreen
+                        color = JagooInkBlack
                     )
                 }
             }

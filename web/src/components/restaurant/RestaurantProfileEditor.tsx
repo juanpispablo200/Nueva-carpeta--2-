@@ -208,10 +208,10 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
         )}
 
         {/* Logo, portada y descripción */}
-        <div className="bg-white border border-[#E3E8E4] rounded-2xl p-5 space-y-4">
+        <div className="bg-white rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <p className="text-xs font-bold text-[#6B7A70] mb-1.5">Logo</p>
+              <p className="text-xs font-bold text-[#0F1A14] mb-1.5">Logo circular</p>
               <input
                 ref={logoRef}
                 type="file"
@@ -227,20 +227,21 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
               <button
                 type="button"
                 onClick={() => logoRef.current?.click()}
-                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#00AF57] flex items-center justify-center overflow-hidden"
+                className="w-full h-28 rounded-2xl border-2 border-dashed border-[#D8DBD6] hover:border-[#00B05A] bg-[#F7F7F5] flex items-center justify-center overflow-hidden transition"
               >
                 {logoUrl ? (
                   <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
                 ) : (
-                  <span className="flex flex-col items-center gap-1 text-xs text-[#6B7A70]">
+                  <span className="flex flex-col items-center gap-1 text-xs font-semibold text-[#525D57]">
                     <Store size={18} /> Subir logo
                   </span>
                 )}
               </button>
+              <p className="text-[11px] text-[#525D57] mt-1">Toca para cambiar logo</p>
             </div>
 
             <div className="sm:col-span-2">
-              <p className="text-xs font-bold text-[#6B7A70] mb-1.5">Portada</p>
+              <p className="text-xs font-bold text-[#0F1A14] mb-1.5">Portada del inicio (180–220 px)</p>
               <input
                 ref={coverRef}
                 type="file"
@@ -256,26 +257,27 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
               <button
                 type="button"
                 onClick={() => coverRef.current?.click()}
-                className="w-full h-24 rounded-xl border-2 border-dashed border-[#E3E8E4] hover:border-[#00AF57] flex items-center justify-center overflow-hidden"
+                className="w-full h-28 rounded-2xl border-2 border-dashed border-[#D8DBD6] hover:border-[#00B05A] bg-[#F7F7F5] flex items-center justify-center overflow-hidden transition"
               >
                 {coverUrl ? (
                   <img src={coverUrl} alt="Portada" className="w-full h-full object-cover" />
                 ) : (
-                  <span className="flex flex-col items-center gap-1 text-xs text-[#6B7A70]">
-                    <ImageIcon size={18} /> Subir portada
+                  <span className="flex flex-col items-center gap-1 text-xs font-semibold text-[#525D57]">
+                    <ImageIcon size={18} /> Subir imagen de portada
                   </span>
                 )}
               </button>
+              <p className="text-[11px] text-[#525D57] mt-1">Se muestra en el banner superior de Pedidos</p>
             </div>
           </div>
 
-          <label className="block text-xs font-bold text-[#6B7A70]">
+          <label className="block text-xs font-bold text-[#0F1A14]">
             Descripción
             <textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}
-              className="w-full mt-1.5 bg-[#F4F6F3] border border-[#E3E8E4] rounded-xl px-3 py-2 text-sm text-[#12251A] resize-none"
+              className="w-full mt-1.5 bg-[#F7F7F5] border border-[#E6E6E2] rounded-xl px-3 py-2 text-sm text-[#0F1A14] resize-none"
             />
           </label>
         </div>
@@ -285,7 +287,7 @@ export default function RestaurantProfileEditor({ restaurant, onSaved }: Props) 
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FFD400] hover:brightness-95 text-[#006B35] text-sm font-extrabold shadow-sm disabled:opacity-60 transition"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FFD600] hover:brightness-95 text-[#0F1A14] text-sm font-extrabold shadow-sm disabled:opacity-60 transition"
           >
             <Save size={16} />
             {saving ? 'Guardando…' : 'Guardar cambios'}

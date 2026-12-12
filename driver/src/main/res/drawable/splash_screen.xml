@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fondo del splash: verde oficial Jagoo #00AF57 con logo blanco completo centrado -->
+<!-- Fondo del splash: negro marca #0F1A14 con logo blanco completo centrado y aire lateral -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#00AF57"/>
+            <solid android:color="#0F1A14"/>
         </shape>
     </item>
 
     <item
         android:gravity="center"
-        android:width="220dp"
-        android:height="60dp"
+        android:width="256dp"
+        android:height="72dp"
         android:drawable="@drawable/jagoo_logo_white"/>
 
 </layer-list>

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Menu, LogOut, Bell, ChevronDown, RefreshCw, ShoppingBag, CreditCard, CheckCircle2 } from 'lucide-react'
+import { Menu, LogOut, Bell, ChevronDown, RefreshCw, ShoppingBag, CreditCard, CheckCircle2, ShieldAlert } from 'lucide-react'
 import Sidebar from './Sidebar'
 import { supabase } from '../../lib/supabase'
 import { useNavigate } from 'react-router-dom'
@@ -24,10 +24,20 @@ interface AlertOrder {
   created_at: string
 }
 
+interface AdminAlert {
+  id: string
+  type: string
+  order_id: string | null
+  title: string
+  message: string
+  created_at: string
+}
+
 export default function AppLayout({ role, userName, businessType, restaurantId, restaurantName, children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [alerts, setAlerts] = useState<AlertOrder[]>([])
+  const [adminAlerts, setAdminAlerts] = useState<AdminAlert[]>([])
   const [loadingAlerts, setLoadingAlerts] = useState(false)
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true))
   const [justReconnected, setJustReconnected] = useState(false)
@@ -66,11 +76,26 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
         .order('created_at', { ascending: false })
         .limit(10)
       setAlerts((data as AlertOrder[]) ?? [])
+
+      if (role === 'admin') {
+        const { data: pinData } = await supabase
+          .from('admin_notifications')
+          .select('id, type, order_id, title, message, created_at')
+          .eq('is_read', false)
+          .order('created_at', { ascending: false })
+          .limit(10)
+        setAdminAlerts((pinData as AdminAlert[]) ?? [])
+      }
     } catch {
       // Mantiene alertas previas si no hay red
     } finally {
       setLoadingAlerts(false)
     }
+  }
+
+  async function markAdminAlertRead(alertId: string) {
+    setAdminAlerts(prev => prev.filter(a => a.id !== alertId))
+    await supabase.from('admin_notifications').update({ is_read: true }).eq('id', alertId)
   }
 
   useEffect(() => {
@@ -182,9 +207,9 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
                 }`}
               >
                 <Bell size={18} />
-                {alerts.length > 0 && (
+                {(alerts.length + adminAlerts.length) > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
-                    {alerts.length}
+                    {alerts.length + adminAlerts.length}
                   </span>
                 )}
               </button>
@@ -195,8 +220,8 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
                     <div>
                       <p className="text-sm font-bold text-[var(--color-ink)]">Notificaciones</p>
                       <p className="text-[11px] text-[var(--color-ink-muted)]">
-                        {alerts.length > 0
-                          ? `${alerts.length} pendiente${alerts.length > 1 ? 's' : ''} de atención`
+                        {(alerts.length + adminAlerts.length) > 0
+                          ? `${alerts.length + adminAlerts.length} pendiente${alerts.length + adminAlerts.length > 1 ? 's' : ''} de atención`
                           : 'Todo al día'}
                       </p>
                     </div>
@@ -212,7 +237,27 @@ export default function AppLayout({ role, userName, businessType, restaurantId, 
                   </div>
 
                   <div className="max-h-72 overflow-y-auto divide-y divide-[var(--color-border)]">
-                    {alerts.length === 0 ? (
+                    {adminAlerts.map(ad => (
+                      <button
+                        key={ad.id}
+                        type="button"
+                        onClick={() => {
+                          markAdminAlertRead(ad.id)
+                          setBellOpen(false)
+                          navigate('/admin/pedidos')
+                        }}
+                        className="w-full px-4 py-3 text-left bg-red-50/70 hover:bg-red-50 flex items-start gap-3 transition-colors"
+                      >
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-red-100 text-red-700">
+                          <ShieldAlert size={15} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-red-900 truncate">{ad.title}</p>
+                          <p className="text-[11px] text-red-700 leading-snug">{ad.message}</p>
+                        </div>
+                      </button>
+                    ))}
+                    {alerts.length === 0 && adminAlerts.length === 0 ? (
                       <div className="p-6 text-center space-y-1.5">
                         <CheckCircle2 size={26} className="mx-auto text-emerald-600/60" />
                         <p className="text-xs font-semibold text-[var(--color-ink)]">Sin alertas pendientes</p>

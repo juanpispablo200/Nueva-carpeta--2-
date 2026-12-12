@@ -188,16 +188,20 @@ fun DriverVerificationScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F7F6))
+            .background(Color(0xFFF7F7F5))
             .navigationBarsPadding()
     ) {
-        // Cabecera verde institucional
+        // Cabecera oscura (#0F1A14 -> #0D2619)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(JagooDriverGreen)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xFF0F1A14), Color(0xFF0D2619))
+                    )
+                )
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -241,7 +245,7 @@ fun DriverVerificationScreen(
             // Banner de estado global (color + texto)
             val (bannerBg, bannerFg, bannerTitle, bannerBody) = when (estadoVerificacion) {
                 "en_revision" -> Quad(
-                    Color(0xFFFFF8E1), Color(0xFF795500),
+                    Color(0xFFFFFFFF), Color(0xFF0F1A14),
                     "Documentos en revisión",
                     "Ya recibimos tus 3 documentos. El administrador los está revisando y te notificaremos apenas quedes activo."
                 )
@@ -261,7 +265,7 @@ fun DriverVerificationScreen(
                     motivoVerificacion?.takeIf { it.isNotBlank() } ?: "Tu acceso como repartidor fue suspendido temporalmente."
                 )
                 else -> Quad(
-                    Color(0xFFE6F9EE), JagooDriverGreen,
+                    Color(0xFFFFFFFF), JagooDriverGreen,
                     "Sube tus 3 documentos",
                     "Para poder conectarte y recibir ofertas, sube fotos claras de tu Cédula, Licencia y Matrícula de la moto."
                 )
@@ -324,10 +328,10 @@ fun DriverVerificationScreen(
                     val docEstado = doc?.estado ?: "pendiente"
                     val isUploadingThis = uploadingTipo == spec.tipo
                     val (pillBg, pillFg, pillText) = when (docEstado) {
-                        "aprobado" -> Triple(Color(0xFFE6F9EE), Color(0xFF00AF57), "Aprobado")
+                        "aprobado" -> Triple(Color(0xFF00B05A), Color.White, "Aprobado")
                         "correccion" -> Triple(Color(0xFFFFF3E0), Color(0xFFBF360C), "Corregir")
-                        "subido" -> Triple(Color(0xFFFFF8E1), Color(0xFF795500), "Subido")
-                        else -> Triple(Color(0xFFECEFF1), Color(0xFF5A5A5A), "Pendiente")
+                        "subido" -> Triple(Color(0xFF0F1A14), Color.White, "Subido")
+                        else -> Triple(Color(0xFFF2F2EF), Color(0xFF3F4A44), "Pendiente")
                     }
 
                     Card(

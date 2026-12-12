@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +66,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 import com.jagoo.app.data.remote.SupabaseClient
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
@@ -237,16 +240,21 @@ fun MapaTrackingScreen(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Cabecera superior con estado predictivo y señal viva
+        // Cabecera oscura (#0F1A14 -> #0D2619) con acento verde y chip en vivo
         Card(
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-            colors = CardDefaults.cardColors(containerColor = JagooGreen),
+            colors = CardDefaults.cardColors(containerColor = JagooInkBlack),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFF0F1A14), Color(0xFF0D2619))
+                        )
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -257,7 +265,7 @@ fun MapaTrackingScreen(
                     Icon(
                         imageVector = Icons.Default.TwoWheeler,
                         contentDescription = null,
-                        tint = JagooYellow,
+                        tint = JagooGreen,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -276,8 +284,9 @@ fun MapaTrackingScreen(
                         Text(
                             text = movementLabel,
                             fontFamily = HelveticaFontFamily,
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.9f)
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            color = Color.White.copy(alpha = 0.8f)
                         )
                     }
                 }
@@ -286,9 +295,9 @@ fun MapaTrackingScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.16f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(JagooGreen)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -371,7 +380,7 @@ fun MapaTrackingScreen(
                 // Botón flotante para volver a centrar en el repartidor
                 driverLatLng?.let { pos ->
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(999.dp),
                         color = Color.White,
                         shadowElevation = 4.dp,
                         modifier = Modifier
@@ -392,16 +401,16 @@ fun MapaTrackingScreen(
                             Icon(
                                 imageVector = Icons.Default.MyLocation,
                                 contentDescription = "Centrar mapa en repartidor",
-                                tint = JagooGreen,
+                                tint = JagooInkBlack,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Centrar",
                                 fontFamily = HelveticaFontFamily,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = JagooTextPrimary
+                                color = JagooInkBlack
                             )
                         }
                     }

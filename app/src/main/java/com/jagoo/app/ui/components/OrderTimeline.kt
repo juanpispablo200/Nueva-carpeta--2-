@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.jagoo.app.data.OrderTimelineItem
 import com.jagoo.app.data.RestaurantData
 import com.jagoo.app.ui.theme.JagooGreen
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooYellow
@@ -180,7 +182,7 @@ private fun TimelineNode(step: TimelineStep) {
     val iconTint by animateColorAsState(
         targetValue = when {
             step.done   -> Color.White
-            step.active -> JagooGreen
+            step.active -> JagooInkBlack
             else        -> JagooTextMuted
         },
         animationSpec = tween(400),
@@ -195,6 +197,11 @@ private fun TimelineNode(step: TimelineStep) {
                 .size(38.dp)
                 .clip(CircleShape)
                 .background(bgColor)
+                .border(
+                    width = if (step.done || step.active) 1.2.dp else 1.dp,
+                    color = if (step.done || step.active) JagooInkBlack else Color(0xFFD0D5D2),
+                    shape = CircleShape
+                )
         ) {
             Icon(
                 imageVector = if (step.done) Icons.Default.Check else step.icon,
@@ -209,7 +216,7 @@ private fun TimelineNode(step: TimelineStep) {
             fontFamily = HelveticaFontFamily,
             fontWeight = if (step.active || step.done) FontWeight.Bold else FontWeight.Normal,
             fontSize = 10.sp,
-            color = if (step.active || step.done) JagooGreen else JagooTextMuted
+            color = if (step.active || step.done) JagooInkBlack else JagooTextMuted
         )
     }
 }

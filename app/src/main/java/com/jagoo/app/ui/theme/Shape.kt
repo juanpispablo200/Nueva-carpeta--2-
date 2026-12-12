@@ -12,9 +12,9 @@ val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
-val PillShape = CircleShape
-val HeaderBottomShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-val CardShape = RoundedCornerShape(18.dp)
+val PillShape = RoundedCornerShape(999.dp)
+val HeaderBottomShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+val CardShape = RoundedCornerShape(16.dp)
 val CouponShape = RoundedCornerShape(16.dp)
-val ProductCardShape = RoundedCornerShape(18.dp)
-val ChipShape = RoundedCornerShape(20.dp)
+val ProductCardShape = RoundedCornerShape(16.dp)
+val ChipShape = RoundedCornerShape(999.dp)

@@ -143,9 +143,9 @@ internal fun businessTypeLabel(type: String) = when (type) {
 }
 
 internal fun nextAction(status: String): Pair<String?, String> = when (status) {
-    "pending", "accepted", "preparing", "ready" -> "picked_up"  to "Ya recibí el pedido"
+    "pending", "accepted", "preparing", "ready" -> null to "Esperando PIN en negocio"
     "picked_up"  -> "on_the_way" to "En camino al cliente"
-    "on_the_way" -> "delivered"  to "Ya llegué · Entregado"
+    "on_the_way" -> "delivered"  to "Entregar con PIN"
     else         -> null to ""
 }
 

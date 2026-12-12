@@ -6,30 +6,30 @@
 :root {
   color-scheme: light;
   /* ── Color: marca ───────────────────────────────────────── */
-  --color-brand-50:  #E6F9EE;
-  --color-brand-100: #CCF3DD;
-  --color-brand-200: #99E7BB;
-  --color-brand-500: #00AF57;
-  --color-brand-700: #00AF57;   /* primario oficial Jagoo */
-  --color-brand-800: #008A44;
-  --color-brand-900: #006B35;
-  --color-accent:    #E5A800;   /* amarillo dorado fuerte — solo acento */
+  --color-brand-50:  #F2F2EF;
+  --color-brand-100: #E5E5E0;
+  --color-brand-200: #CBD5CE;
+  --color-brand-500: #00B05A;
+  --color-brand-700: #00B05A;   /* verde acento Jagoo */
+  --color-brand-800: #0D2619;
+  --color-brand-900: #0F1A14;
+  --color-accent:    #FFD600;   /* amarillo CTA principal e ítem activo */
 
   /* ── Color: superficies ─────────────────────────────────── */
-  --color-bg:        #F3F5F4;
-  --color-surface:   #ffffff;
-  --color-surface-subtle: #F8FAF9;
-  --color-border:    #E4E8E5;
-  --color-border-focus: #00AF57;
-  --color-sidebar-bg: #006B35;
-  --color-sidebar-hover: rgba(255, 255, 255, 0.12);
-  --color-sidebar-active: #E5A800;
-  --color-sidebar-active-ink: #0D2318;
+  --color-bg:        #F7F7F5;
+  --color-surface:   #FFFFFF;
+  --color-surface-subtle: #F7F7F5;
+  --color-border:    #E6E6E2;
+  --color-border-focus: #00B05A;
+  --color-sidebar-bg: #0F1A14;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --color-sidebar-active: #FFD600;
+  --color-sidebar-active-ink: #0F1A14;
 
   /* ── Color: texto ───────────────────────────────────────── */
-  --color-ink:       #111816;
-  --color-ink-muted: #5a6360;
-  --color-ink-sub:   #5A5A5A;
+  --color-ink:       #0F1A14;
+  --color-ink-muted: #525D57;
+  --color-ink-sub:   #3F4A44;
 
   /* ── Color: estado ──────────────────────────────────────── */
   --color-success-bg:   #D1FAE5; --color-success-text: #064E3B;

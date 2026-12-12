@@ -32,8 +32,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-private val GananciasGreenDark = Color(0xFF00AF57)
-private val GananciasBg        = Color(0xFFF6F7F6)
+private val GananciasHeroDark  = Color(0xFF0F1A14)
+private val GananciasGreenDark = Color(0xFF00B05A)
+private val GananciasBg        = Color(0xFFF7F7F5)
 
 @Composable
 fun DriverGananciasScreen(
@@ -139,15 +140,16 @@ fun DriverGananciasScreen(
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             // Selector segmentado: Hoy | Semana | Mes | Total
             item {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFECEFED),
+                    color = Color.White,
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -163,7 +165,7 @@ fun DriverGananciasScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) GananciasGreenDark else Color.Transparent)
+                                    .background(if (isSelected) GananciasHeroDark else Color.Transparent)
                                     .clickable { selectedPeriod = value }
                                     .padding(vertical = 10.dp)
                             ) {
@@ -180,18 +182,23 @@ fun DriverGananciasScreen(
                 }
             }
 
-            // Tarjeta verde bosque principal con Entregas | Efectivo | Transferencia
+            // Tarjeta oscura (#0F1A14 -> #0D2619) principal con Entregas | Efectivo | Transferencia
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = GananciasGreenDark),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(22.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(Color(0xFF0F1A14), Color(0xFF0D2619))
+                                )
+                            )
+                            .padding(20.dp)
                     ) {
                         Text(
                             periodTitle,

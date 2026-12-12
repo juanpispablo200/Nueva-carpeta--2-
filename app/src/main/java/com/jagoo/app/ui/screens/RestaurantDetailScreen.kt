@@ -1,6 +1,8 @@
 package com.jagoo.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,13 +71,13 @@ import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooSpacing
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PillShape
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
@@ -265,11 +267,12 @@ fun RestaurantDetailScreen(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.White)
+                        .border(1.2.dp, JagooInkBlack, CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Regresar",
-                        tint = JagooGreen,
+                        tint = JagooInkBlack,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -283,11 +286,12 @@ fun RestaurantDetailScreen(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.White)
+                        .border(1.2.dp, JagooInkBlack, CircleShape)
                 ) {
                     Icon(
                         imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = if (isFav) "Quitar ${restaurant.name} de favoritos" else "Agregar ${restaurant.name} a favoritos",
-                        tint = if (isFav) JagooRed else Color(0xFF5A5A5A),
+                        tint = if (isFav) JagooRed else JagooInkBlack,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -340,7 +344,7 @@ fun RestaurantDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(JagooCardWhite)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -356,32 +360,36 @@ fun RestaurantDetailScreen(
                         modifier = Modifier.semantics { heading() }
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(JagooYellowBadge)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .semantics(mergeDescendants = true) {}
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White,
+                        shadowElevation = 3.dp
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = "Calificación",
-                            tint = Color(0xFFF57F17),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${restaurant.rating} (${restaurant.reviewCount})",
-                            fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = JagooTextPrimary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .semantics(mergeDescendants = true) {}
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Calificación",
+                                tint = JagooYellow,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${restaurant.rating} (${restaurant.reviewCount})",
+                                fontFamily = HelveticaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = JagooInkBlack
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = restaurant.description,
@@ -393,23 +401,24 @@ fun RestaurantDetailScreen(
                 )
 
                 if (activePromo != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = JagooGreenLight,
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(16.dp)
                         ) {
                             Icon(
                                 imageVector = if (activePromo.promoType == "free_delivery") Icons.Default.LocalShipping else Icons.Default.LocalOffer,
                                 contentDescription = null,
-                                tint = JagooGreen,
-                                modifier = Modifier.size(18.dp)
+                                tint = com.jagoo.app.ui.theme.JagooGreen,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (activePromo.promoType == "free_delivery") {
@@ -423,8 +432,8 @@ fun RestaurantDetailScreen(
                                     },
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
-                                    color = JagooGreen
+                                    fontSize = 13.sp,
+                                    color = JagooInkBlack
                                 )
                                 Text(
                                     text = if (activePromo.minOrder > 0.0 && activePromo.promoType != "free_delivery") {
@@ -433,7 +442,7 @@ fun RestaurantDetailScreen(
                                         "Se aplica automáticamente en el total de tu pedido."
                                     },
                                     fontFamily = HelveticaFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 11.5.sp,
                                     color = JagooTextSecondary
                                 )
                             }
@@ -446,7 +455,7 @@ fun RestaurantDetailScreen(
                     Button(
                         onClick = { showPharmacyChat = true },
                         shape = PillShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                        colors = ButtonDefaults.buttonColors(containerColor = JagooInkBlack),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -456,7 +465,7 @@ fun RestaurantDetailScreen(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp,
-                            color = JagooYellow
+                            color = Color.White
                         )
                     }
                 }
@@ -471,7 +480,7 @@ fun RestaurantDetailScreen(
                         Icon(
                             imageVector = Icons.Default.AccessTime,
                             contentDescription = "Tiempo",
-                            tint = JagooGreen,
+                            tint = JagooInkBlack,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -480,7 +489,7 @@ fun RestaurantDetailScreen(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
 
@@ -488,16 +497,16 @@ fun RestaurantDetailScreen(
                         Icon(
                             imageVector = Icons.Default.LocalShipping,
                             contentDescription = "Envío",
-                            tint = JagooGreen,
+                            tint = JagooInkBlack,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (restaurant.deliveryFee == 0.0) "Envío gratis" else "$${String.format(Locale.US, "%.2f", restaurant.deliveryFee).replace('.', ',')}",
                             fontFamily = HelveticaFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = if (restaurant.deliveryFee == 0.0) Color(0xFF00AF57) else JagooTextPrimary
+                            color = JagooInkBlack
                         )
                     }
                 }
@@ -507,11 +516,12 @@ fun RestaurantDetailScreen(
 
             // Buscador minimalista tipo pill (sin bordes duros)
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color(0xFFF1F3F5),
+                shape = RoundedCornerShape(999.dp),
+                color = Color.White,
+                shadowElevation = 3.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 20.dp)
             ) {
                 OutlinedTextField(
                     value = dishQuery,
@@ -524,7 +534,7 @@ fun RestaurantDetailScreen(
                             color = JagooTextMuted
                         )
                     },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JagooGreen, modifier = Modifier.size(20.dp)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = JagooInkBlack, modifier = Modifier.size(20.dp)) },
                     trailingIcon = {
                         if (dishQuery.isNotEmpty()) {
                             IconButton(onClick = { dishQuery = "" }, modifier = Modifier.size(48.dp)) {
@@ -533,21 +543,21 @@ fun RestaurantDetailScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(999.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = JagooGreen.copy(alpha = 0.45f),
+                        focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color(0xFFF1F3F5)
+                        unfocusedContainerColor = Color.White
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             // Selector de secciones del menú en scroll horizontal
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -560,7 +570,7 @@ fun RestaurantDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Lista de platos filtrados (con indicador de carga o estado vacío, nunca pantalla blanca)
             if (dishesLoading && dishes.isEmpty()) {
@@ -586,12 +596,12 @@ fun RestaurantDetailScreen(
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = 20.dp,
+                        end = 20.dp,
                         top = 4.dp,
                         bottom = if (cartItemCount > 0) 96.dp else 24.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredDishes, key = { it.id }) { dish ->
@@ -616,7 +626,7 @@ fun RestaurantDetailScreen(
             }
         }
 
-        // Barra Flotante Inferior de Ver Carrito si hay productos en el carrito
+        // Barra Flotante Inferior de Ver Carrito si hay productos en el carrito (CTA principal amarillo #FFD600)
         if (cartItemCount > 0) {
             Surface(
                 shadowElevation = 8.dp,
@@ -625,15 +635,15 @@ fun RestaurantDetailScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(16.dp)
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
                 Button(
                     onClick = onNavigateToCart,
-                    shape = PillShape,
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(54.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -646,7 +656,7 @@ fun RestaurantDetailScreen(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(CircleShape)
-                                    .background(JagooGreen)
+                                    .background(JagooInkBlack)
                             ) {
                                 Text(
                                     text = "$cartItemCount",
@@ -662,7 +672,7 @@ fun RestaurantDetailScreen(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
                         }
 
@@ -672,12 +682,12 @@ fun RestaurantDetailScreen(
                                 fontFamily = PoppinsFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = JagooGreen
+                                color = JagooInkBlack
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "Ver Carrito",
-                                tint = JagooGreen,
+                                tint = JagooInkBlack,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

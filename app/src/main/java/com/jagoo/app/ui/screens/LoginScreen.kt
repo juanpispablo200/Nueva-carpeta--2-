@@ -91,11 +91,12 @@ import com.jagoo.app.ui.theme.HelveticaFontFamily
 import com.jagoo.app.viewmodel.AuthState
 import com.jagoo.app.viewmodel.AuthViewModel
 
-private val LoginHeroGreen  = Color(0xFF00AF57)
-private val LoginHeroDark   = Color(0xFF009A4C)
-private val LoginInkBlack   = Color(0xFF111815)
-private val LoginAccentGold = Color(0xFFFFD600)
-private val LoginFieldBg    = Color(0xFFF2F4F3)
+private val LoginHeroDarkTop = Color(0xFF0F1A14)
+private val LoginHeroDarkEnd = Color(0xFF0D2619)
+private val LoginInkBlack    = Color(0xFF0F1A14)
+private val LoginAccentGreen = Color(0xFF00B05A)
+private val LoginAccentGold  = Color(0xFFFFD600)
+private val LoginFieldBg     = Color(0xFFF7F7F5)
 
 @Composable
 fun LoginScreen(
@@ -121,12 +122,12 @@ fun LoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(LoginHeroGreen, LoginHeroGreen, LoginHeroDark)
+                    colors = listOf(LoginHeroDarkTop, LoginHeroDarkTop, LoginHeroDarkEnd)
                 )
             )
     ) {
         val viewportHeight = maxHeight
-        // Fondo de cuadrícula sutil + ruta amarilla punteada en la cabecera verde
+        // Fondo de cuadrícula sutil + ruta amarilla punteada en la cabecera oscura
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -136,7 +137,7 @@ fun LoginScreen(
             val h = size.height
 
             // Cuadrícula tenue estilo mapa
-            val gridColor = LoginInkBlack.copy(alpha = 0.05f)
+            val gridColor = Color.White.copy(alpha = 0.05f)
             for (i in 1..4) {
                 val x = w * (i / 5f)
                 drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1.5f)
@@ -180,24 +181,31 @@ fun LoginScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // ── Cabecera Hero verde oficial #00AF57 con identidad negra nítida (Opción A) ──
+            // ── Cabecera Hero oscura #0F1A14 -> verde muy oscuro con logo blanco centrado y 24dp de aire ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 28.dp)
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 32.dp)
             ) {
-                // Logo oficial Jagoo en negro
-                Image(
-                    painter = painterResource(id = R.drawable.jagoo_logo_black),
-                    contentDescription = "Jagoo",
-                    contentScale = ContentScale.Fit,
+                // Logo oficial Jagoo blanco centrado con >= 24dp de aire por lado
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .height(38.dp)
-                        .semantics { heading() }
-                )
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.jagoo_logo_white),
+                        contentDescription = "Jagoo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(44.dp)
+                            .semantics { heading() }
+                    )
+                }
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(24.dp))
 
                 Text(
                     text = "Pide fácil.",
@@ -206,7 +214,7 @@ fun LoginScreen(
                     fontSize = 32.sp,
                     lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = LoginInkBlack
+                    color = Color.White
                 )
                 Text(
                     text = "Llega rápido.",
@@ -215,7 +223,7 @@ fun LoginScreen(
                     fontSize = 32.sp,
                     lineHeight = 36.sp,
                     letterSpacing = (-0.8).sp,
-                    color = Color.White
+                    color = LoginAccentGreen
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -226,7 +234,7 @@ fun LoginScreen(
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
-                    color = Color(0xFF0C2317)
+                    color = Color.White.copy(alpha = 0.82f)
                 )
             }
 
@@ -513,9 +521,9 @@ fun LoginScreen(
 private fun softFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor   = LoginFieldBg,
     unfocusedContainerColor = LoginFieldBg,
-    focusedBorderColor      = LoginHeroDark,
+    focusedBorderColor      = LoginInkBlack,
     unfocusedBorderColor    = Color.Transparent,
-    cursorColor             = LoginHeroDark
+    cursorColor             = LoginInkBlack
 )
 
 @Composable

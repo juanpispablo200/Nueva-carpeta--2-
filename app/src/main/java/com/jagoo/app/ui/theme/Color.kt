@@ -1,48 +1,57 @@
 ﻿package com.jagoo.app.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.jagoo.core.ui.theme.JagooBrandPalette
 
-val JagooYellow = Color(0xFFFFD600)
-val JagooYellowLight = Color(0xFFFFF176)
-val JagooYellowBadge = Color(0xFFFFE082)
+val JagooYellow      = Color(JagooBrandPalette.YELLOW_HEX)
+val JagooYellowStrong = Color(JagooBrandPalette.YELLOW_STRONG_HEX)
+val JagooYellowLight = Color(JagooBrandPalette.YELLOW_HEX)
+val JagooYellowBadge = Color(JagooBrandPalette.YELLOW_HEX)
 
-val JagooGreen = Color(0xFF00AF57)
-val JagooGreenLight = Color(0xFFE6F9EE)
-val JagooGreenSurface = Color(0xFF00AF57)
-val JagooGreenIcon = Color(0xFF00AF57)
+val JagooGreen        = Color(JagooBrandPalette.GREEN_HEX)
+val JagooGreenMid     = Color(JagooBrandPalette.GREEN_MID_HEX)
+val JagooGreenLight   = Color(JagooBrandPalette.GREEN_SOFT_HEX)
+val JagooGreenSurface = Color(JagooBrandPalette.GREEN_HEX)
+val JagooGreenIcon    = Color(JagooBrandPalette.GREEN_HEX)
 
-val JagooBackground = Color(0xFFF7F8FA)
-val JagooCardWhite = Color(0xFFFFFFFF)
+val JagooInkBlack     = Color(JagooBrandPalette.INK_BLACK_HEX)
+val JagooBorderBlack  = Color(JagooBrandPalette.BORDER_BLACK_HEX)
 
-val JagooRed = Color(0xFFD32F2F)
+val JagooBackground   = Color(JagooBrandPalette.BACKGROUND_HEX)
+val JagooCardWhite    = Color(JagooBrandPalette.CARD_WHITE_HEX)
 
-val JagooTextPrimary = Color(0xFF1C211E)
-val JagooTextSecondary = Color(0xFF666666)
-val JagooTextGreen = Color(0xFF008A44)
-val JagooTextMuted = Color(0xFF5A5A5A)
+val JagooRed          = Color(JagooBrandPalette.RED_HEX)
 
-val JagooDivider = Color(0xFFEAECEF)
-val JagooSearchBackground = Color(0xFFFFFFFF)
-val JagooIconBgYellow = Color(0xFFFFF59D)
+val JagooTextPrimary   = Color(JagooBrandPalette.INK_BLACK_HEX)
+val JagooTextSecondary = Color(JagooBrandPalette.TEXT_SECONDARY_HEX)
+val JagooTextGreen     = Color(JagooBrandPalette.GREEN_DARK_HEX)
+val JagooTextMuted     = Color(JagooBrandPalette.TEXT_MUTED_HEX)
 
-// Tokens semánticos de estado
-val JagooSuccess = Color(0xFF00AF57)
-val JagooWarning = Color(0xFFF9A825)
-val JagooSuccessSurface = Color(0xFFE6F9EE)
-val JagooWarningSurface = Color(0xFFFFF8E1)
+val JagooDivider          = Color(JagooBrandPalette.DIVIDER_HEX)
+val JagooSearchBackground = Color(JagooBrandPalette.CARD_WHITE_HEX)
+val JagooIconBgYellow     = Color(JagooBrandPalette.SURFACE_SOFT_HEX)
 
-// ── Tokens de profundidad y elevación ────────────────────────────────────────
-val JagooSurface1    = Color(0xFFF7F8FA)   // fondo base
-val JagooSurface2    = Color(0xFFEFF1F5)   // fondo elevado leve
-val JagooCardShadow  = Color(0x14000000)   // sombra suave tarjetas
-val JagooGreenDark   = Color(0xFF006B35)   // verde esmeralda profundo (acentos y contraste)
-val JagooTextOnDark  = Color(0xFFE6F9EE)   // texto claro sobre verde oscuro
-val JagooOnline      = Color(0xFF00C853)   // estado en línea
-val JagooOffline     = Color(0xFF78909C)   // estado desconectado
-val JagooGoldBrush   = androidx.compose.ui.graphics.Brush.linearGradient(
-    listOf(Color(0xFFFFE082), JagooYellow, Color(0xFFFFC107))
+// Tokens semánticos de estado (sin amarillos pastel)
+val JagooSuccess        = Color(JagooBrandPalette.GREEN_HEX)
+val JagooWarning        = Color(JagooBrandPalette.YELLOW_STRONG_HEX)
+val JagooSuccessSurface = Color(JagooBrandPalette.GREEN_SOFT_HEX)
+val JagooWarningSurface = Color(JagooBrandPalette.SURFACE_SOFT_HEX)
+
+// Tokens de profundidad y elevación
+val JagooSurface1    = Color(JagooBrandPalette.BACKGROUND_HEX)
+val JagooSurface2    = Color(JagooBrandPalette.SURFACE_SOFT_HEX)
+val JagooCardShadow  = Color(0x14000000)
+val JagooGreenDark   = Color(JagooBrandPalette.GREEN_DARK_HEX)
+val JagooTextOnDark  = Color(JagooBrandPalette.CARD_WHITE_HEX)
+val JagooOnline      = Color(JagooBrandPalette.ONLINE_HEX)
+val JagooOffline     = Color(JagooBrandPalette.OFFLINE_HEX)
+
+val JagooGoldBrush = Brush.linearGradient(
+    listOf(JagooYellow, JagooYellowStrong)
 )
-/** Degradado cálido de los encabezados: más profundidad que un amarillo plano. */
-val JagooHeaderBrush: androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-    listOf(Color(0xFFFFE566), JagooYellow, Color(0xFFFFC107))
+
+/** Cabecera oscura (#0F1A14 -> verde muy oscuro) con alto contraste para texto blanco. */
+val JagooHeaderBrush: Brush = Brush.verticalGradient(
+    listOf(JagooInkBlack, JagooGreenMid)
 )

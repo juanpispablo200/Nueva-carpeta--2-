@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
-import type { Dish, Order, OrderStatus } from '../../lib/types'
+import type { Dish, Order, OrderStatus, Restaurant } from '../../lib/types'
+import BusinessCoverBanner from './BusinessCoverBanner'
 
 interface Props {
+  restaurant?: Restaurant | null
   businessName: string
   scheduleStatus: { isOpen: boolean; label: string }
+  togglingOpen?: boolean
   orders: Order[]
   ordersLoading: boolean
   dishes: Dish[]
@@ -22,8 +25,10 @@ interface Props {
     heightPct: number
   }[]
   onUpdateStatus: (orderId: string, status: OrderStatus) => void
+  onOpenPickupPin?: (order: Order) => void
   onGoProductos: () => void
   onGoNegocio: () => void
+  onEditBusiness?: () => void
   onToast: (msg: string) => void
 }
 
@@ -54,16 +59,20 @@ function minutesAgo(iso?: string): number {
 }
 
 export default function TiendaOrdersView({
+  restaurant = null,
   businessName,
   scheduleStatus,
+  togglingOpen = false,
   orders,
   ordersLoading,
   dishes,
   kpis,
   weeklyBars,
   onUpdateStatus,
+  onOpenPickupPin,
   onGoProductos,
   onGoNegocio,
+  onEditBusiness,
   onToast,
 }: Props) {
   const [queueTab, setQueueTab] = useState<QueueTab>(1)
@@ -130,26 +139,14 @@ export default function TiendaOrdersView({
 
   return (
     <div className="space-y-5">
-      {/* Hero verde bosque Jagoo con estado automático por horario */}
-      <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#006B35] to-[#00AF57] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-        <div>
-          <h2 className="font-display text-xl sm:text-2xl font-extrabold">
-            ¡Buen día, {businessName}!
-          </h2>
-          <button
-            type="button"
-            onClick={onGoNegocio}
-            className="mt-2.5 inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors px-3.5 py-1.5 rounded-full text-xs font-semibold"
-          >
-            <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                scheduleStatus.isOpen ? 'bg-[#FFD400]' : 'bg-neutral-400'
-              }`}
-            />
-            <span>{scheduleStatus.label}</span>
-          </button>
-        </div>
-      </div>
+      <BusinessCoverBanner
+        restaurant={restaurant}
+        businessName={businessName}
+        scheduleStatus={scheduleStatus}
+        togglingOpen={togglingOpen}
+        onToggleOpen={onGoNegocio}
+        onEditBusiness={onEditBusiness}
+      />
 
       {/* 4 KPIs de tienda */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[#E3E8E4] rounded-2xl overflow-hidden">
@@ -248,25 +245,25 @@ export default function TiendaOrdersView({
                       key={o.id}
                       type="button"
                       onClick={() => setSelectedId(o.id)}
-                      className={`w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 border-l-[3px] transition-colors ${
+                      className={`w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 border-l-[4px] transition-colors ${
                         isSelected
-                          ? 'bg-[#E4F2EA] border-l-[#00AF57]'
-                          : 'border-l-transparent hover:bg-[#F4F6F3]'
+                          ? 'bg-[#0F1A14] text-white border-l-[#FFD600]'
+                          : 'border-l-transparent hover:bg-[#F7F7F5]'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="font-extrabold text-sm text-[#12251A]">
+                        <p className={`font-extrabold text-sm ${isSelected ? 'text-white' : 'text-[#0F1A14]'}`}>
                           #{o.id.slice(0, 6).toUpperCase()}
                         </p>
-                        <p className="text-xs text-[#6B7A70] truncate mt-0.5">
+                        <p className={`text-xs truncate mt-0.5 ${isSelected ? 'text-[#CBD5CE]' : 'text-[#56605B]'}`}>
                           {itemCount > 0 ? `${itemCount} prod.` : 'Ver detalle'} · {payLabel}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-extrabold text-sm text-[#12251A]">
+                        <p className={`font-extrabold text-sm ${isSelected ? 'text-[#FFD600]' : 'text-[#0F1A14]'}`}>
                           {formatMoney(Number(o.total || 0))}
                         </p>
-                        <p className={`text-[11px] font-semibold mt-0.5 ${isLate ? 'text-[#C8362B]' : 'text-[#6B7A70]'}`}>
+                        <p className={`text-[11px] font-semibold mt-0.5 ${isLate ? (isSelected ? 'text-[#FCA5A5]' : 'text-[#C62828]') : (isSelected ? 'text-[#CBD5CE]' : 'text-[#56605B]')}`}>
                           hace {mins} min
                         </p>
                       </div>
@@ -296,10 +293,10 @@ export default function TiendaOrdersView({
                   <span
                     className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                       selectedStage === 1
-                        ? 'bg-[#FFF5D6] text-[#8A6500]'
+                        ? 'bg-[#0F1A14] text-[#FFD600]'
                         : selectedStage === 2
-                        ? 'bg-[#E8EEFC] text-[#2A5BD7]'
-                        : 'bg-[#E4F2EA] text-[#00AF57]'
+                        ? 'bg-[#0F1A14] text-white'
+                        : 'bg-[#00B05A] text-white'
                     }`}
                   >
                     {selectedStage === 1 ? 'Nuevo' : selectedStage === 2 ? 'Armando' : 'Listo para retirar'}
@@ -509,22 +506,36 @@ export default function TiendaOrdersView({
                     )}
 
                     {selectedStage === 3 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!selectedOrder.courier_id && selectedOrder.status !== 'picked_up') {
-                            onToast('Aún no hay repartidor asignado. Espera a que acepte el pedido.')
-                            return
-                          }
-                          onUpdateStatus(selectedOrder.id, 'on_the_way')
-                          setQueueTab(4)
-                          setSelectedId(selectedOrder.id)
-                          onToast('Pedido entregado al repartidor.')
-                        }}
-                        className="px-4 py-2.5 rounded-xl bg-[#00AF57] hover:brightness-110 text-white text-xs font-bold transition"
-                      >
-                        Entregar al repartidor
-                      </button>
+                      selectedOrder.status === 'picked_up' ? (
+                        <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#00B05A] text-white text-xs font-bold">
+                          <Check size={14} />
+                          Recogido · En camino habilitado
+                        </span>
+                      ) : selectedOrder.pickup_pin_locked ? (
+                        <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-100 text-red-800 text-xs font-bold">
+                          PIN bloqueado · Admin notificado
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!selectedOrder.courier_id) {
+                              onToast('Aún no hay repartidor asignado. Espera a que acepte el pedido.')
+                              return
+                            }
+                            if (onOpenPickupPin) {
+                              onOpenPickupPin(selectedOrder)
+                            }
+                          }}
+                          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
+                            selectedOrder.courier_id
+                              ? 'bg-[#FFD600] hover:brightness-95 text-[#0F1A14] shadow-sm'
+                              : 'bg-neutral-200 text-neutral-600'
+                          }`}
+                        >
+                          Ingresa el PIN del repartidor
+                        </button>
+                      )
                     )}
 
                     {selectedStage === 4 && (

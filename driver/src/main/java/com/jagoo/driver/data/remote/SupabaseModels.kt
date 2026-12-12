@@ -49,5 +49,29 @@ data class DriverOrderDto(
     @SerialName("cash_tendered") val cashTendered: Double?    = null,
     @SerialName("change_due") val changeDue: Double?          = null,
     @SerialName("age_check_required") val ageCheckRequired: Boolean = false,
-    @SerialName("age_verified_at") val ageVerifiedAt: String? = null
+    @SerialName("age_verified_at") val ageVerifiedAt: String? = null,
+    @SerialName("pickup_pin_verified_at") val pickupPinVerifiedAt: String? = null,
+    @SerialName("delivery_pin_verified_at") val deliveryPinVerifiedAt: String? = null,
+    @SerialName("pickup_pin_locked") val pickupPinLocked: Boolean = false,
+    @SerialName("delivery_pin_locked") val deliveryPinLocked: Boolean = false,
+    @kotlinx.serialization.Transient val pickupPin: String? = null
+)
+
+@Serializable
+data class DriverPickupPinResponse(
+    @SerialName("pickup_pin") val pickupPin: String? = null,
+    val locked: Boolean = false,
+    val verified: Boolean = false,
+    val attempts: Int = 0
+)
+
+@Serializable
+data class VerifyDeliveryPinResponse(
+    val ok: Boolean = false,
+    @SerialName("pin_verified") val pinVerified: Boolean = false,
+    @SerialName("requires_cash_confirmation") val requiresCashConfirmation: Boolean = false,
+    val status: String? = null,
+    val locked: Boolean = false,
+    @SerialName("attempts_left") val attemptsLeft: Int? = null,
+    val error: String? = null
 )

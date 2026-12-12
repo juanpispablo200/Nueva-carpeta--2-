@@ -6,7 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jagoo.driver.data.remote.DriverOrderDto
 import com.jagoo.driver.data.remote.DriverOrderItemDto
+import com.jagoo.driver.data.remote.DriverPickupPinResponse
 import com.jagoo.driver.data.remote.SupabaseClient
+import com.jagoo.driver.data.remote.VerifyDeliveryPinResponse
 import com.jagoo.driver.location.DriverLocationService
 import com.jagoo.driver.notifications.DriverNotificationManager
 import io.github.jan.supabase.auth.auth
@@ -532,6 +534,17 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                 }
             } catch (_: Exception) {}
         }
+        if (p.status == "ready" && p.pickupPinVerifiedAt == null && !p.courierId.isNullOrBlank()) {
+            try {
+                val pinRes = supabase.postgrest
+                    .rpc("get_driver_pickup_pin", buildJsonObject { put("p_order_id", p.id) })
+                    .decodeAs<DriverPickupPinResponse>()
+                out = out.copy(
+                    pickupPin = pinRes.pickupPin ?: out.pickupPin,
+                    pickupPinLocked = pinRes.locked
+                )
+            } catch (_: Exception) {}
+        }
         return out
     }
 
@@ -582,6 +595,8 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
                     val msg = e.message.orEmpty()
                     // No reintentar errores de regla de negocio
                     if (msg.contains("EDAD_NO_VERIFICADA", ignoreCase = true) ||
+                        msg.contains("PIN_RECOGIDA_REQUERIDO", ignoreCase = true) ||
+                        msg.contains("PIN_ENTREGA_REQUERIDO", ignoreCase = true) ||
                         msg.contains("SOLO_", ignoreCase = true) ||
                         msg.contains("TRANSICION", ignoreCase = true)
                     ) {
@@ -608,8 +623,53 @@ class DriverRepartidorViewModel(application: Application) : AndroidViewModel(app
             }
             _error.value = when {
                 msg.contains("EDAD_NO_VERIFICADA", ignoreCase = true) ->
-                    "Verifica la cédula del cliente antes de entregar."
+                    "Verifica la mayoría de edad (+18) del cliente antes de entregar."
+                msg.contains("PIN_RECOGIDA_REQUERIDO", ignoreCase = true) ->
+                    "El comercio debe validar tu PIN de 4 dígitos para marcar el pedido como Recogido."
+                msg.contains("PIN_ENTREGA_REQUERIDO", ignoreCase = true) ->
+                    "Debes ingresar el PIN de entrega de 4 dígitos del cliente para completar el pedido."
                 else -> "Transición de estado no permitida"
+            }
+        }
+    }
+
+    /**
+     * Valida en servidor el PIN de 4 dígitos de entrega al cliente.
+     * En pago en efectivo: valida primero el PIN y luego confirma el cobro (p_confirm_cash = true).
+     */
+    fun verifyDeliveryPin(
+        orderId: String,
+        pin: String? = null,
+        confirmCash: Boolean = false,
+        onResult: (VerifyDeliveryPinResponse) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val res = supabase.postgrest
+                    .rpc(
+                        "verify_order_delivery_pin",
+                        buildJsonObject {
+                            put("p_order_id", orderId)
+                            if (!pin.isNullOrBlank()) put("p_pin", pin)
+                            put("p_confirm_cash", confirmCash)
+                        }
+                    )
+                    .decodeAs<VerifyDeliveryPinResponse>()
+                if (res.status == "delivered") {
+                    stopLocationTracking()
+                }
+                if (res.ok || res.locked) {
+                    refreshOrders()
+                }
+                onResult(res)
+            } catch (e: Exception) {
+                onResult(
+                    VerifyDeliveryPinResponse(
+                        ok = false,
+                        error = e.message?.takeIf { it.isNotBlank() }
+                            ?: "No se pudo validar el PIN. Verifica tu conexión."
+                    )
+                )
             }
         }
     }

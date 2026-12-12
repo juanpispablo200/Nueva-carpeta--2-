@@ -13,6 +13,8 @@ import RestaurantProfileEditor from '../../components/restaurant/RestaurantProfi
 import TiendaOrdersView from '../../components/restaurant/TiendaOrdersView'
 import PharmacyChatView from '../../components/restaurant/PharmacyChatView'
 import BusinessHistoryReviews from '../../components/restaurant/BusinessHistoryReviews'
+import BusinessCoverBanner from '../../components/restaurant/BusinessCoverBanner'
+import PickupPinModal from '../../components/restaurant/PickupPinModal'
 import AppLayout from '../../components/layout/AppLayout'
 
 type Tab = 'pedidos' | 'menu' | 'promos' | 'negocio' | 'chat' | 'historial'
@@ -51,11 +53,11 @@ const KANBAN_COLS: {
     key: 'listos',
     label: 'Listos para retirar',
     statuses: ['ready', 'picked_up'],
-    dotColor: '#7C3AED',
-    borderColor: '#7C3AED',
-    btnBg: '#16A34A',
-    nextStatus: 'on_the_way',
-    nextLabel: 'Entregar al repartidor',
+    dotColor: '#00B05A',
+    borderColor: '#00B05A',
+    btnBg: '#00B05A',
+    nextStatus: 'picked_up',
+    nextLabel: 'Ingresa el PIN del repartidor',
   },
   {
     key: 'entregados',
@@ -159,7 +161,7 @@ export default function RestaurantHomePage() {
     load()
   }, [])
 
-  const { orders, loading: ordersLoading, updateStatus } = useOrders(restaurant?.id ?? null)
+  const { orders, loading: ordersLoading, updateStatus, verifyPickupPin } = useOrders(restaurant?.id ?? null)
   const pendingCount = orders.filter(o => o.status === 'pending').length
 
   const isLicoreria = restaurant?.business_type === 'licoreria'
@@ -218,6 +220,7 @@ export default function RestaurantHomePage() {
 
   const [togglingOpen, setTogglingOpen] = useState(false)
   const [unreadChatCount, setUnreadChatCount] = useState(0)
+  const [pinOrder, setPinOrder] = useState<Order | null>(null)
 
   // Aviso sonoro + badge en tiempo real cuando un cliente envía un mensaje al Chat Farmacia
   useEffect(() => {
@@ -352,9 +355,9 @@ export default function RestaurantHomePage() {
       restaurantId={restaurant?.id}
       restaurantName={businessName}
     >
-      {/* Barra segmentada de pestañas + interruptor global Activo / Desactivado */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-        <div className="flex bg-white border border-[#E3E8E4] rounded-2xl p-1 gap-1 overflow-x-auto">
+      {/* Barra segmentada de pestañas (fondo blanco con sombra suave, activo negro #0F1A14) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="flex bg-white rounded-2xl p-1.5 gap-1.5 overflow-x-auto shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
         {([
           ['pedidos', 'Pedidos', isFarmacia || isTienda ? ShoppingBag : UtensilsCrossed],
           ...(isFarmacia ? [['chat', 'Chat clientes', MessageSquare] as const] : []),
@@ -374,14 +377,14 @@ export default function RestaurantHomePage() {
               }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                 active
-                  ? 'bg-[#00AF57] text-white shadow-sm'
-                  : 'text-[#6B7A70] hover:text-[#12251A] hover:bg-[#F4F6F3]'
+                  ? 'bg-[#0F1A14] text-[#FFD600] shadow-sm'
+                  : 'text-[#3F4A44] hover:text-[#0F1A14] hover:bg-[#F7F7F5]'
               }`}
             >
               <IconComp size={16} />
               <span>{label}</span>
               {key === 'pedidos' && pendingCount > 0 && (
-                <span className="bg-[#FFD400] text-[#006B35] text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
+                <span className="bg-[#FFD600] text-[#0F1A14] text-[11px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">
                   {pendingCount}
                 </span>
               )}
@@ -394,73 +397,37 @@ export default function RestaurantHomePage() {
           )
         })}
         </div>
-
-        {/* Interruptor manual Activo / Desactivado (visible en todas las secciones del negocio) */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isBusinessOpen}
-          disabled={togglingOpen}
-          onClick={toggleBusinessOpen}
-          className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border text-sm font-bold transition shadow-sm shrink-0 ${
-            isBusinessOpen
-              ? 'bg-[#00AF57] text-white border-[#00AF57]'
-              : 'bg-white text-[#5A5A5A] border-[#D5DBD7]'
-          }`}
-        >
-          <span className={`w-2.5 h-2.5 rounded-full ${isBusinessOpen ? 'bg-[#FFD600]' : 'bg-red-500'}`} />
-          <span>{isBusinessOpen ? 'Activo' : 'Desactivado'}</span>
-          <span
-            className={`relative inline-flex w-10 h-5 rounded-full transition-colors ${
-              isBusinessOpen ? 'bg-[#FFD600]' : 'bg-[#C5CBC8]'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
-                isBusinessOpen ? 'translate-x-5' : ''
-              }`}
-            />
-          </span>
-        </button>
       </div>
 
       {/* Contenido por pestaña */}
       {tab === 'pedidos' && isTienda ? (
         <TiendaOrdersView
+          restaurant={restaurant}
           businessName={businessName}
           scheduleStatus={scheduleStatus}
+          togglingOpen={togglingOpen}
           orders={orders}
           ordersLoading={ordersLoading}
           dishes={pharmacyDishes}
           kpis={kpis}
           weeklyBars={weeklyBars}
           onUpdateStatus={updateStatus}
+          onOpenPickupPin={setPinOrder}
           onGoProductos={() => selectTab('menu')}
           onGoNegocio={toggleBusinessOpen}
+          onEditBusiness={() => selectTab('negocio')}
           onToast={showToast}
         />
       ) : tab === 'pedidos' ? (
         <div className="space-y-5">
-          {/* Hero verde bosque con estado automático por horario (sin botón manual de pausa) */}
-          <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#006B35] to-[#00AF57] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold">
-                ¡Buen día, {businessName}!
-              </h2>
-              <button
-                type="button"
-                onClick={toggleBusinessOpen}
-                className="mt-2.5 inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors px-3.5 py-1.5 rounded-full text-xs font-semibold"
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    scheduleStatus.isOpen ? 'bg-[#FFD400]' : 'bg-neutral-400'
-                  }`}
-                />
-                <span>{scheduleStatus.label}</span>
-              </button>
-            </div>
-          </div>
+          <BusinessCoverBanner
+            restaurant={restaurant}
+            businessName={businessName}
+            scheduleStatus={scheduleStatus}
+            togglingOpen={togglingOpen}
+            onToggleOpen={toggleBusinessOpen}
+            onEditBusiness={() => selectTab('negocio')}
+          />
 
           {/* 4 tarjetas KPI */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -631,15 +598,25 @@ export default function RestaurantHomePage() {
                             {/* Estado del repartidor en Listos para retirar */}
                             {col.key === 'listos' && (
                               <div
-                                className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg ${
-                                  hasDriver
-                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                                  order.pickup_pin_locked
+                                    ? 'bg-red-50 text-red-700'
+                                    : order.status === 'picked_up'
+                                    ? 'bg-[#00B05A] text-white'
+                                    : hasDriver
+                                    ? 'bg-[#0F1A14] text-white'
+                                    : 'bg-[#F7F7F5] text-[#3F4A44]'
                                 }`}
                               >
                                 <Bike size={13} />
                                 <span>
-                                  {hasDriver ? 'Repartidor asignado · listo para entregar' : 'Esperando repartidor…'}
+                                  {order.pickup_pin_locked
+                                    ? 'PIN bloqueado · Admin notificado'
+                                    : order.status === 'picked_up'
+                                    ? 'Recogido · En camino habilitado'
+                                    : hasDriver
+                                    ? 'Repartidor asignado · Ingresa su PIN'
+                                    : 'Esperando repartidor…'}
                                 </span>
                               </div>
                             )}
@@ -737,38 +714,60 @@ export default function RestaurantHomePage() {
                                       <X size={14} />
                                     </button>
                                   )}
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      if (col.key === 'listos' && !hasDriver) {
-                                        showToast('Aún no hay repartidor asignado. Cuando un repartidor acepte podrás entregarlo.')
-                                        return
-                                      }
-                                      if (
-                                        col.key === 'listos' &&
-                                        (isLicoreria || order.age_check_required) &&
-                                        !idCheckedMap[order.id]
-                                      ) {
-                                        showToast('Marca "Pedido +18 verificado" antes de entregar al repartidor')
-                                        return
-                                      }
-                                      try {
-                                        await updateStatus(order.id, col.nextStatus!)
-                                        showToast(
-                                          col.key === 'listos'
-                                            ? 'Pedido entregado al repartidor'
-                                            : `Pedido movido a ${col.nextLabel!.toLowerCase()}`
-                                        )
-                                      } catch {
-                                        showToast('No se pudo actualizar el estado del pedido')
-                                      }
-                                    }}
-                                    style={{ backgroundColor: col.key === 'listos' && !hasDriver ? '#9CA3AF' : col.btnBg }}
-                                    className="px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 transition"
-                                  >
-                                    <Check size={14} />
-                                    {col.nextLabel}
-                                  </button>
+                                  {col.key === 'listos' ? (
+                                    order.status === 'picked_up' ? (
+                                      <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#00B05A] text-white text-xs font-bold">
+                                        <Check size={14} />
+                                        Recogido · Listo
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(order.pickup_pin_locked)}
+                                        onClick={() => {
+                                          if (!order.courier_id) {
+                                            showToast('Aún no hay repartidor asignado. Cuando un repartidor acepte podrás validar su PIN.')
+                                            return
+                                          }
+                                          if (
+                                            (isLicoreria || order.age_check_required) &&
+                                            !idCheckedMap[order.id]
+                                          ) {
+                                            showToast('Marca "Pedido +18 verificado" antes de validar el PIN del repartidor')
+                                            return
+                                          }
+                                          setPinOrder(order)
+                                        }}
+                                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
+                                          order.pickup_pin_locked
+                                            ? 'bg-red-100 text-red-700 cursor-not-allowed'
+                                            : order.courier_id
+                                            ? 'bg-[#FFD600] text-[#0F1A14] hover:brightness-95 shadow-sm'
+                                            : 'bg-neutral-200 text-neutral-600'
+                                        }`}
+                                      >
+                                        <Check size={14} />
+                                        {order.pickup_pin_locked ? 'PIN bloqueado' : 'Ingresa el PIN del repartidor'}
+                                      </button>
+                                    )
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await updateStatus(order.id, col.nextStatus!)
+                                          showToast(`Pedido movido a ${col.nextLabel!.toLowerCase()}`)
+                                        } catch {
+                                          showToast('No se pudo actualizar el estado del pedido')
+                                        }
+                                      }}
+                                      style={{ backgroundColor: col.btnBg }}
+                                      className="px-3.5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 transition"
+                                    >
+                                      <Check size={14} />
+                                      {col.nextLabel}
+                                    </button>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -847,9 +846,22 @@ export default function RestaurantHomePage() {
 
       {/* Toast flotante */}
       {toastMsg && (
-        <div className="fixed left-1/2 bottom-6 -translate-x-1/2 z-50 bg-[#006B35] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
+        <div className="fixed left-1/2 bottom-6 -translate-x-1/2 z-50 bg-[#0F1A14] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
           {toastMsg}
         </div>
+      )}
+
+      {/* Modal de validación de PIN de recogida del repartidor */}
+      {pinOrder && (
+        <PickupPinModal
+          order={pinOrder}
+          onVerify={verifyPickupPin}
+          onClose={() => setPinOrder(null)}
+          onVerifiedSuccess={() => {
+            setPinOrder(null)
+            showToast('PIN correcto · Pedido marcado como Recogido')
+          }}
+        />
       )}
     </AppLayout>
   )

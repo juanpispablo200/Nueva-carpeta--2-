@@ -46,6 +46,21 @@ export interface Order {
   business_amount?:     number | null
   driver_amount?:       number | null
   platform_amount?:     number | null
+  pickup_pin_verified_at?:   string | null
+  delivery_pin_verified_at?: string | null
+  pickup_pin_locked?:        boolean
+  delivery_pin_locked?:      boolean
+}
+
+export interface PinVerificationResult {
+  ok: boolean
+  status?: OrderStatus
+  locked?: boolean
+  attempts_left?: number
+  error?: string
+  already_verified?: boolean
+  pin_verified?: boolean
+  requires_cash_confirmation?: boolean
 }
 
 export interface Dish {

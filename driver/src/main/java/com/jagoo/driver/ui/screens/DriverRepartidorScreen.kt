@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.jagoo.driver.data.remote.DriverOrderDto
+import com.jagoo.driver.ui.components.DriverDeliveryPinDialog
 import com.jagoo.driver.ui.theme.*
 import com.jagoo.driver.util.PhoneRules
 import com.jagoo.driver.viewmodel.DriverRepartidorViewModel
@@ -116,6 +117,7 @@ fun DriverRepartidorScreen(
     var pedidoDetalleId by remember { mutableStateOf<String?>(null) }
     var isAccepting     by remember { mutableStateOf(false) }
     var errorDialog     by remember { mutableStateOf<String?>(null) }
+    var deliveryPinOrder by remember { mutableStateOf<DriverOrderDto?>(null) }
     val baseZoneLabel       by repartidorViewModel.baseZoneLabel.collectAsState()
     val vehicleType         by repartidorViewModel.vehicleType.collectAsState()
     val estadoVerificacion  by repartidorViewModel.estadoVerificacion.collectAsState()
@@ -188,6 +190,28 @@ fun DriverRepartidorScreen(
         )
     }
 
+    deliveryPinOrder?.let { pinOrder ->
+        val freshOrder = misPedidos.firstOrNull { it.id == pinOrder.id } ?: pinOrder
+        DriverDeliveryPinDialog(
+            order = freshOrder,
+            onVerifyPin = { pin, confirmCash, cb ->
+                repartidorViewModel.verifyDeliveryPin(
+                    orderId = freshOrder.id,
+                    pin = pin,
+                    confirmCash = confirmCash,
+                    onResult = cb
+                )
+            },
+            onCompleted = {
+                deliveryPinOrder = null
+                if (pedidoDetalleId == freshOrder.id) {
+                    pedidoDetalleId = null
+                }
+            },
+            onDismiss = { deliveryPinOrder = null }
+        )
+    }
+
     // Pantalla de Detalle de Entrega Activa
     pedidoDetalle?.let { pedido ->
         DriverDetalleScreen(
@@ -215,9 +239,10 @@ fun DriverRepartidorScreen(
                 pedidoDetalleId = null
             },
             onCambiarEstado = { nuevoStatus ->
-                repartidorViewModel.cambiarEstado(pedido.id, nuevoStatus)
                 if (nuevoStatus == "delivered") {
-                    pedidoDetalleId = null
+                    deliveryPinOrder = pedido
+                } else {
+                    repartidorViewModel.cambiarEstado(pedido.id, nuevoStatus)
                 }
             },
             onConfirmarEdad = { onDone ->
@@ -287,7 +312,11 @@ fun DriverRepartidorScreen(
                         },
                         onOpenOrder = { order -> pedidoDetalleId = order.id },
                         onAdvanceActiveOrder = { order, nextStatus ->
-                            repartidorViewModel.cambiarEstado(order.id, nextStatus)
+                            if (nextStatus == "delivered") {
+                                deliveryPinOrder = order
+                            } else {
+                                repartidorViewModel.cambiarEstado(order.id, nextStatus)
+                            }
                         },
                         onReleaseActiveOrder = { order ->
                             repartidorViewModel.soltarPedido(order.id) { err ->
@@ -687,10 +716,9 @@ private fun DriverMapHomeContent(
 
                 Surface(
                     onClick = onOpenGanancias,
-                    shape = CircleShape,
-                    color = Color(0xFF00AF57),
-                    border = BorderStroke(1.2.dp, Color(0xFF111815).copy(alpha = 0.25f)),
-                    shadowElevation = 8.dp,
+                    shape = RoundedCornerShape(999.dp),
+                    color = JagooInkBlack,
+                    shadowElevation = 6.dp,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Row(
@@ -700,7 +728,7 @@ private fun DriverMapHomeContent(
                         Icon(
                             Icons.Rounded.Payments,
                             contentDescription = "Ganancias hoy",
-                            tint = Color(0xFF111815),
+                            tint = JagooYellow,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -709,7 +737,7 @@ private fun DriverMapHomeContent(
                             fontFamily = PoppinsFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
-                            color = Color(0xFF111815)
+                            color = Color.White
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
@@ -717,7 +745,7 @@ private fun DriverMapHomeContent(
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = Color(0xFF111815).copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.78f)
                         )
                     }
                 }
@@ -792,10 +820,11 @@ private fun DriverMapHomeContent(
                         val direccionCliente = activeOrder.deliveryAddress?.takeIf { it.isNotBlank() }
                             ?: activeOrder.zoneName?.takeIf { it.isNotBlank() }
                             ?: "Dirección del cliente"
+                        val isPickupStage = activeOrder.status.lowercase() in setOf("pending", "accepted", "preparing", "ready")
                         val (ctaLabel, nextStatus) = when (activeOrder.status.lowercase()) {
-                            "ready", "preparing", "confirmed", "pending", "accepted" -> "Ya recibí el pedido" to "picked_up"
                             "picked_up" -> "En camino al cliente" to "on_the_way"
-                            else -> "Ya llegué · Entregado" to "delivered"
+                            "on_the_way" -> (if (isCash) "Entregar · PIN y cobro" else "Entregar · Validar PIN") to "delivered"
+                            else -> "Esperando PIN en negocio" to ""
                         }
 
                         // Fila título: Entrega en curso + pill Efectivo / Transferencia
@@ -813,32 +842,33 @@ private fun DriverMapHomeContent(
                                 fontSize = 20.sp,
                                 color = JagooTextPrimary
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 activeOrder.driverAmount?.let { feeAmt ->
                                     Surface(
-                                        shape = CircleShape,
-                                        color = Color(0xFF00AF57)
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = JagooGreen
                                     ) {
                                         Text(
                                             text = "Envío $${String.format(Locale.US, "%.2f", feeAmt)}",
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
-                                            color = Color(0xFF111815),
+                                            color = Color.White,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                         )
                                     }
                                 }
                                 Surface(
-                                    shape = CircleShape,
-                                    color = if (isCash) Color(0xFFFFF5B8) else Color(0xFFE6F4EA)
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (isCash) JagooInkBlack else Color.White,
+                                    shadowElevation = 2.dp
                                 ) {
                                     Text(
                                         text = if (isCash) "Efectivo" else "Transferencia",
                                         fontFamily = HelveticaFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = Color(0xFF00AF57),
+                                        color = if (isCash) Color.White else JagooInkBlack,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                     )
                                 }
@@ -862,11 +892,11 @@ private fun DriverMapHomeContent(
                                 val isCurrent = i == activeStep
                                 val isDone = i < activeStep
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(999.dp),
                                     color = when {
-                                        isCurrent -> Color(0xFF00AF57)
-                                        isDone -> Color(0xFFE6F4EA)
-                                        else -> Color(0xFFF2F5F3)
+                                        isCurrent -> JagooInkBlack
+                                        isDone -> JagooGreen
+                                        else -> Color(0xFFF2F2EF)
                                     },
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -876,9 +906,9 @@ private fun DriverMapHomeContent(
                                         fontWeight = if (isCurrent || isDone) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 11.sp,
                                         color = when {
-                                            isCurrent -> Color(0xFF111815)
-                                            isDone -> Color(0xFF00AF57)
-                                            else -> Color(0xFF7B8580)
+                                            isCurrent -> JagooYellow
+                                            isDone -> Color.White
+                                            else -> Color(0xFF56605B)
                                         },
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
@@ -890,11 +920,11 @@ private fun DriverMapHomeContent(
 
                         Spacer(Modifier.height(12.dp))
 
-                        // Tarjeta limpia de ruta: 1. Recoger en → 2. Entregar a + botones de contacto
+                        // Tarjeta blanca con sombra suave de ruta: 1. Recoger en → 2. Entregar a + botones de contacto
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF6FAF7),
-                            border = BorderStroke(1.dp, Color(0xFFDCE8E0)),
+                            color = Color.White,
+                            shadowElevation = 3.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onOpenOrder(activeOrder) }
@@ -902,7 +932,7 @@ private fun DriverMapHomeContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1042,21 +1072,21 @@ private fun DriverMapHomeContent(
                                         fallbackQuery = "${activeOrder.restaurantName}, Loja, Ecuador"
                                     )
                                 },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFE6F9EE)),
-                                border = BorderStroke(1.2.dp, Color(0xFF00AF57)),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                                border = BorderStroke(1.dp, Color(0xFFE5E5E0)),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 50.dp)
                             ) {
-                                Icon(Icons.Rounded.Store, null, tint = Color(0xFF00AF57), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Store, null, tint = JagooInkBlack, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     "Ir al negocio",
                                     fontFamily = HelveticaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp,
-                                    color = Color(0xFF00AF57),
+                                    color = JagooInkBlack,
                                     maxLines = 1
                                 )
                             }
@@ -1070,20 +1100,20 @@ private fun DriverMapHomeContent(
                                         fallbackQuery = "$direccionCliente, Loja, Ecuador"
                                     )
                                 },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00AF57)),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
                                 modifier = Modifier
                                     .weight(1.2f)
                                     .heightIn(min = 50.dp)
                             ) {
-                            Icon(Icons.Rounded.Navigation, null, tint = Color(0xFF111815), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Navigation, null, tint = Color.White, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 "Ir al usuario",
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = Color(0xFF111815),
+                                color = Color.White,
                                 maxLines = 1
                             )
                             }
@@ -1091,17 +1121,48 @@ private fun DriverMapHomeContent(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Acción principal estilo Uber Driver: deslizar para confirmar (evita toques accidentales en moto)
-                        DriverSlideToConfirmButton(
-                            label = "Desliza: $ctaLabel",
-                            onConfirmed = {
-                                if (activeOrder.ageCheckRequired && nextStatus == "delivered" && activeOrder.ageVerifiedAt == null) {
-                                    onOpenOrder(activeOrder)
-                                } else {
-                                    onAdvanceActiveOrder(activeOrder, nextStatus)
+                        if (isPickupStage) {
+                            DriverPickupPinCard(
+                                pin = activeOrder.pickupPin,
+                                locked = activeOrder.pickupPinLocked,
+                                compact = true
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFF1F3F2),
+                                border = BorderStroke(1.dp, Color(0xFFD9DFDB)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Lock, null, tint = JagooTextSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "El comercio valida este PIN para pasar a Recogido",
+                                        fontFamily = HelveticaFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.5.sp,
+                                        color = JagooTextSecondary
+                                    )
                                 }
                             }
-                        )
+                        } else {
+                            // Acción principal estilo Uber Driver: deslizar para confirmar (evita toques accidentales en moto)
+                            DriverSlideToConfirmButton(
+                                label = "Desliza: $ctaLabel",
+                                onConfirmed = {
+                                    if (activeOrder.ageCheckRequired && nextStatus == "delivered" && activeOrder.ageVerifiedAt == null) {
+                                        onOpenOrder(activeOrder)
+                                    } else if (nextStatus.isNotBlank()) {
+                                        onAdvanceActiveOrder(activeOrder, nextStatus)
+                                    }
+                                }
+                            )
+                        }
 
                         Spacer(Modifier.height(6.dp))
                         TextButton(
@@ -1204,29 +1265,29 @@ private fun DriverMapHomeContent(
                             if (!isAvailable) {
                                 Button(
                                     onClick = onToggleAvailable,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = JagooYellow),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(54.dp)
                                 ) {
-                                    Icon(Icons.Rounded.PowerSettingsNew, null, tint = Color(0xFF00AF57), modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.PowerSettingsNew, null, tint = JagooInkBlack, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         "Conectarme ahora",
                                         fontFamily = PoppinsFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.5.sp,
-                                        color = Color(0xFF00AF57)
+                                        color = JagooInkBlack
                                     )
                                 }
                             } else {
                                 OutlinedButton(
                                     onClick = onRefresh,
                                     enabled = !loading,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
-                                    border = BorderStroke(1.2.dp, Color(0xFF00AF57)),
+                                    border = BorderStroke(1.2.dp, JagooInkBlack),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp)
@@ -1234,18 +1295,18 @@ private fun DriverMapHomeContent(
                                     if (loading) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(18.dp),
-                                            color = Color(0xFF00AF57),
+                                            color = JagooGreen,
                                             strokeWidth = 2.dp
                                         )
                                     } else {
-                                        Icon(Icons.Rounded.Refresh, null, tint = Color(0xFF00AF57), modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.Refresh, null, tint = JagooInkBlack, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             "Buscar ofertas ahora",
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
-                                            color = Color(0xFF00AF57)
+                                            color = JagooInkBlack
                                         )
                                     }
                                 }
@@ -1610,8 +1671,8 @@ private fun DriverSlideToConfirmButton(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF00AF57))
+            .clip(RoundedCornerShape(16.dp))
+            .background(JagooYellow)
             .onSizeChanged { trackWidthPx = it.width.toFloat() }
             .pointerInput(label, maxOffset) {
                 detectHorizontalDragGestures(
@@ -1636,9 +1697,9 @@ private fun DriverSlideToConfirmButton(
         Text(
             text = label,
             fontFamily = HelveticaFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.5.sp,
-            color = Color.White.copy(alpha = (1f - progress * 0.7f).coerceIn(0.3f, 1f)),
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 14.sp,
+            color = JagooInkBlack.copy(alpha = (1f - progress * 0.7f).coerceIn(0.35f, 1f)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -1651,13 +1712,13 @@ private fun DriverSlideToConfirmButton(
             modifier = Modifier
                 .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
                 .size(thumbSize)
-                .clip(CircleShape)
-                .background(JagooYellow)
+                .clip(RoundedCornerShape(12.dp))
+                .background(JagooInkBlack)
         ) {
             Icon(
                 imageVector = Icons.Rounded.DoubleArrow,
                 contentDescription = label,
-                tint = Color(0xFF00AF57),
+                tint = JagooYellow,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -2361,13 +2422,12 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(2.dp),
-        border = BorderStroke(1.dp, if (isMyOrder) JagooGreen.copy(alpha = 0.25f) else Color(0xFFECEEF2)),
+        elevation = CardDefaults.cardElevation(3.dp),
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -2375,12 +2435,12 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (isMyOrder) JagooGreen else JagooYellow.copy(alpha = 0.35f))
+                    .background(if (isMyOrder) JagooInkBlack else Color(0xFFF2F2EF))
             ) {
                 Icon(
                     imageVector = if (isMyOrder) Icons.Rounded.TwoWheeler else Icons.Rounded.Storefront,
                     contentDescription = null,
-                    tint = if (isMyOrder) Color(0xFF111815) else JagooGreen,
+                    tint = if (isMyOrder) JagooGreen else JagooInkBlack,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -2416,16 +2476,16 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
                 Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (isMyOrder) JagooGreenLight else JagooYellow.copy(alpha = 0.45f))
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (isMyOrder) JagooInkBlack else JagooYellow)
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = if (isMyOrder) statusLabel(pedido.status) else "Listo para recoger",
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp,
-                        color = if (isMyOrder) JagooGreen else JagooTextPrimary
+                        color = if (isMyOrder) Color.White else JagooInkBlack
                     )
                 }
             }
@@ -2433,13 +2493,13 @@ private fun DriverPedidoCard(pedido: DriverOrderDto, isMyOrder: Boolean, onClick
             Spacer(Modifier.width(8.dp))
 
             Column(horizontalAlignment = Alignment.End) {
-                Surface(shape = CircleShape, color = JagooGreenLight) {
+                Surface(shape = RoundedCornerShape(999.dp), color = JagooGreen) {
                     Text(
                         if (isMyOrder) "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido).removePrefix("Ganas "),
                         fontFamily = HelveticaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = JagooGreen,
+                        color = Color.White,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -2502,18 +2562,18 @@ private fun DriverDetalleScreen(
         } catch (_: Exception) {}
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF2F3F5))) {
+    Column(modifier = Modifier.fillMaxSize().background(JagooBackground)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(HeaderBottomShape)
                 .background(JagooRiderHeroBrush)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = JagooGreen, modifier = Modifier.size(20.dp))
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = JagooInkBlack, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -2528,26 +2588,35 @@ private fun DriverDetalleScreen(
                 Text(
                     statusLabel(pedido.status),
                     fontFamily = HelveticaFontFamily,
-                    fontSize = 11.sp,
-                    color = JagooTextOnDark.copy(alpha = 0.8f)
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.8f)
                 )
             }
-            Surface(shape = CircleShape, color = JagooGreen) {
+            Surface(shape = RoundedCornerShape(999.dp), color = JagooYellow) {
                 Text(
                     if (isMyOrder) "$${String.format(Locale.US, "%.2f", pedido.total).replace('.', ',')}" else gananciaTexto(pedido).removePrefix("Ganas "),
                     fontFamily = HelveticaFontFamily,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
-                    color = JagooYellow,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    color = JagooInkBlack,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                 )
             }
         }
 
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (isMyOrder) {
                 item {
                     DeliveryStepper(status = pedido.status)
+                }
+                if (pedido.status.lowercase() in setOf("pending", "accepted", "preparing", "ready")) {
+                    item {
+                        DriverPickupPinCard(
+                            pin = pedido.pickupPin,
+                            locked = pedido.pickupPinLocked,
+                            compact = false
+                        )
+                    }
                 }
             }
 
@@ -2639,14 +2708,14 @@ private fun DriverDetalleScreen(
                             Text("Productos (${pedido.items.sumOf { it.quantity }})", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = JagooTextSecondary)
                             pedido.items.forEach { it2 ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(shape = RoundedCornerShape(6.dp), color = JagooYellow.copy(alpha = 0.45f)) {
+                                    Surface(shape = RoundedCornerShape(6.dp), color = JagooInkBlack) {
                                         Text(
                                             "${it2.quantity}x",
                                             fontFamily = HelveticaFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
-                                            color = JagooGreen,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
@@ -2777,21 +2846,22 @@ private fun DriverDetalleScreen(
                     if (pedido.paymentMethod == "cash" && !isFinalized) {
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = JagooGreenLight),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
                                 Icon(Icons.Rounded.Payments, null, tint = JagooGreen, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(
                                         "Cobrar en efectivo: $${String.format(Locale.US, "%.2f", pedido.total)}",
-                                        fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooGreen
+                                        fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooInkBlack
                                     )
                                     pedido.changeDue?.let {
                                         Text(
                                             "Cambio a devolver: $${String.format(Locale.US, "%.2f", it)}",
-                                            fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooTextPrimary
+                                            fontFamily = HelveticaFontFamily, fontSize = 12.sp, color = JagooTextSecondary
                                         )
                                     }
                                 }
@@ -2801,17 +2871,48 @@ private fun DriverDetalleScreen(
                     }
 
                     val (nextStatus, nextLabel) = nextAction(pedido.status)
-                    if (nextStatus != null && !isFinalized) {
-                        Button(
-                            onClick = { onCambiarEstado(nextStatus) },
-                            enabled = !(nextStatus == "delivered" && pedido.ageCheckRequired && pedido.ageVerifiedAt == null),
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
-                            modifier = Modifier.fillMaxWidth().height(54.dp)
-                        ) {
-                            Icon(Icons.Rounded.TwoWheeler, null, tint = Color(0xFF111815), modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(nextLabel, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                    val isCashOrder = pedido.paymentMethod.equals("cash", ignoreCase = true)
+                    val effectiveLabel = if (nextStatus == "delivered") {
+                        if (isCashOrder) "Entregar · PIN y cobro" else "Entregar · Validar PIN"
+                    } else {
+                        nextLabel
+                    }
+                    if (!isFinalized) {
+                        if (nextStatus != null) {
+                            Button(
+                                onClick = { onCambiarEstado(nextStatus) },
+                                enabled = !(nextStatus == "delivered" && pedido.ageCheckRequired && pedido.ageVerifiedAt == null),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow, contentColor = JagooInkBlack),
+                                modifier = Modifier.fillMaxWidth().height(54.dp)
+                            ) {
+                                Icon(Icons.Rounded.TwoWheeler, null, tint = JagooInkBlack, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(effectiveLabel, fontFamily = PoppinsFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = JagooInkBlack)
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFF1F3F2),
+                                border = BorderStroke(1.dp, Color(0xFFD9DFDB)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Lock, null, tint = JagooTextSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Dicta tu PIN de recogida al negocio para habilitar «En camino al cliente»",
+                                        fontFamily = HelveticaFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.5.sp,
+                                        color = JagooTextSecondary
+                                    )
+                                }
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(
@@ -2823,6 +2924,97 @@ private fun DriverDetalleScreen(
                             Icon(Icons.Rounded.Close, null, tint = JagooRed, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Rechazar envío", fontFamily = HelveticaFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = JagooRed)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverPickupPinCard(
+    pin: String?,
+    locked: Boolean,
+    compact: Boolean
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, if (locked) JagooRed.copy(alpha = 0.45f) else Color(0xFFE5E5E0)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(if (compact) 14.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (locked) JagooRed else JagooInkBlack)
+                ) {
+                    Icon(
+                        imageVector = if (locked) Icons.Rounded.Lock else Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = if (locked) Color.White else JagooYellow,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (locked) "PIN de recogida bloqueado" else "PIN de recogida",
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = if (locked) JagooRed else JagooInkBlack
+                    )
+                    Text(
+                        text = if (locked) {
+                            "Máximo de 3 intentos alcanzado · Administrador notificado"
+                        } else {
+                            "Dile este código al negocio al recoger el pedido"
+                        },
+                        fontFamily = HelveticaFontFamily,
+                        fontSize = 11.5.sp,
+                        color = JagooTextSecondary
+                    )
+                }
+            }
+
+            if (!locked) {
+                val digits = if (!pin.isNullOrBlank() && pin.length == 4) {
+                    pin.map { it.toString() }
+                } else {
+                    listOf("•", "•", "•", "•")
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    digits.forEach { d ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(width = if (compact) 46.dp else 52.dp, height = if (compact) 48.dp else 54.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(JagooInkBlack)
+                        ) {
+                            Text(
+                                text = d,
+                                fontFamily = PoppinsFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = if (compact) 20.sp else 22.sp,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }

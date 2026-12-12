@@ -3,13 +3,13 @@ package com.jagoo.app.data
 object RestaurantData {
 
     val categories = listOf(
-        Category(id = "1", name = "Hamburguesas", iconEmoji = "🍔", iconName = "burger", colorHex = "#FFE082"),
-        Category(id = "2", name = "Pizza & Pastas", iconEmoji = "🍕", iconName = "pizza", colorHex = "#FFCC80"),
-        Category(id = "3", name = "Café & Postres", iconEmoji = "☕", iconName = "coffee", colorHex = "#D7CCC8"),
-        Category(id = "4", name = "Comida Típica", iconEmoji = "🍲", iconName = "tipica", colorHex = "#C8E6C9"),
-        Category(id = "5", name = "Sushi & Ramen", iconEmoji = "🍣", iconName = "sushi", colorHex = "#FFCDD2"),
-        Category(id = "6", name = "Pollo & Parrilla", iconEmoji = "🍗", iconName = "chicken", colorHex = "#FFE0B2"),
-        Category(id = "7", name = "Saludable", iconEmoji = "🥗", iconName = "healthy", colorHex = "#DCEDC8")
+        Category(id = "1", name = "Hamburguesas", iconEmoji = "🍔", iconName = "burger", colorHex = "#FFD600"),
+        Category(id = "2", name = "Pizza & Pastas", iconEmoji = "🍕", iconName = "pizza", colorHex = "#00AF57"),
+        Category(id = "3", name = "Café & Postres", iconEmoji = "☕", iconName = "coffee", colorHex = "#111815"),
+        Category(id = "4", name = "Comida Típica", iconEmoji = "🍲", iconName = "tipica", colorHex = "#00AF57"),
+        Category(id = "5", name = "Sushi & Ramen", iconEmoji = "🍣", iconName = "sushi", colorHex = "#D32F2F"),
+        Category(id = "6", name = "Pollo & Parrilla", iconEmoji = "🍗", iconName = "chicken", colorHex = "#FFD600"),
+        Category(id = "7", name = "Saludable", iconEmoji = "🥗", iconName = "healthy", colorHex = "#00AF57")
     )
 
     val filterChips = listOf(

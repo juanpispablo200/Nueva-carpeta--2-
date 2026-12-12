@@ -3,6 +3,7 @@ package com.jagoo.app.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import com.jagoo.app.ui.theme.JagooBackground
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooRed
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
@@ -119,12 +121,12 @@ fun PaymentInstructionsScreen(
             .fillMaxSize()
             .background(JagooBackground)
     ) {
-        // Header
+        // Header oscuro (#0F1A14 -> #0D2619)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(JagooHeaderBrush)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -141,7 +143,7 @@ fun PaymentInstructionsScreen(
                 fontFamily = PoppinsFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = JagooGreen,
+                color = Color.White,
                 modifier = Modifier.semantics { heading() }
             )
         }
@@ -150,14 +152,14 @@ fun PaymentInstructionsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Total a pagar
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = JagooGreen),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                colors = CardDefaults.cardColors(containerColor = JagooInkBlack),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -341,9 +343,9 @@ fun PaymentInstructionsScreen(
 
                     Button(
                         onClick = { imagePickerLauncher.launch("image/*") },
-                        shape = PillShape,
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedImageUri == null) JagooYellow else JagooGreenLight
+                            containerColor = if (selectedImageUri == null) JagooInkBlack else JagooGreen
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -352,7 +354,7 @@ fun PaymentInstructionsScreen(
                         Icon(
                             imageVector = Icons.Default.Upload,
                             contentDescription = null,
-                            tint = JagooGreen,
+                            tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -360,7 +362,7 @@ fun PaymentInstructionsScreen(
                             text = if (selectedImageUri == null) "Seleccionar Comprobante" else "Cambiar Comprobante",
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
-                            color = JagooGreen
+                            color = Color.White
                         )
                     }
 
@@ -403,28 +405,28 @@ fun PaymentInstructionsScreen(
                         }
                     )
                 },
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = JagooGreen),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = JagooYellow, contentColor = JagooInkBlack),
                 enabled = selectedImageUri != null && !uploading && !expired,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
             ) {
                 if (uploading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = JagooInkBlack,
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Enviando...", color = Color.White)
+                    Text("Enviando...", color = JagooInkBlack, fontWeight = FontWeight.Bold)
                 } else {
                     Text(
                         text = "Confirmar Pago",
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = Color.White
+                        color = JagooInkBlack
                     )
                 }
             }

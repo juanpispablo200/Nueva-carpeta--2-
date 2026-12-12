@@ -58,11 +58,12 @@ import com.jagoo.app.ui.theme.JagooYellow
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 
-private val HeaderBrush = Brush.linearGradient(
-    colors = listOf(Color(0xFF00AF57), Color(0xFF00A351))
+private val HeaderBrush = Brush.verticalGradient(
+    colors = listOf(Color(0xFF0F1A14), Color(0xFF0D2619))
 )
-private val HeaderInkBlack = Color(0xFF111815)
-private val AddressPill = Color(0xEBFFFFFF)
+private val HeaderInkWhite = Color(0xFFFFFFFF)
+private val HeaderInkBlack = Color(0xFF0F1A14)
+private val AddressPill = Color(0xFFFFFFFF)
 
 @Composable
 fun JagooHeader(
@@ -97,60 +98,111 @@ fun JagooHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
+            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .background(HeaderBrush)
-            .padding(start = JagooSpacing.md, end = JagooSpacing.md, top = 18.dp, bottom = 22.dp)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = JagooSpacing.screenHorizontal, end = JagooSpacing.screenHorizontal, top = 16.dp, bottom = 24.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
-            // ── Fila superior: Logo Jagoo negro a la izquierda + píldora de dirección a la derecha ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                if (showBackButton) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Regresar",
-                            tint = HeaderInkBlack,
-                            modifier = Modifier.size(20.dp)
-                        )
+            // ── Cabecera: logo blanco centrado con aire de 24 dp cuando es Inicio, o título/volver ──
+            if (showBackButton || categoryTitle != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (showBackButton) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Regresar",
+                                tint = HeaderInkWhite,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
                     }
-                    Spacer(Modifier.width(4.dp))
-                }
 
-                if (categoryTitle != null) {
-                    Text(
-                        text = categoryTitle,
-                        fontFamily = PoppinsFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = HeaderInkBlack,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                } else {
+                    if (categoryTitle != null) {
+                        Text(
+                            text = categoryTitle,
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = HeaderInkWhite,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() }
+                        )
+                    } else {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 24.dp, vertical = 8.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.jagoo_logo_white),
+                                contentDescription = "Jagoo",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .semantics { heading() }
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Logo centrado con mínimo 24 dp de aire alrededor
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                ) {
                     Image(
-                        painter = painterResource(id = R.drawable.jagoo_logo_black),
+                        painter = painterResource(id = R.drawable.jagoo_logo_white),
                         contentDescription = "Jagoo",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .height(30.dp)
+                            .height(36.dp)
                             .semantics { heading() }
                     )
+                }
 
-                    if (!showBackButton && showAddressPill) {
-                        Spacer(Modifier.width(10.dp))
+                // Fila saludo + píldora de dirección GPS
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (showSearchBar && showGreeting) {
+                        Text(
+                            text = fullGreeting,
+                            fontFamily = HelveticaFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                            color = HeaderInkWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+
+                    if (showAddressPill) {
+                        Spacer(Modifier.width(8.dp))
                         Row(
                             modifier = Modifier
-                                .weight(1f, fill = false)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(999.dp))
                                 .background(AddressPill)
                                 .clickable(enabled = onAddressClick != null) { onAddressClick?.invoke() }
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -167,17 +219,17 @@ fun JagooHeader(
                                 text = deliveryAddress,
                                 fontFamily = HelveticaFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 color = HeaderInkBlack,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.width(140.dp)
                             )
                             Spacer(Modifier.width(3.dp))
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
                                 contentDescription = "Cambiar dirección",
-                                tint = HeaderInkBlack.copy(alpha = 0.75f),
+                                tint = HeaderInkBlack,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -185,25 +237,14 @@ fun JagooHeader(
                 }
             }
 
-            // ── Saludo personalizado dinámico según hora del día y nombre del usuario ──
-            if (showSearchBar && !showBackButton && showGreeting && categoryTitle == null) {
-                Text(
-                    text = fullGreeting,
-                    fontFamily = HelveticaFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
-                    color = HeaderInkBlack
-                )
-            }
-
             // ── Barra de búsqueda blanca tipo píldora con botón circular de filtros ──
             if (showSearchBar) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(999.dp))
                         .background(Color.White)
-                        .padding(start = 14.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(

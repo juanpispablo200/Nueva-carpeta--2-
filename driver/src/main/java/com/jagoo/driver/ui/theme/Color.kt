@@ -5,54 +5,56 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.jagoo.core.ui.theme.JagooBrandPalette
 
-// ── Colores primarios Jagoo ──────────────────────────────────────────────────
-val JagooYellow      = Color(0xFFFFD600)
-val JagooYellowLight = Color(0xFFFFF176)
-val JagooYellowBadge = Color(0xFFFFE082)
-val JagooYellowDeep  = Color(0xFFF9A825)   // amarillo más profundo para contraste
+// ── Colores primarios unificados Jagoo ──────────────────────────────────────
+val JagooYellow       = Color(JagooBrandPalette.YELLOW_HEX)
+val JagooYellowStrong = Color(JagooBrandPalette.YELLOW_STRONG_HEX)
+val JagooYellowLight  = Color(JagooBrandPalette.YELLOW_HEX)
+val JagooYellowBadge  = Color(JagooBrandPalette.YELLOW_HEX)
+val JagooYellowDeep   = Color(JagooBrandPalette.YELLOW_STRONG_HEX)
 
-val JagooGreen       = Color(0xFF00AF57)
-val JagooGreenLight  = Color(0xFFE6F9EE)
-val JagooGreenMid    = Color(0xFF009A4C)   // verde medio para gradientes
-val JagooGreenDark   = Color(0xFF006B35)   // verde profundo para fondos hero y contraste
+val JagooGreen       = Color(JagooBrandPalette.GREEN_HEX)
+val JagooGreenLight  = Color(JagooBrandPalette.GREEN_SOFT_HEX)
+val JagooGreenMid    = Color(JagooBrandPalette.GREEN_MID_HEX)
+val JagooGreenDark   = Color(JagooBrandPalette.GREEN_DARK_HEX)
+
+val JagooInkBlack    = Color(JagooBrandPalette.INK_BLACK_HEX)
+val JagooBorderBlack = Color(JagooBrandPalette.BORDER_BLACK_HEX)
 
 // ── Superficie / fondo ───────────────────────────────────────────────────────
-val JagooBackground  = Color(0xFFF4F5F7)
-val JagooCardWhite   = Color(0xFFFFFFFF)
-val JagooDarkSurface = Color(0xFF006B35)   // fondo verde marca hero (modo rider)
-val JagooCardDark    = Color(0xFF008A44)   // tarjeta verde sobre hero
+val JagooBackground  = Color(JagooBrandPalette.BACKGROUND_HEX)
+val JagooCardWhite   = Color(JagooBrandPalette.CARD_WHITE_HEX)
+val JagooDarkSurface = Color(JagooBrandPalette.GREEN_DARK_HEX)
+val JagooCardDark    = Color(JagooBrandPalette.GREEN_MID_HEX)
 
 // ── Estados ──────────────────────────────────────────────────────────────────
-val JagooRed         = Color(0xFFD32F2F)
-val JagooRedSoft     = Color(0xFFFFEBEE)
-val JagooSuccess     = Color(0xFF00AF57)
-val JagooOnline      = Color(0xFF00C853)   // punto verde vivo "En línea"
-val JagooOffline     = Color(0xFF78909C)   // gris azulado "Desconectado"
+val JagooRed         = Color(JagooBrandPalette.RED_HEX)
+val JagooRedSoft     = Color(JagooBrandPalette.RED_SOFT_HEX)
+val JagooSuccess     = Color(JagooBrandPalette.GREEN_HEX)
+val JagooOnline      = Color(JagooBrandPalette.ONLINE_HEX)
+val JagooOffline     = Color(JagooBrandPalette.OFFLINE_HEX)
 
 // ── Texto ────────────────────────────────────────────────────────────────────
-val JagooTextPrimary   = Color(0xFF1C211E)
-val JagooTextSecondary = Color(0xFF555F5A)
-val JagooTextMuted     = Color(0xFF5A5A5A)
-val JagooTextOnDark    = Color(0xFFE6F9EE)   // texto claro sobre fondo verde
+val JagooTextPrimary   = Color(JagooBrandPalette.INK_BLACK_HEX)
+val JagooTextSecondary = Color(JagooBrandPalette.TEXT_SECONDARY_HEX)
+val JagooTextMuted     = Color(JagooBrandPalette.TEXT_MUTED_HEX)
+val JagooTextOnDark    = Color(JagooBrandPalette.CARD_WHITE_HEX)
 
 // ── Shapes reutilizables ─────────────────────────────────────────────────────
-val HeaderBottomShape  = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-val CardShape          = RoundedCornerShape(20.dp)
-val PillShape          = CircleShape
+val HeaderBottomShape  = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+val CardShape          = RoundedCornerShape(16.dp)
+val PillShape          = RoundedCornerShape(999.dp)
 
 // ── Brushes ──────────────────────────────────────────────────────────────────
-/** Hero verde marca del rider. */
 val JagooRiderHeroBrush: Brush = Brush.verticalGradient(
-    listOf(JagooGreen, JagooGreenMid, JagooGreenDark)
+    listOf(JagooInkBlack, JagooGreenMid)
 )
 
-/** Badge de ganancia con acento dorado. */
 val JagooGoldBrush: Brush = Brush.linearGradient(
-    listOf(Color(0xFFFFE082), JagooYellow, Color(0xFFFFC107))
+    listOf(JagooYellow, JagooYellowStrong)
 )
 
-/** Degradado cálido de encabezados del cliente. */
 val JagooHeaderBrush: Brush = Brush.verticalGradient(
-    listOf(Color(0xFFFFE566), JagooYellow, Color(0xFFFFC107))
+    listOf(JagooInkBlack, JagooGreenMid)
 )

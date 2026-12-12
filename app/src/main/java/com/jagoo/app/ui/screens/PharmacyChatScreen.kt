@@ -375,11 +375,12 @@ fun PharmacyChatScreen(
                                             )
                                             Surface(
                                                 shape = CircleShape,
+                                                border = BorderStroke(1.dp, com.jagoo.app.ui.theme.JagooInkBlack),
                                                 color = when {
                                                     prop.estado == "aceptada" -> JagooGreen
                                                     prop.estado == "reemplazada" -> Color(0xFFECEFF1)
                                                     expired -> Color(0xFFFFEBEE)
-                                                    else -> Color(0xFFFFF4B8)
+                                                    else -> JagooYellow
                                                 }
                                             ) {
                                                 Text(
@@ -393,9 +394,9 @@ fun PharmacyChatScreen(
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 11.sp,
                                                     color = when {
-                                                        prop.estado == "aceptada" -> Color.White
+                                                        prop.estado == "aceptada" -> com.jagoo.app.ui.theme.JagooInkBlack
                                                         expired -> JagooRed
-                                                        else -> JagooGreen
+                                                        else -> com.jagoo.app.ui.theme.JagooInkBlack
                                                     },
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                                 )
@@ -586,13 +587,13 @@ fun PharmacyChatScreen(
                             OutlinedButton(
                                 onClick = { selectedPayMethod = key },
                                 shape = PillShape,
-                                border = BorderStroke(if (sel) 2.dp else 1.dp, if (sel) JagooGreen else Color(0xFFDDE2DF)),
+                                border = BorderStroke(if (sel) 2.dp else 1.2.dp, com.jagoo.app.ui.theme.JagooInkBlack),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (sel) Color(0xFFFFF4B8) else Color.White
+                                    containerColor = if (sel) JagooYellow else Color.White
                                 ),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Text(label, color = JagooGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(label, color = com.jagoo.app.ui.theme.JagooInkBlack, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }

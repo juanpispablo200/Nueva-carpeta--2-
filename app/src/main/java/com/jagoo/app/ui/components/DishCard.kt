@@ -11,7 +11,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,12 +59,11 @@ import com.jagoo.app.data.Dish
 import com.jagoo.app.ui.theme.JagooCardWhite
 import com.jagoo.app.ui.theme.JagooGreen
 import com.jagoo.app.ui.theme.JagooGreenLight
-
+import com.jagoo.app.ui.theme.JagooInkBlack
 import com.jagoo.app.ui.theme.JagooTextMuted
 import com.jagoo.app.ui.theme.JagooTextPrimary
 import com.jagoo.app.ui.theme.JagooTextSecondary
 import com.jagoo.app.ui.theme.JagooYellow
-import com.jagoo.app.ui.theme.JagooYellowBadge
 import com.jagoo.app.ui.theme.PoppinsFontFamily
 import com.jagoo.app.ui.theme.HelveticaFontFamily
 import java.util.Locale
@@ -94,9 +95,9 @@ fun DishCard(
     )
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = JagooCardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (quantityInCart > 0) 4.dp else 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (quantityInCart > 0) 6.dp else 3.dp),
         modifier = modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { onClickDish() }
@@ -104,7 +105,7 @@ fun DishCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -112,24 +113,24 @@ fun DishCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 10.dp)
+                    .padding(end = 12.dp)
             ) {
                 if (dish.isPopular || dish.offerBadge != null) {
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(JagooYellowBadge)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(JagooInkBlack)
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = dish.offerBadge ?: "Popular",
                             fontFamily = HelveticaFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            color = JagooTextPrimary
+                            fontSize = 10.sp,
+                            color = Color.White
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
 
                 Text(
@@ -166,7 +167,7 @@ fun DishCard(
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = JagooGreen
+                        color = JagooInkBlack
                     )
 
                     if (quantityInCart > 0) {
@@ -192,14 +193,14 @@ fun DishCard(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .scale(buttonScale)
-                                    .size(32.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(JagooYellow)
+                                    .background(JagooGreen)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
                                     contentDescription = "Agregar ${dish.name} al carrito",
-                                    tint = JagooTextPrimary,
+                                    tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

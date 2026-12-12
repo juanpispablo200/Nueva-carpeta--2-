@@ -95,7 +95,11 @@ fun OrderDto.toActiveOrder(): ActiveOrder {
         cancelReason      = cancelReason,
         ageCheckRequired  = ageCheckRequired,
         prescriptionRequired = prescriptionRequired,
-        prescriptionStatus   = prescriptionStatus ?: "none"
+        prescriptionStatus   = prescriptionStatus ?: "none",
+        pickupPinVerifiedAt  = pickupPinVerifiedAt,
+        deliveryPinVerifiedAt = deliveryPinVerifiedAt,
+        pickupPinLocked      = pickupPinLocked,
+        deliveryPinLocked    = deliveryPinLocked
     )
 }
 

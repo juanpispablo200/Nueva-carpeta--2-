@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import type { Order, OrderStatus } from '../lib/types'
+import type { Order, OrderStatus, PinVerificationResult } from '../lib/types'
 
 const MAX_RECENT_ORDERS = 150
 const REALTIME_DEBOUNCE_MS = 250
@@ -91,5 +91,35 @@ export function useOrders(restaurantId: string | null) {
     )
   }, [])
 
-  return { orders, loading, error, updateStatus, refetch: fetchOrders }
+  const verifyPickupPin = useCallback(async (orderId: string, pin: string): Promise<PinVerificationResult> => {
+    const clean = pin.replace(/\D/g, '').slice(0, 4)
+    if (clean.length !== 4) {
+      return { ok: false, error: 'Ingresa los 4 dígitos del PIN del repartidor.' }
+    }
+    const { data, error: err } = await supabase.rpc('verify_order_pickup_pin', {
+      p_order_id: orderId,
+      p_pin: clean,
+    })
+    if (err) {
+      return { ok: false, error: err.message || 'No se pudo validar el PIN.' }
+    }
+    const res = (data ?? { ok: false, error: 'Respuesta vacía del servidor.' }) as PinVerificationResult
+    if (res.ok) {
+      const nowIso = new Date().toISOString()
+      setOrders(prev =>
+        prev.map(o =>
+          o.id === orderId
+            ? { ...o, status: (res.status ?? 'picked_up') as OrderStatus, pickup_pin_verified_at: nowIso }
+            : o
+        )
+      )
+    } else if (res.locked) {
+      setOrders(prev =>
+        prev.map(o => o.id === orderId ? { ...o, pickup_pin_locked: true } : o)
+      )
+    }
+    return res
+  }, [])
+
+  return { orders, loading, error, updateStatus, verifyPickupPin, refetch: fetchOrders }
 }

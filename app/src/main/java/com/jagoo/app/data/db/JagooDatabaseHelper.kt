@@ -21,7 +21,7 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
     companion object {
         const val DATABASE_NAME = "jagoo_delivery.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -157,7 +157,29 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
                 payment_status TEXT NOT NULL DEFAULT 'pending',
                 change_due REAL,
                 age_check_required INTEGER NOT NULL DEFAULT 0,
-                cancel_reason TEXT
+                cancel_reason TEXT,
+                pickup_pin TEXT,
+                delivery_pin TEXT,
+                pickup_pin_verified_at TEXT,
+                delivery_pin_verified_at TEXT,
+                pickup_pin_locked INTEGER NOT NULL DEFAULT 0,
+                delivery_pin_locked INTEGER NOT NULL DEFAULT 0,
+                pickup_pin_attempts INTEGER NOT NULL DEFAULT 0,
+                delivery_pin_attempts INTEGER NOT NULL DEFAULT 0
+            );
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS order_pin_audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id TEXT NOT NULL,
+                stage TEXT NOT NULL CHECK (stage IN ('pickup','delivery')),
+                actor_id TEXT,
+                attempt_number INTEGER NOT NULL DEFAULT 1,
+                result TEXT NOT NULL CHECK (result IN ('success','invalid','locked','blocked')),
+                created_at INTEGER NOT NULL
             );
             """.trimIndent()
         )
@@ -196,6 +218,7 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Migracion incremental: se agregan columnas, nunca se borran tablas ni datos del usuario.
         if (oldVersion < 2) migrateToV2(db)
+        if (oldVersion < 3) migrateToV3(db)
     }
 
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -224,6 +247,34 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
 
         // Negocios y productos nuevos del catalogo de ejemplo (farmacia y licoreria), sin pisar nada existente
         seedCatalog(db)
+    }
+
+    /**
+     * v3: PIN de validacion de 4 digitos (pickup_pin / delivery_pin), estados de bloqueo y auditoria local.
+     */
+    private fun migrateToV3(db: SQLiteDatabase) {
+        addColumnIfMissing(db, "orders", "pickup_pin", "TEXT")
+        addColumnIfMissing(db, "orders", "delivery_pin", "TEXT")
+        addColumnIfMissing(db, "orders", "pickup_pin_verified_at", "TEXT")
+        addColumnIfMissing(db, "orders", "delivery_pin_verified_at", "TEXT")
+        addColumnIfMissing(db, "orders", "pickup_pin_locked", "INTEGER NOT NULL DEFAULT 0")
+        addColumnIfMissing(db, "orders", "delivery_pin_locked", "INTEGER NOT NULL DEFAULT 0")
+        addColumnIfMissing(db, "orders", "pickup_pin_attempts", "INTEGER NOT NULL DEFAULT 0")
+        addColumnIfMissing(db, "orders", "delivery_pin_attempts", "INTEGER NOT NULL DEFAULT 0")
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS order_pin_audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id TEXT NOT NULL,
+                stage TEXT NOT NULL CHECK (stage IN ('pickup','delivery')),
+                actor_id TEXT,
+                attempt_number INTEGER NOT NULL DEFAULT 1,
+                result TEXT NOT NULL CHECK (result IN ('success','invalid','locked','blocked')),
+                created_at INTEGER NOT NULL
+            );
+            """.trimIndent()
+        )
     }
 
     private fun addColumnIfMissing(db: SQLiteDatabase, table: String, column: String, definition: String) {
@@ -577,8 +628,36 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
             put("change_due", order.changeDue)
             put("age_check_required", if (order.ageCheckRequired) 1 else 0)
             put("cancel_reason", order.cancelReason)
+            order.deliveryPin?.let { put("delivery_pin", it) }
+            order.pickupPinVerifiedAt?.let { put("pickup_pin_verified_at", it) }
+            order.deliveryPinVerifiedAt?.let { put("delivery_pin_verified_at", it) }
+            put("pickup_pin_locked", if (order.pickupPinLocked) 1 else 0)
+            put("delivery_pin_locked", if (order.deliveryPinLocked) 1 else 0)
         }
         db.insertWithOnConflict("orders", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Genera ambos PIN de 4 digitos si aun no existen en local y devuelve el delivery_pin. */
+    fun ensureLocalDeliveryPin(orderId: String): String {
+        val db = writableDatabase
+        db.rawQuery("SELECT delivery_pin FROM orders WHERE id = ?", arrayOf(orderId)).use { c ->
+            if (c.moveToFirst()) {
+                val existing = c.getString(0)
+                if (!existing.isNullOrBlank()) return existing
+            }
+        }
+        val rng = java.security.SecureRandom()
+        val pickup = (1000 + rng.nextInt(9000)).toString()
+        var delivery = (1000 + rng.nextInt(9000)).toString()
+        if (delivery == pickup) {
+            delivery = (1000 + ((delivery.toInt() - 1000 + 137) % 9000)).toString()
+        }
+        val cv = ContentValues().apply {
+            put("pickup_pin", pickup)
+            put("delivery_pin", delivery)
+        }
+        db.update("orders", cv, "id = ?", arrayOf(orderId))
+        return delivery
     }
 
     fun getOrderHistory(): List<ActiveOrder> {
@@ -620,7 +699,12 @@ class JagooDatabaseHelper(context: Context) : SQLiteOpenHelper(
                         paymentStatus     = cursor.getString(cursor.getColumnIndexOrThrow("payment_status")) ?: "pending",
                         changeDue         = cursor.getColumnIndexOrThrow("change_due").let { if (cursor.isNull(it)) null else cursor.getDouble(it) },
                         ageCheckRequired  = cursor.getInt(cursor.getColumnIndexOrThrow("age_check_required")) == 1,
-                        cancelReason      = cursor.getString(cursor.getColumnIndexOrThrow("cancel_reason"))
+                        cancelReason      = cursor.getString(cursor.getColumnIndexOrThrow("cancel_reason")),
+                        deliveryPin       = cursor.getColumnIndex("delivery_pin").let { if (it >= 0 && !cursor.isNull(it)) cursor.getString(it) else null },
+                        pickupPinVerifiedAt   = cursor.getColumnIndex("pickup_pin_verified_at").let { if (it >= 0 && !cursor.isNull(it)) cursor.getString(it) else null },
+                        deliveryPinVerifiedAt = cursor.getColumnIndex("delivery_pin_verified_at").let { if (it >= 0 && !cursor.isNull(it)) cursor.getString(it) else null },
+                        pickupPinLocked   = cursor.getColumnIndex("pickup_pin_locked").let { it >= 0 && cursor.getInt(it) == 1 },
+                        deliveryPinLocked = cursor.getColumnIndex("delivery_pin_locked").let { it >= 0 && cursor.getInt(it) == 1 }
                     )
                 )
             } while (cursor.moveToNext())
